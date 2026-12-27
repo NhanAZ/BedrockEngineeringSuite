@@ -2,7 +2,79 @@
 
 This catalog records the server selectors and endpoint references used by the project. An endpoint is an operational reference, not a guarantee that the service is available or that the service permits proxy connections. Experience resolution may discover a different address at runtime.
 
-## Server list observed on 2026-12-12
+## Current maintainer-provided server list
+
+These lists preserve the supplied Minecraft display names, categories and
+order. Display names may differ from authenticated discovery selectors.
+
+### Winter Wonderland
+
+1. The Hive
+2. GALAXITE
+3. Mineville Zeqa
+4. MegaSMP
+5. Enchanted [OP SMP]
+6. Lifeboat
+7. CubeCraft - BedWars, Pillars, Skyblock
+8. OneBlockOnline
+
+### All servers
+
+1. MegaSMP
+2. Lifeboat
+3. CubeCraft - BedWars, Pillars, Skyblock
+4. GALAXITE
+5. Treasure Hunt
+6. The Hive
+7. Enchanted [OP SMP]
+8. Mineville Zeqa
+9. OneBlockOnline
+10. Mob Maze
+11. Rob a Mob
+12. GenWars
+13. Dimension Clash
+14. Farm It!
+15. SoulSteel
+16. Snowball Showdown
+
+### New & Featured
+
+1. Farm It!
+2. MegaSMP
+3. Mineville Zeqa
+4. CubeCraft - BedWars, Pillars, Skyblock
+5. The Hive
+
+### Trending
+
+1. The Hive
+2. CubeCraft - BedWars, Pillars, Skyblock
+3. Farm It!
+4. MegaSMP
+5. Lifeboat
+6. OneBlockOnline
+7. Mineville Zeqa
+8. Rob a Mob
+9. Snowball Showdown
+10. Enchanted [OP SMP]
+11. GALAXITE
+12. Mob Maze
+13. Treasure Hunt
+14. Dimension Clash
+15. GenWars
+16. SoulSteel
+
+### Other servers
+
+| Name | Endpoint |
+| --- | --- |
+| HappyBedrock | `play.happybedrock.org:19132` |
+
+The Other server endpoint uses the ordinary `HOST:PORT` path. CubeCraft's
+listed modes are display text. The existing selector is `experience:CubeCraft`.
+These lists do not establish authenticated discovery or connectivity.
+
+### Historical selector observations
 
 The maintainer supplied screenshots of the Minecraft server list. They show Farm It!, Lifeboat, CubeCraft, The Hive, Treasure Hunt ★ LUCKY BLOCKS ★, Mineville Zeqa, SoulSteel, Mob Maze, Enchanted [OP SMP], Dimension Clash, Rob a Mob, GenWars, OneBlockOnline, GALAXITE and MegaSMP. On 2026-12-12 the authenticated Minecraft discovery catalog listed the following selectors for the three names that differ from the screenshots.
 
@@ -12,7 +84,7 @@ The maintainer supplied screenshots of the Minecraft server list. They show Farm
 | Treasure Hunt ★ LUCKY BLOCKS ★ | `experience:Treasure Hunt` |
 | Enchanted [OP SMP] | `experience:Enchanted [Skyblock]` |
 
-The service rejected the exact screenshot names. The catalog also listed `experience:Colosseum Nova`, which was not visible in the supplied screenshots. The Enchanted selector exposed an OP SMP route. Catalog names and server menus can change.
+The service rejected the exact screenshot names at that time. The catalog also listed `experience:Colosseum Nova`, which was not visible in those screenshots. The Enchanted selector exposed an OP SMP route. Verify current selectors against authenticated discovery when needed. The supplied listing does not establish a selector for Snowball Showdown.
 
 ## Proxy-use disclaimer
 
@@ -50,6 +122,8 @@ The Enchanted child menu is dynamic. `Rob a Mob` and `Treasure Hunt` are Enchant
 ## Additional Experience references
 
 These entries are useful for exploratory research but are not release gates.
+The selector and endpoint references are historical and may differ from the
+current visible listing above.
 
 ### Enchanted child destinations with separate selectors
 

@@ -51,3 +51,7 @@ Live behavior remains unverified until a stamped build completes the following c
 - A service change or unsupported response fails with an explicit error rather than falling back to a guessed destination.
 
 Do not describe this feature as guaranteed support for every Experience. The current list is account, region, version, and service dependent. Do not claim the service endpoints are official public APIs. Do not claim automated tests prove live Featured or Creator Experience compatibility.
+
+The [server catalog](../server-targets.md) records the maintainer-provided
+visible categories and ordering. Display names alone do not establish the
+authenticated selector or selected transport.

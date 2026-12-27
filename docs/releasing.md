@@ -289,25 +289,16 @@ A release is not complete until the published tag, binary metadata, reports, rel
 
 Follow the [snapshot handoff](archive-handoff.md) after verifying the release and assets. Reconcile the approved inputs, collection coverage, private storage and retained evidence. A successful release matrix only covers lobby spawn. Any additional collection or upload needs its own authorization.
 
-Keep private details outside release notes, public reports, logs and chat. Record a public-safe completion summary. If required inputs, access or verification are unavailable, mark the handoff pending and preserve the affected artifacts. The published release remains available.
+Keep private details outside release notes, public reports, logs and chat. Record a public-safe completion summary. If required inputs, access or verification are unavailable, mark the handoff pending and preserve the affected artifacts. Apply the handoff's cleanup rules after independent verification. The published release remains available.
 
 ## 8. Clean local release artifacts
 
 After the published release and private handoff are verified, remove local raw captures and derived decrypted resource-pack artifacts. Keep sanitized reports under `validation/local/<REVISION>/`, the release assets, Git history, and public-safe audit records. Do not remove a capture before any required private archive or release asset has been independently verified.
 
-Use explicit paths and inspect the resolved targets before deletion:
-
-```powershell
-$projectRoot = (Resolve-Path .).Path
-$captureRoot = (Resolve-Path (Join-Path $projectRoot "captures")).Path
-if ([IO.Path]::GetFullPath($captureRoot) -ne [IO.Path]::Combine($projectRoot, "captures")) {
-    throw "Refusing to clean the unexpected capture path $captureRoot."
-}
-Remove-Item -LiteralPath $captureRoot -Recurse -Force
-
-$tempRoot = [IO.Path]::GetTempPath()
-Get-ChildItem -LiteralPath $tempRoot -File -Filter "bedrock-engineering-suite-decrypted-pack-*.mcpack" |
-    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
-```
-
-The second cleanup removes only stale temporary files created by the documented decryption path. If a process is still running, stop it and rerun cleanup. Never delete the entire temporary directory or the ignored `validation/local/` directory.
+Use the handoff inventory to identify artifacts created by the release task.
+Resolve each path and verify it is inside the approved working directories
+before deleting it. Remove only verified, no-longer-needed task artifacts.
+Preserve pre-existing inputs, cited evidence and unverified unique artifacts.
+If a process still uses a file, stop that task's process before cleanup.
+Never delete an entire shared capture or temporary directory or the ignored
+`validation/local/` directory as part of routine cleanup.

@@ -7,6 +7,10 @@ to redistribute them. Keep operator inputs, storage locations, raw reports,
 keys and mappings private. Never put them in a public issue or build log.
 The pack destination is [NhanAZ-Assets](https://github.com/NhanAZ-Assets).
 Raw capture archives and pack snapshots have separate destinations and policies.
+The designated asset repositories are private. Verify each repository's
+visibility and owner before upload. Once the maintainer approves the targets
+and private destination, that approval covers the stated handoff without
+repeated confirmation. Private visibility does not itself grant content rights.
 
 ## 1. Establish scope
 
@@ -96,6 +100,12 @@ and scan for authentication state, raw captures, logs, unrelated files
 and secrets. Treat contents manifests with keys as sensitive. Retain
 them only in authorized private storage. Produce checksums and a private
 inventory that can reconstruct each observation and its source.
+Audio assets, sound banks and filenames containing music-related words do
+not by themselves establish a reason to exclude an otherwise approved pack.
+Do not introduce a blanket audio filter or mark a pack incomplete on that
+basis. If a concrete applicable restriction prevents storage, record the
+specific reason and the affected scope privately. Private visibility does
+not change applicable rights or handling restrictions.
 
 ## 5. Verify and close
 
@@ -109,5 +119,12 @@ Report only aggregate counts, revision, verification status and outstanding
 limitations in a public-safe summary. Keep the detailed inventory private.
 An unavailable destination or a checksum mismatch leaves the handoff
 pending. For a published release, return to [release cleanup](releasing.md)
-only after required preservation checks succeed. Ordinary collection runs
-retain captures by default.
+only after required preservation checks succeed.
+
+After a successful independently verified handoff, remove task-created local
+staging copies, derived packs and temporary authentication copies that are no
+longer needed, unless the maintainer explicitly requests retention. Resolve
+and check each cleanup target against the approved working directories first.
+Never delete pre-existing inputs, cited capture evidence or unverified unique
+artifacts as part of routine cleanup. For pending items, report what remains
+and why, and obtain a disposition if preservation or deletion is unclear.

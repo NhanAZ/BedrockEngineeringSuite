@@ -119,7 +119,7 @@ The maintainer has directed that captures needed as documentation evidence be ar
 
 Treat authentication tokens, private keys, chain data, server addresses, device identifiers, chat, and captured payloads as sensitive.
 
-Never commit live credentials, user captures, decrypted private resource packs, or generated authentication caches. Default capture directories and secrets must be ignored by Git.
+Never commit live credentials or generated authentication caches to Git. Keep user captures and decrypted private resource packs out of the public project repository. Authorized pack snapshots belong only in the designated private asset repositories, following the snapshot handoff. Default capture directories and secrets must be ignored by Git.
 
 Resource-pack decryption is a conservative project boundary. Production code may use only the archive and `ContentKey` delivered by the upstream server on the current accepted connection. Do not add an offline decrypt command, arbitrary remote pack retrieval, a shared key database, key guessing, brute force, recovery, authentication bypass, automated upload, or redistribution without explicit maintainer review of the technical need, legal risk, and documentation. Preserve the encrypted archive before deriving plaintext. This invariant records actual scope and is not a claim that every use is legally authorized.
 
@@ -187,6 +187,13 @@ independent server and a folder in the existing parent repository for a
 confirmed child. Ask the developer when research cannot resolve ownership.
 Remote creation and upload require explicit authorization. Verify private
 visibility and the stored hashes before closing a handoff.
+For an authorized NhanAZ-Assets handoff, follow the approved target scope
+without asking for the same approval again. Do not exclude a pack solely
+because it contains audio or a filename suggests music. Apply any actual
+applicable content or rights restrictions and report a specific blocker.
+After independent remote verification, remove task-created local copies that
+are no longer needed unless the maintainer requests retention. Preserve
+pre-existing inputs and unverified artifacts until their disposition is clear.
 
 ## Release stewardship
 

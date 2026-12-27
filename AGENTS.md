@@ -177,6 +177,17 @@ CubeCraft is a required release target, not a general pull request or explorator
 
 Fuzz parsers and decoders that consume untrusted network or capture data when practical. Bound memory, disk, and goroutine growth without hiding the fact that a limit was reached.
 
+## Pack snapshot destinations
+
+Follow the [snapshot handoff](docs/archive-handoff.md) when planning pack
+storage in [NhanAZ-Assets](https://github.com/NhanAZ-Assets). Research whether
+a newly listed server is independent or a child using current discovery,
+menu, transfer and pack-offer evidence. Plan a new private repository for an
+independent server and a folder in the existing parent repository for a
+confirmed child. Ask the developer when research cannot resolve ownership.
+Remote creation and upload require explicit authorization. Verify private
+visibility and the stored hashes before closing a handoff.
+
 ## Release stewardship
 
 Every GitHub release must follow the [release description template](docs/releasing.md#release-description-template). Write the body in English. Keep the title, version links, compatibility line, short overview, Highlights, Validation, Windows downloads and expandable technical details in that order. Derive the content from the tagged changelog, actual binaries and sanitized reports. Package the complete per-server report set in one `validation.json` asset with `tools/create-validation-bundle.ps1`. Keep each local source report unchanged. Distinguish the tag, build and live-tested revisions. Check the rendered Markdown, links, asset names and hashes before publishing. Read the published body back and verify it against the reviewed file.

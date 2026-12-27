@@ -27,6 +27,13 @@ This is a scheduling list. Availability and reachability must be checked
 for the current session. Treasure Hunt and Rob a Mob have independent
 selectors. A related menu label alone cannot establish their coverage.
 
+For a new server, research the current selector, menu and transfer/offer
+evidence before choosing a destination. Use a new private repository in
+[NhanAZ-Assets](https://github.com/NhanAZ-Assets) for a confirmed independent
+server, or a folder in the existing parent repository for a confirmed child.
+Ask the developer if ownership remains unclear. Follow the
+[snapshot handoff](../../docs/archive-handoff.md) for authorization and verification.
+
 ## What fetch can observe
 
 Ordinary targets use the proxy's packs-only session and stop before spawn.

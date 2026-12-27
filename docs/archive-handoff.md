@@ -5,6 +5,8 @@ published release. The [archive utility](../cmd/bedrock-pack-archive/README.md)
 produces local files. A release or a successful import grants no rights
 to redistribute them. Keep operator inputs, storage locations, raw reports,
 keys and mappings private. Never put them in a public issue or build log.
+The pack destination is [NhanAZ-Assets](https://github.com/NhanAZ-Assets).
+Raw capture archives and pack snapshots have separate destinations and policies.
 
 ## 1. Establish scope
 
@@ -52,7 +54,34 @@ pending handoff and keep the evidence.
    privately. Investigate capture or importer errors with a synthetic
    reproduction before trying another live session.
 
-## 3. Prepare a private snapshot
+## 3. Resolve the repository and folder
+
+Check the existing repositories and their intake guidance in NhanAZ-Assets
+before assigning a destination. Record the evidence and mapping privately.
+Use the current authenticated discovery catalog, menu labels and actions,
+transfer destination and subsequent pack offer together when investigating a
+possible child. A display name, similar pack name or separate selector alone
+does not establish ownership or a parent relationship.
+
+- For a confirmed independent server, plan a new private repository under
+  NhanAZ-Assets if no matching repository already exists. Snowball Showdown
+  and HappyBedrock are independent servers as identified by the maintainer.
+  Verify Snowball Showdown's current selector before collection. HappyBedrock
+  uses the supplied direct endpoint, not an assumed Experience selector.
+- For a confirmed child or mode, use a folder in the existing parent server's
+  repository, following its existing layout and index conventions. CubeCraft
+  modes are an example of a shared parent. Preserve the route evidence even
+  when the initial offer comes from the parent lobby.
+- If evidence remains ambiguous, ask the developer which server owns the
+  route before creating a repository or assigning a folder. Keep unresolved
+  observations local and do not publish them as a confirmed mapping.
+
+Repository creation and uploads are separate remote actions requiring explicit
+authorization. Verify private visibility and the intended owner before any
+upload. Do not assume that a historical repository layout grants permission
+to redistribute packs.
+
+## 4. Prepare a private snapshot
 
 Group observations by logical server and mode. Reuse identical content
 by name and archive hash within its scope while retaining each observation's
@@ -68,7 +97,7 @@ and secrets. Treat contents manifests with keys as sensitive. Retain
 them only in authorized private storage. Produce checksums and a private
 inventory that can reconstruct each observation and its source.
 
-## 4. Verify and close
+## 5. Verify and close
 
 No upload is automatic. Any separately authorized remote operation must
 verify the destination identity and private visibility first. Use unique,

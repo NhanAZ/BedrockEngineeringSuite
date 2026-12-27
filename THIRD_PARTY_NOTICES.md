@@ -73,7 +73,7 @@ The Go module uses the following direct dependencies. Their source remains under
 | [`github.com/google/uuid`](https://github.com/google/uuid) | `v1.6.0` | BSD-3-Clause | UUID parsing and values |
 | [`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk/tree/v1.9.1) | `v1.9.1` | Apache-2.0 and MIT during the upstream licensing transition | Golem MCP stdio transport, lifecycle and tool schemas |
 | [`github.com/sandertv/go-raknet`](https://github.com/Sandertv/go-raknet) | `v1.15.2-0.20260705184311-0d1fd09e2cf6` plus the upstream handshake-cache mutex and local GUID, repeated-acceptance recovery, and cancellation-stage diagnostic patches | MIT | RakNet transport |
-| [`github.com/sandertv/gophertunnel`](https://github.com/Sandertv/gophertunnel) | Declared `v1.61.0`, with reviewed merged `v1.62.0` maintenance code, selected 1.26.70 protocol support, 1.26.70 metadata, and local patches | MIT | Bedrock sessions, protocol, authentication, and resource packs |
+| [`github.com/sandertv/gophertunnel`](https://github.com/Sandertv/gophertunnel) | Declared `v1.61.0`, with reviewed merged `v1.62.0` maintenance code, selected 1.26.70 protocol support, 1.26.71 metadata, and local patches | MIT | Bedrock sessions, protocol, authentication, and resource packs |
 | [`golang.org/x/oauth2`](https://github.com/golang/oauth2) | `v0.37.0` | BSD-3-Clause | Authentication token source API |
 | `golang.org/x/sys` | `v0.50.0` | BSD-3-Clause | Windows console interrupt regression test |
 | `golang.org/x/term` | `v0.48.0` | BSD-3-Clause | Terminal detection and window dimensions |

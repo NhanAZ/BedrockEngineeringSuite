@@ -15,6 +15,8 @@ Release entries keep the product name used for that version.
 
 ### Changed
 
+- Advertise Bedrock 1.26.71 with protocol 2259. The released schemas retain the existing packet layouts.
+
 - Bundle the per-server release validation reports in one machine-readable `validation.json` asset.
 - Rename the project, desktop app, CLI, exports, and release documentation to Bedrock Engineering Suite. Capture schema identifiers remain unchanged.
 

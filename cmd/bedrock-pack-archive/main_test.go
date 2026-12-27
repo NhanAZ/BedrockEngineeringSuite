@@ -166,7 +166,7 @@ func TestCheckProducerVersion(t *testing.T) {
 		accept  bool
 	}{
 		{name: "stamped dev", version: "bedrock-engineering-suite dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.62 protocol 2225", accept: true},
-		{name: "current stamped dev metadata", version: "bedrock-engineering-suite dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.70 protocol 2259", accept: true},
+		{name: "current stamped dev metadata", version: "bedrock-engineering-suite dev (0123456789abcdef0123456789abcdef01234567) - Bedrock 1.26.71 protocol 2259", accept: true},
 		{name: "unstamped dev", version: "bedrock-engineering-suite dev - Bedrock 1.26.62 protocol 2225"},
 		{name: "dirty dev", version: "bedrock-engineering-suite dev (working-tree) - Bedrock 1.26.62 protocol 2225"},
 	} {

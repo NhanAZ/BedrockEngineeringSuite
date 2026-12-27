@@ -6,7 +6,7 @@ Capture through a proxy, connect directly with the Golem network client, or impo
 
 [![Quality gate](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/workflows/quality.yml) [![Latest release](https://img.shields.io/github/v/release/NhanAZ/BedrockEngineeringSuite?display_name=tag&label=latest%20release)](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest) [![Go version](https://img.shields.io/github/go-mod/go-version/NhanAZ/BedrockEngineeringSuite?label=Go)](go.mod) [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**Bedrock 1.26.70** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
+**Bedrock 1.26.71** · **Protocol 2259** · [Windows x64 downloads](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/latest) · [Changelog](CHANGELOG.md) · [Build from source](#build-from-source)
 
 <picture>
   <source srcset="docs/images/desktop-preview-dark.png" media="(prefers-color-scheme: dark)">
@@ -228,7 +228,7 @@ Run `tools/format.ps1` and `tools/quality.ps1` before contributing. See [Contrib
 | Topic | Primary source |
 | --- | --- |
 | Release compatibility | [Published builds and validation reports](https://github.com/NhanAZ/BedrockEngineeringSuite/releases), [validation scope](docs/validation.md) and [release workflow](docs/releasing.md) |
-| Protocol definitions | [Bedrock 1.26.70 evidence and known differences](docs/research/protocol-1.26.70.md) and [protocol update process](docs/protocol-updates.md) |
+| Protocol definitions | [Bedrock 1.26.71 evidence and known differences](docs/research/protocol-1.26.71.md) and [protocol update process](docs/protocol-updates.md) |
 | Capture storage and export | [Manifest, events and blobs](docs/capture-format.md), [analysis and export](docs/analysis-and-export.md) and [BedrockPackArchive](cmd/bedrock-pack-archive/README.md) |
 | Automation and testing | [Network client](docs/golem-network.md), [Golem MCP](docs/golem-mcp.md) and [server-side player simulation](docs/golem.md) |
 | Product direction | [Roadmap and implementation queue](docs/roadmap.md), [current feature parity audit](docs/research/parity-audit-2026-12-20.md) and [roadmap feasibility evidence](docs/research/roadmap-feasibility-2026-12-20.md) |

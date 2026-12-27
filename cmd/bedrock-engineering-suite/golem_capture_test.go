@@ -146,7 +146,7 @@ func TestGolemCaptureWritesCanonicalEvidence(t *testing.T) {
 		Commit:        "0123456789abcdef0123456789abcdef01234567",
 		RawLayers:     []string{"bedrock_packet_payload"},
 		Values: map[string]string{
-			"protocol_id":            "2225",
+			"protocol_id":            "2259",
 			"game_version":           protocol.CurrentVersion,
 			"decrypt_resource_packs": "true",
 		},
@@ -185,9 +185,9 @@ func TestGolemCaptureWritesCanonicalEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := evidence.recordJSON(context.Background(), "session.negotiated", capture.SeverityInfo, capture.DirectionInternal, "upstream", "negotiated", 1, map[string]any{
-		"downstream_protocol_id":  2225,
+		"downstream_protocol_id":  2259,
 		"downstream_game_version": protocol.CurrentVersion,
-		"upstream_protocol_id":    2225,
+		"upstream_protocol_id":    2259,
 		"upstream_game_version":   protocol.CurrentVersion,
 	}); err != nil {
 		t.Fatal(err)
@@ -202,8 +202,15 @@ func TestGolemCaptureWritesCanonicalEvidence(t *testing.T) {
 	if err := recorder.Close("closed", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := capture.Verify(root); err != nil {
+	verification, err := capture.Verify(root)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if got := verification.Manifest.Options.Values["game_version"]; got != "1.26.71" {
+		t.Fatalf("game_version = %q, want 1.26.71", got)
+	}
+	if got := verification.Manifest.Options.Values["protocol_id"]; got != "2259" {
+		t.Fatalf("protocol_id = %q, want 2259", got)
 	}
 	summary, err := analysis.Analyze(root)
 	if err != nil {

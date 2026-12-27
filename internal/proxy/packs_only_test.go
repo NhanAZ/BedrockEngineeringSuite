@@ -163,10 +163,22 @@ spawnPacketsChecked:
 		t.Fatal("packs-only capture unexpectedly records a local listen address")
 	}
 
-	var fetchComplete bool
+	var fetchComplete, startMetadata bool
 	archiveCount := 0
 	if err := capture.ScanEvents(root, func(event capture.Event) error {
 		switch event.Kind {
+		case "proxy.start":
+			var data struct {
+				GameVersion string `json:"game_version"`
+				ProtocolID  int    `json:"protocol_id"`
+			}
+			if err := json.Unmarshal(event.Data, &data); err != nil {
+				return err
+			}
+			if data.GameVersion != "1.26.71" || data.ProtocolID != 2259 {
+				t.Errorf("proxy metadata = %+v, want 1.26.71 / 2259", data)
+			}
+			startMetadata = true
 		case "resource_pack.fetch_complete":
 			var data struct {
 				ResourcePackCount int  `json:"resource_pack_count"`
@@ -201,6 +213,9 @@ spawnPacketsChecked:
 	}
 	if !fetchComplete {
 		t.Fatal("capture lacks resource_pack.fetch_complete")
+	}
+	if !startMetadata {
+		t.Fatal("capture lacks proxy.start metadata")
 	}
 	if archiveCount != 1 {
 		t.Fatalf("capture has %d archive events, want one for the offered pack", archiveCount)

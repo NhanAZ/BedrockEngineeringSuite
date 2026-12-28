@@ -33,7 +33,7 @@ The protocol watcher compares the Mojang schema version and protocol rows below.
 | Mojang schema version | `1.26.71` | Latest non-prerelease `bedrock-protocol-docs` release at `dce46076462ac277d023710900563406987e77d2` |
 | Bedrock game version | `1.26.71` | Official stable `v1.26.71` release, `minecraft/protocol/info.go`, and [scope and uncertainty](research/protocol-1.26.71.md) |
 | go-raknet | `v1.15.2-0.20260705184311-0d1fd09e2cf6`, with the reviewed upstream handshake-cache mutex and retained local patches | `go.mod` and `third_party/go-raknet/BEDROCKENGINEERINGSUITE_PATCH.md` |
-| go-nethernet | `v1.0.27-0.20261027203254-60826b5e5a8f`, with its required Pion versions | Root and replacement-module `go.mod` files, [the 1.26.66 protocol review](research/protocol-1.26.66.md), and the upstream The Hive candidate-prefix fix |
+| go-nethernet | `v1.0.28`, with its required Pion versions | Root and desktop `go.mod` files, [the dependency review](audits/AUDIT-0347-go-dependency-update.md), and the historical [The Hive candidate-prefix fix](audits/AUDIT-0246-nethernet-hive-sdp-prefix.md) |
 | Capture schema | `bedrockdebugproxy.capture.v1` | `internal/capture/schema.go` |
 
 Run `bedrock-engineering-suite version` to report the protocol and game version compiled into a binary. Record the binary output, commit, target Minecraft version, and server software with every live capture used as update evidence.

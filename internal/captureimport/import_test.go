@@ -22,7 +22,7 @@ func containerBytes(t *testing.T, version uint32) []byte {
 	var records []byte
 	for i, raw := range [][]byte{{0x89, 0x48, 1, 2}, {0}, {0x80}, {0x89, 0x48, 1, 2}} {
 		if version == 5 {
-			raw = s2.EncodeBetter(nil, raw)
+			raw = s2.EncodeSnappy(nil, raw)
 		}
 		records = le.AppendUint32(records, 0xaaaaaaaa)
 		if len(raw) > maxRecord {

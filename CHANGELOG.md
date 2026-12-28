@@ -16,6 +16,8 @@ Release entries keep the product name used for that version.
 
 ### Changed
 
+- Update Go dependencies and synchronize the Windows desktop module graph. NetherNet now uses the upstream Pion v5 transport.
+
 - Advertise Bedrock 1.26.71 with protocol 2259. The released schemas retain the existing packet layouts.
 
 - Bundle the per-server release validation reports in one machine-readable `validation.json` asset.

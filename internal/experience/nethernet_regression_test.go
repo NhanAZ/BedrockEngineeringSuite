@@ -1,7 +1,10 @@
 package experience
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"io"
 	"net"
 	"strings"
 	"sync"
@@ -58,7 +61,42 @@ func TestNetherNetOfferDoesNotDuplicateSDPCandidatePrefix(t *testing.T) {
 
 	select {
 	case serverConn := <-accepted:
-		_ = serverConn.Close()
+		defer func() { _ = serverConn.Close() }()
+		for _, direction := range []struct {
+			name string
+			from net.Conn
+			to   net.Conn
+		}{
+			{"client to server", conn, serverConn},
+			{"server to client", serverConn, conn},
+		} {
+			payload := bytes.Repeat([]byte(direction.name), 256)
+			result := make(chan error, 1)
+			go func() {
+				if _, err := direction.from.Write(payload); err != nil {
+					result <- err
+					return
+				}
+				received := make([]byte, len(payload))
+				if _, err := io.ReadFull(direction.to, received); err != nil {
+					result <- err
+					return
+				}
+				if !bytes.Equal(received, payload) {
+					result <- errors.New("received payload differs")
+					return
+				}
+				result <- nil
+			}()
+			select {
+			case err := <-result:
+				if err != nil {
+					t.Fatalf("%s transfer: %v", direction.name, err)
+				}
+			case <-ctx.Done():
+				t.Fatalf("%s transfer timed out", direction.name)
+			}
+		}
 	case err := <-acceptErr:
 		t.Fatalf("Accept() error = %v", err)
 	case <-ctx.Done():

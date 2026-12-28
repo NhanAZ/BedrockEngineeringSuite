@@ -2,7 +2,7 @@
 
 ## Project code
 
-Offline [capture import](docs/research/offline-import.md) independently reads two external formats. It uses the S2 package in the already pinned github.com/klauspost/compress v1.20.2 module directly. The binary license collector includes the S2 package license as well as the module license.
+Offline [capture import](docs/research/offline-import.md) independently reads two external formats. It uses the S2 package in the pinned github.com/klauspost/compress v1.21.0 module directly. The binary license collector includes the S2 package license as well as the module license.
 
 The map pixel limit is a local change to the retained MIT gophertunnel fork. The [texture review](docs/research/map-textures.md) records the independent renderer and its research sources.
 
@@ -64,8 +64,8 @@ The Go module uses the following direct dependencies. Their source remains under
 
 | Module | Version | License | Role |
 | --- | --- | --- | --- |
-| [`github.com/coder/websocket`](https://github.com/coder/websocket) | `v1.8.16` | ISC | Minecraft signaling WebSocket transport |
-| [`github.com/df-mc/go-nethernet`](https://github.com/df-mc/go-nethernet) | `v1.0.27-0.20261027203254-60826b5e5a8f` | MIT | NetherNet and WebRTC upstream transport |
+| [`github.com/coder/websocket`](https://github.com/coder/websocket) | `v1.8.17` | ISC | Minecraft signaling WebSocket transport |
+| [`github.com/df-mc/go-nethernet`](https://github.com/df-mc/go-nethernet) | `v1.0.28` | MIT | NetherNet and WebRTC upstream transport |
 | [`github.com/df-mc/go-playfab/v2`](https://github.com/df-mc/go-playfab) | `v2.0.3` | MIT | Minecraft services authentication |
 | [`github.com/df-mc/go-xsapi/v2`](https://github.com/df-mc/go-xsapi) | `v2.0.3` | MIT | Xbox Live session used for service authentication |
 | `github.com/df-mc/goleveldb` | `v1.1.9` | [BSD-2-Clause](https://raw.githubusercontent.com/df-mc/goleveldb/e85415c04dab8522f9f67f66e1d25511478c1769/LICENSE) | Bedrock LevelDB writer for offline MCWORLD archives |
@@ -75,14 +75,14 @@ The Go module uses the following direct dependencies. Their source remains under
 | [`github.com/sandertv/go-raknet`](https://github.com/Sandertv/go-raknet) | `v1.15.2-0.20260705184311-0d1fd09e2cf6` plus the upstream handshake-cache mutex and local GUID, repeated-acceptance recovery, and cancellation-stage diagnostic patches | MIT | RakNet transport |
 | [`github.com/sandertv/gophertunnel`](https://github.com/Sandertv/gophertunnel) | Declared `v1.61.0`, with reviewed merged `v1.62.0` maintenance code, selected 1.26.70 protocol support, 1.26.71 metadata, and local patches | MIT | Bedrock sessions, protocol, authentication, and resource packs |
 | [`golang.org/x/oauth2`](https://github.com/golang/oauth2) | `v0.37.0` | BSD-3-Clause | Authentication token source API |
-| `golang.org/x/sys` | `v0.50.0` | BSD-3-Clause | Windows console interrupt regression test |
-| `golang.org/x/term` | `v0.48.0` | BSD-3-Clause | Terminal detection and window dimensions |
+| `golang.org/x/sys` | `v0.51.0` | BSD-3-Clause | Windows console interrupt regression test |
+| `golang.org/x/term` | `v0.49.0` | BSD-3-Clause | Terminal detection and window dimensions |
 
 The complete direct and transitive module graph and exact checksums are recorded in `go.mod` and `go.sum`. `tools/collect-third-party-licenses.ps1` verifies that every module compiled into the product has root license material and creates the deterministic license bundle used by binary releases. Distributions that include dependency source or compiled dependency code must preserve the license and notice material required by those dependencies.
 
 The [world save review](docs/research/world-save.md) records LevelDB dependency use. The generated license bundle covers both the writer and the indirect Snappy module. No Dragonfly server code or runtime palette is distributed with the proxy.
 
-The go-nethernet update is dependency use, not copied source. The selected immutable revision is `60826b5e5a8f13498de588eacbbabefcc9402883`, whose SDP candidate formatter fix resolves The Hive signaling rejection caused by a duplicated `candidate:` prefix. The root and in-tree gophertunnel module graphs select it with its required Pion versions. See the [1.26.62 protocol review](docs/research/protocol-1.26.62.md), the [1.26.60/1.26.61 protocol review](docs/research/protocol-1.26.60-1.26.61.md), and the [2026-10-05 maintenance review](docs/research/protocol-maintenance-2026-10-05.md) for source review, identity-validation boundaries, and test scope.
+The go-nethernet update is dependency use, not copied source. The root and desktop module graphs select `v1.0.28` at [`0bc476b7a75838bdbf2654e986dd7faa3d6cd58d`](https://github.com/df-mc/go-nethernet/commit/0bc476b7a75838bdbf2654e986dd7faa3d6cd58d) with its required Pion versions. The release includes the historical SDP candidate formatter fix at `60826b5e5a8f13498de588eacbbabefcc9402883` that resolved The Hive signaling rejection caused by a duplicated `candidate:` prefix. See the [dependency review](docs/audits/AUDIT-0347-go-dependency-update.md) and the [original fix](docs/audits/AUDIT-0246-nethernet-hive-sdp-prefix.md) for evidence and test scope.
 
 The in-tree copy under [`third_party/gophertunnel`](third_party/gophertunnel) uses Sandertv gophertunnel `v1.61.0` at commit `283a5a97dfe65da94bcc0b401807f6aefa9e72ee` as its stable base. Reviewed Bedrock 1.26.50 source is merged from the upstream feature branch through `481f3bd138766304a73d7a0412a47a87acec15ed`, together with the required `ClientboundUpdateSoundData` correction from master through `b8bd7357c24fcba3e32f940d1afb1d3b4e43b96d`. The final upstream merge is `v1.62.0` at `7a556a07335b663744b50d38062636ad8283f314`. Its `709768d` height-map correction is represented in the in-tree source, while the `d564b7d` packed `Hand` correction was already present locally. The selected 1.26.60 protocol source comes from upstream `8c30047d86617a56e1f1871e3a1d47ec4f670d99`, with single-port NetherNet login validation from `531fd12d9a67985af5fa9552e88745350da87bfb` and packet-layout corrections from `d4836105abdc5de0496cf62b69413a591af5f8fb`. Stable 1.26.70 / protocol 2259 support is ported from MIT gophertunnel revision [`50defa730ee5f2e77ad2bf3973d3bdc9a3ac05ba`](https://github.com/Sandertv/gophertunnel/commit/50defa730ee5f2e77ad2bf3973d3bdc9a3ac05ba). The wire-name `StringEnum` helper used by the new string-valued audio and music enums comes from MIT gophertunnel revision [`9a1b0b460a14a052c8900ba929db14c700f352e0`](https://github.com/Sandertv/gophertunnel/commit/9a1b0b460a14a052c8900ba929db14c700f352e0), `minecraft/protocol/io.go`. The result retains the project-specific compatibility and observation changes described in [`third_party/gophertunnel/BEDROCKENGINEERINGSUITE_PATCH.md`](third_party/gophertunnel/BEDROCKENGINEERINGSUITE_PATCH.md), including the raw VoxelShapes path, and excludes the upstream resource-pack exemption addition. See [`docs/research/protocol-1.26.70.md`](docs/research/protocol-1.26.70.md). The existing upstream MIT license is retained.
 The upstream resource-pack request-window behavior was researched against [gophertunnel PR #509](https://github.com/Sandertv/gophertunnel/pull/509), which is an open MIT-licensed upstream discussion. The project implementation is an independent narrow adaptation in `minecraft/conn.go` and `minecraft/resource_pack_queue.go`. The PR's source was not copied into the vendor tree. The research note records the source state, scope, and unresolved server-specific behavior.

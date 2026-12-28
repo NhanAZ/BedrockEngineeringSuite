@@ -7,6 +7,8 @@ Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-28
+
 ### Added
 
 - Record original display names and actual server and pack folder names in new archive index rows, so shortened names can be traced back.

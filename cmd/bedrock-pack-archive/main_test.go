@@ -247,6 +247,54 @@ func TestStartGameBlockLimitKeepsArchiveCompatibility(t *testing.T) {
 	testImportCapturePreservesPackMetadata(t, 1, []byte("pack.name=Root Pack\n"), protocol.CurrentVersion, false, "bedrock-engineering-suite-golem")
 }
 
+func TestArchiveIndexPreservesNamesBeforeFolderShortening(t *testing.T) {
+	serverName := "A server name that is longer than thirty two characters"
+	displayName := "A resource pack name that exceeds thirty two characters"
+	serverDir := filepath.Join(t.TempDir(), serverFolder(serverName, ""))
+	if err := os.MkdirAll(serverDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	indexPath := filepath.Join(serverDir, "archive-index.jsonl")
+	legacy := `{"pack_name":"legacy","archive_sha256":"old-hash","output_directory":"legacy"}` + "\n"
+	if err := os.WriteFile(indexPath, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	base := packFolder(displayName)
+	folder := uniquePackFolder(base, "new-hash", map[string]string{base: "other-hash"})
+	if len([]rune(base)) != 32 || folder != base+"_1" {
+		t.Fatalf("unexpected shortened folder %q", folder)
+	}
+	info := captureInfo{TargetName: serverName}
+	packs := []result{{Name: "pack.name", DisplayName: displayName, Hash: "new-hash", Directory: filepath.Join(serverDir, folder)}}
+	if err := appendIndex(serverDir, info, packs, ""); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(indexPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := bytes.Split(bytes.TrimSpace(data), []byte("\n"))
+	if len(lines) != 2 || string(lines[0])+"\n" != legacy {
+		t.Fatalf("legacy index changed: %s", data)
+	}
+	var row struct {
+		DisplayName     string `json:"display_name_before"`
+		ServerName      string `json:"server_name_before"`
+		ServerDirectory string `json:"server_output_directory"`
+		Directory       string `json:"output_directory"`
+	}
+	if err := json.Unmarshal(lines[1], &row); err != nil {
+		t.Fatal(err)
+	}
+	if row.DisplayName != displayName || row.ServerName != serverName || row.ServerDirectory != filepath.Base(serverDir) || row.Directory != folder {
+		t.Fatalf("incorrect name mapping: %+v", row)
+	}
+	used, byArchive, err := existingArchiveFolders(serverDir)
+	if err != nil || used["legacy"] != "old-hash" || used[folder] != "new-hash" || byArchive[normalizedArchiveKey("pack.name", "new-hash")] != folder {
+		t.Fatalf("read index: used=%v archives=%v err=%v", used, byArchive, err)
+	}
+}
+
 func TestHasManifestUsesProducerCaseSensitiveName(t *testing.T) {
 	for _, test := range []struct {
 		name string
@@ -614,6 +662,9 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 		TargetName       string   `json:"target_name"`
 		TargetSelector   string   `json:"target_selector"`
 		PackName         string   `json:"pack_name"`
+		DisplayName      string   `json:"display_name_before"`
+		ServerDirectory  string   `json:"server_output_directory"`
+		ServerName       string   `json:"server_name_before"`
 		PackUUID         string   `json:"pack_uuid"`
 		PackVersion      string   `json:"pack_version"`
 		ArchiveSHA256    string   `json:"archive_sha256"`
@@ -649,7 +700,7 @@ func testImportCapturePreservesPackMetadata(t *testing.T, hop int, language []by
 		wantPath = "Hub"
 	}
 	if index.CaptureID != captureID || index.TargetName != "Synthetic Server" || index.TargetSelector != "experience:Synthetic Server" ||
-		index.PackName != "pack.name" || index.PackUUID != packUUID || index.PackVersion != "1.0.0" ||
+		index.PackName != "pack.name" || index.DisplayName != "Root Pack" || index.ServerName != "Synthetic Server" || index.ServerDirectory != "Synthetic Server" || index.PackUUID != packUUID || index.PackVersion != "1.0.0" ||
 		index.ArchiveSHA256 != archiveRef.SHA256 || index.OutputDirectory != "Root Pack" || index.KeyCount != 4 || index.SourceSequence != archiveSequence || index.Hop != hop || index.ExperiencePath != wantPath ||
 		index.GeneratorVersion != producerVersion || index.NavigationPath != "Synthetic child" || !slices.Equal(index.ContentsJSON, []string{"contents.json"}) {
 		t.Fatalf("archive index = %+v", index)

@@ -37,6 +37,14 @@ Each server directory contains extracted pack folders and an append-only
 `archive-index.jsonl`. Each row records the selected ZIP hash, capture,
 sequence, hop, generator, pack identity and paths. The hash identifies
 the ZIP used for extraction, which may be the plaintext derivative.
+New rows also record `display_name_before` before folder sanitization and
+shortening, `output_directory` as the actual pack folder, and
+`server_name_before` and `server_output_directory` for the server folder.
+The display name can be empty if `pack.name` could not be resolved from the
+language file. `pack_name` remains the original name from the capture.
+Use the recorded output directory, including any collision suffix, to look up
+the original display name. Existing rows are left unchanged and may lack these
+fields. The index does not rename paths inside the ZIP.
 An indexed name and hash can reuse a folder across imports. Use a trusted,
 private output directory and one writer. A fresh output root is preferable
 when checking an old snapshot. Reuse does not verify every existing file.

@@ -15,6 +15,17 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0202 - Preserve names before archive folder shortening
+
+- The archive index recorded the capture name and output folder, but a
+  `pack.name` resolved from the language file could be shortened without
+  recording the resolved name.
+- New index rows record the resolved display name and both server and pack
+  folder mappings. Existing rows are preserved and are not backfilled.
+- The [archive index guide](../cmd/bedrock-pack-archive/README.md) describes
+  the fields. Synthetic import and legacy-index tests cover the mapping. See
+  [AUDIT-0345](audits/AUDIT-0345-archive-name-mapping.md).
+
 ### FIX-0201 - Include the Golem validation report generator in desktop builds
 
 - The desktop task runner sets the working directory to the program directory. The optional network validation workflow looks for `tools/create-validation-report.ps1` there. The first desktop build only copied programs and notices.

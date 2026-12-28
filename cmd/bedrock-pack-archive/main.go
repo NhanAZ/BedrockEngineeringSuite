@@ -67,13 +67,13 @@ type captureInfo struct {
 	TargetName, TargetSelector, Status, BlobRoot                    string
 }
 type result struct {
-	Name, UUID, Version string
-	Hop                 int
-	Encrypted           bool
-	Hash, Directory     string
-	Contents            []string
-	Keys                int
-	Sequence            uint64
+	Name, DisplayName, UUID, Version string
+	Hop                              int
+	Encrypted                        bool
+	Hash, Directory                  string
+	Contents                         []string
+	Keys                             int
+	Sequence                         uint64
 }
 type listFlag []string
 
@@ -545,6 +545,7 @@ func importCaptureWithNavigation(binary, captureDir, outputRoot, navigationPath 
 			dir := filepath.Join(serverDir, existingFolder)
 			if cached, ok := written[dir]; ok {
 				cached.Name, cached.UUID, cached.Version = item.Meta.Name, item.Meta.UUID, item.Meta.Version
+				cached.DisplayName = displayName
 				cached.Hop, cached.Encrypted, cached.Sequence = item.Hop, item.Meta.Encrypted, item.Sequence
 				results = append(results, cached)
 				continue
@@ -553,7 +554,7 @@ func importCaptureWithNavigation(binary, captureDir, outputRoot, navigationPath 
 			if err != nil {
 				return results, fmt.Errorf("inspect existing pack %s: %w", existingFolder, err)
 			}
-			cached := result{item.Meta.Name, item.Meta.UUID, item.Meta.Version, item.Hop, item.Meta.Encrypted, chosen.SHA256, dir, contentsNames, keys, item.Sequence}
+			cached := result{Name: item.Meta.Name, DisplayName: displayName, UUID: item.Meta.UUID, Version: item.Meta.Version, Hop: item.Hop, Encrypted: item.Meta.Encrypted, Hash: chosen.SHA256, Directory: dir, Contents: contentsNames, Keys: keys, Sequence: item.Sequence}
 			written[dir] = cached
 			results = append(results, cached)
 			continue
@@ -567,7 +568,7 @@ func importCaptureWithNavigation(binary, captureDir, outputRoot, navigationPath 
 					return results, fmt.Errorf("inspect existing pack %s: %w", folderName, inspectErr)
 				}
 				existingByArchive[archiveKey] = folderName
-				cached := result{item.Meta.Name, item.Meta.UUID, item.Meta.Version, item.Hop, item.Meta.Encrypted, chosen.SHA256, dir, contentsNames, keys, item.Sequence}
+				cached := result{Name: item.Meta.Name, DisplayName: displayName, UUID: item.Meta.UUID, Version: item.Meta.Version, Hop: item.Hop, Encrypted: item.Meta.Encrypted, Hash: chosen.SHA256, Directory: dir, Contents: contentsNames, Keys: keys, Sequence: item.Sequence}
 				written[dir] = cached
 				results = append(results, cached)
 				continue
@@ -578,6 +579,7 @@ func importCaptureWithNavigation(binary, captureDir, outputRoot, navigationPath 
 				return results, fmt.Errorf("pack folder hash collision: %s", dir)
 			}
 			previous.Name, previous.UUID, previous.Version = item.Meta.Name, item.Meta.UUID, item.Meta.Version
+			previous.DisplayName = displayName
 			previous.Hop, previous.Encrypted, previous.Sequence = item.Hop, item.Meta.Encrypted, item.Sequence
 			results = append(results, previous)
 			continue
@@ -613,7 +615,7 @@ func importCaptureWithNavigation(binary, captureDir, outputRoot, navigationPath 
 			_ = os.RemoveAll(stage)
 			return results, err
 		}
-		written[dir] = result{item.Meta.Name, item.Meta.UUID, item.Meta.Version, item.Hop, item.Meta.Encrypted, chosen.SHA256, dir, contentsNames, keys, item.Sequence}
+		written[dir] = result{Name: item.Meta.Name, DisplayName: displayName, UUID: item.Meta.UUID, Version: item.Meta.Version, Hop: item.Hop, Encrypted: item.Meta.Encrypted, Hash: chosen.SHA256, Directory: dir, Contents: contentsNames, Keys: keys, Sequence: item.Sequence}
 		existingByArchive[archiveKey] = folderName
 		results = append(results, written[dir])
 	}
@@ -984,7 +986,9 @@ func appendIndex(dir string, info captureInfo, packs []result, navigationPath st
 			"generator_commit": info.GeneratorCommit, "target_name": info.TargetName, "target_selector": info.TargetSelector,
 			"hop": p.Hop, "pack_name": p.Name, "pack_uuid": p.UUID, "pack_version": p.Version,
 			"source_sequence": p.Sequence, "archive_sha256": p.Hash, "output_directory": filepath.Base(p.Directory),
-			"encrypted_at_source": p.Encrypted, "contents_json": p.Contents, "per_file_key_count": p.Keys,
+			"display_name_before": p.DisplayName, "server_name_before": serverDisplayName(info.TargetName, info.TargetSelector),
+			"server_output_directory": filepath.Base(dir),
+			"encrypted_at_source":     p.Encrypted, "contents_json": p.Contents, "per_file_key_count": p.Keys,
 		}
 		if navigationPath != "" {
 			row["navigation_path"] = navigationPath
@@ -1000,11 +1004,15 @@ func appendIndex(dir string, info captureInfo, packs []result, navigationPath st
 	}
 	return nil
 }
-func serverFolder(name, selector string) string {
+func serverDisplayName(name, selector string) string {
 	value := strings.TrimSpace(name)
 	if value == "" {
 		value = strings.TrimSpace(strings.TrimPrefix(selector, "experience:"))
 	}
+	return value
+}
+func serverFolder(name, selector string) string {
+	value := serverDisplayName(name, selector)
 	switch strings.ToLower(value) {
 	case "hive", "the hive":
 		return "The-Hive"

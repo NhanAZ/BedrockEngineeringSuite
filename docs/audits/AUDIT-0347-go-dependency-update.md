@@ -37,11 +37,19 @@ No packet definitions, capture schema or CLI behavior were changed.
 - The NetherNet SDP and bidirectional loopback test passed three times.
 - `tools/build-desktop.ps1 -Version dev` passed, including desktop
   module tidiness, vet, tests and the three Windows executable builds.
+- Static analysis reported zero issues and the vulnerability scan found
+  no vulnerabilities.
+- The stamped producer at `9a1ae672e02a4dbd20f8f17f57c9851bc7d4c031`
+  passed the archive compatibility test with
+  `BPA_TEST_GOLEM_MCP=1`. The synthetic import and MCP checks passed.
+  The importer contract is unchanged.
 
 ## Limitations
 
 The local signaling loopback exercises WebRTC negotiation and data transfer.
 It does not establish compatibility with a public server. For a live check,
-use The Hive's NetherNet route, complete the pack exchange and inspect
-bidirectional traffic. Retain the closed capture and report any failure
-without publishing credentials or private pack data.
+use The Hive's NetherNet route when the maintainer requests that session.
+Observe `ResourcePacksInfo`, the pack responses and any data chunks through
+completion, with bidirectional traffic expected. Retain the closed capture
+and report any failure without publishing credentials or private pack data.
+No public-server session was run for this update.

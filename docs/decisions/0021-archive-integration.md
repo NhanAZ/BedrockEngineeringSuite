@@ -25,6 +25,6 @@ instructions, private mappings, batch inventories and historical releases
 outside this source tree. Do not import unrelated tags or rewrite published
 history. See [the source review](../research/archive-integration.md).
 
-The public [snapshot handoff](../archive-handoff.md) describes validation
-and reporting. It grants no permission to acquire, upload or redistribute
-assets. The public source license does not cover captured content.
+The [snapshot handoff](../archive-handoff.md) describes validation and reporting
+for separately approved private destinations. Source licensing is recorded in
+the repository's license and notices.

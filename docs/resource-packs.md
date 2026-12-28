@@ -69,11 +69,10 @@ For the documented 32-byte-key AES-256-CFB8 format, an enabled run writes the fo
 
 AES-CFB8 is not authenticated. A derived archive is useful for analysis but is not integrity proof and never replaces the original captured bytes. The supported header, key, subpack, path, size, provenance, and verification boundaries are documented in [`docs/research/resource-pack-encryption.md`](research/resource-pack-encryption.md).
 
-Resource-pack content keys and archives may be private, licensed, or account-scoped. They remain inside the sensitive local capture and must not be committed or published without permission.
+Treat resource-pack content keys and archives as sensitive. Keep them out of the public source repository. Use the [snapshot handoff](archive-handoff.md) for approved private exports.
 
 The master key comes from the upstream server's `ResourcePacksInfo` for the current connection. Bedrock Engineering Suite does not derive, search for, guess, brute-force, or recover it. The current CLI has no offline decrypt command. Decryption produces a mode-restricted ZIP in the operating system's temporary directory and persistent plaintext blobs inside the capture, so it must not be described as memory-only. The temporary file is removed on normal success or failure, but an abnormal process or machine termination may leave it behind for local cleanup.
 
-The GPL license for Bedrock Engineering Suite source does not relicense captured packs or their textures, models, sounds, scripts, or other assets. Rights and redistribution permission remain with the applicable creator, server operator, Microsoft, Mojang, Marketplace partner, or other rights holder. The precise data flow and legal-risk distinctions are documented in [`docs/legal-and-responsible-use.md`](legal-and-responsible-use.md).
 
 ## Evidence and validation
 

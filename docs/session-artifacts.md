@@ -57,7 +57,7 @@ The reader retains at most one source event line, limited to 64 MiB, rather than
 
 A malformed skin, unsupported view, or pack-copy failure creates an `errors.jsonl` entry with its source sequence. Later source events can still be processed. A source-stream or output-stream failure stops the view reader. The first problem also prints an operator warning and adds a capture limitation when the recorder is still open. Final state is `complete_with_errors` or `failed`, and `run` returns an error without discarding the canonical capture. If the disk prevents writing status itself, the startup `open` status may remain. Inspect terminal output as well.
 
-Treat generated folders as read-only during a run. They have the same sensitive-data boundary as the local capture. The source-code GPL does not relicense captured textures, packs, skins, models, or other third-party content. Do not commit or redistribute them without the applicable permission.
+Treat generated folders as read-only during a run. They have the same sensitive-data boundary as the local capture. Follow the [snapshot handoff](archive-handoff.md) for approved pack exports.
 
 ## Human validation
 

@@ -237,7 +237,7 @@ To cite Bedrock Engineering Suite, use the [software citation](CITATION.cff) and
 
 ## Responsible use and license
 
-Servers may prohibit proxies and may reject, kick or ban connections. Check the server rules and [responsible use guide](docs/legal-and-responsible-use.md). Do not publish captures, extracted assets or unredacted exports. Third-party content retains its owners' rights.
+Servers may prohibit proxies and may reject, kick or ban connections. Check the server rules and [responsible use guide](docs/legal-and-responsible-use.md). Keep captures and unredacted exports private. Follow the [snapshot handoff](docs/archive-handoff.md) for approved pack exports.
 
 Bedrock Engineering Suite is independent software and is not approved by Mojang or Microsoft.
 

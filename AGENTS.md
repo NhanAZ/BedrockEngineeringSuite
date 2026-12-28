@@ -121,7 +121,7 @@ Treat authentication tokens, private keys, chain data, server addresses, device 
 
 Never commit live credentials or generated authentication caches to Git. Keep user captures and decrypted private resource packs out of the public project repository. Authorized pack snapshots belong only in the designated private asset repositories, following the snapshot handoff. Default capture directories and secrets must be ignored by Git.
 
-Resource-pack decryption is a conservative project boundary. Production code may use only the archive and `ContentKey` delivered by the upstream server on the current accepted connection. Do not add an offline decrypt command, arbitrary remote pack retrieval, a shared key database, key guessing, brute force, recovery, authentication bypass, automated upload, or redistribution without explicit maintainer review of the technical need, legal risk, and documentation. Preserve the encrypted archive before deriving plaintext. This invariant records actual scope and is not a claim that every use is legally authorized.
+Production resource-pack decryption may use only the archive and `ContentKey` delivered on the current accepted connection. Preserve the encrypted archive before deriving plaintext. Changes that add offline decryption, arbitrary retrieval, key recovery, authentication bypass or automatic publishing require explicit maintainer review. Follow the [snapshot handoff](docs/archive-handoff.md) for approved operational exports.
 
 Redaction must be an explicit export operation. Preserve the original local capture unless the operator requests deletion. Documentation and test fixtures must use synthetic or deliberately public data.
 
@@ -130,8 +130,6 @@ Do not weaken authentication, encryption, or certificate validation merely to si
 ## Dependencies and source reuse
 
 Bedrock Engineering Suite is licensed `GPL-3.0-or-later`. Treat this repository as public. Never use repository visibility as a substitute for a license or as an exception to the GPL.
-
-Captured and decrypted third-party content is not automatically covered by the project GPL. Keep the source-code license, dependency licenses, capture ownership, and artifact redistribution rights distinct in code, documentation, release material, and support responses.
 
 Check dependency licenses, maintenance status, supported protocol versions, and extension points before adoption. Prefer stable public APIs, but retain access to raw boundaries required for debugging.
 
@@ -185,12 +183,10 @@ a newly listed server is independent or a child using current discovery,
 menu, transfer and pack-offer evidence. Plan a new private repository for an
 independent server and a folder in the existing parent repository for a
 confirmed child. Ask the developer when research cannot resolve ownership.
-Remote creation and upload require explicit authorization. Verify private
-visibility and the stored hashes before closing a handoff.
-For an authorized NhanAZ-Assets handoff, follow the approved target scope
-without asking for the same approval again. Do not exclude a pack solely
-because it contains audio or a filename suggests music. Apply any actual
-applicable content or rights restrictions and report a specific blocker.
+Follow [the snapshot handoff](docs/archive-handoff.md) for approval, destination
+checks and verification. An approved target scope covers the stated handoff
+without repeated confirmation. Preserve complete approved packs and avoid
+inferring restrictions from filenames or file types alone.
 After independent remote verification, remove task-created local copies that
 are no longer needed unless the maintainer requests retention. Preserve
 pre-existing inputs and unverified artifacts until their disposition is clear.

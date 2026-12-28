@@ -1,5 +1,7 @@
 # Resource-pack legal and responsible-use assessment
 
+Use this assessment for concrete legal or product-design questions. For an approved private snapshot handoff, follow the [handoff procedure](archive-handoff.md). Its operational steps are separate from decisions about adding publishing features to the product.
+
 Reviewed on 2026-09-13. This is a technical and project-risk assessment, not legal advice. The statutory discussion is primarily about United States law because "DMCA" refers to United States law. Contract, copyright, computer-access, and reverse-engineering rules vary by jurisdiction and by the terms that apply to a particular account, server, pack, and user.
 
 ## What the implementation actually does
@@ -85,9 +87,9 @@ Important unknowns include the copyright owner and license of each file, server-
 
 - Keep decryption opt-in and preserve the exact encrypted archive first.
 - Keep the production key path tied to the current upstream connection's server-supplied `ContentKey`.
-- Keep decrypted artifacts local, sensitive, and complete in capture exports. Do not add automatic upload or publication.
-- Do not add an offline decrypt CLI, remote pack crawler, key database, key recovery, brute force, access-control bypass, or redistribution workflow without explicit technical and legal review.
-- Use synthetic fixtures in tests and documentation. Do not commit real packs, captures, keys, private URLs, or extracted assets.
+- Keep decrypted artifacts sensitive and complete in capture exports. Product code does not automatically upload or publish them.
+- Product changes adding an offline decrypt CLI, remote pack crawler, key database, key recovery, brute force, access-control bypass, or publishing workflow require explicit technical and legal review.
+- Use synthetic fixtures in tests and documentation. Keep real packs, captures, keys, private URLs, and extracted assets out of the public source repository.
 - When publishing research, prefer protocol facts, hashes, field layouts, minimal necessary excerpts, and reproducible synthetic vectors over copyrighted assets.
 - If a rights holder sends a complaint, preserve the notice and exact repository revision, separate an asset claim from a circumvention claim, do not make admissions or submit a counter-notice reflexively, and obtain qualified legal advice.
 

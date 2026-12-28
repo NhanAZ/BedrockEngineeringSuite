@@ -2,15 +2,14 @@
 
 Use this procedure for an authorized collection or after verifying a
 published release. The [archive utility](../cmd/bedrock-pack-archive/README.md)
-produces local files. A release or a successful import grants no rights
-to redistribute them. Keep operator inputs, storage locations, raw reports,
+produces local files. Keep operator inputs, storage locations, raw reports,
 keys and mappings private. Never put them in a public issue or build log.
 The pack destination is [NhanAZ-Assets](https://github.com/NhanAZ-Assets).
 Raw capture archives and pack snapshots have separate destinations and policies.
 The designated asset repositories are private. Verify each repository's
 visibility and owner before upload. Once the maintainer approves the targets
 and private destination, that approval covers the stated handoff without
-repeated confirmation. Private visibility does not itself grant content rights.
+repeated confirmation.
 
 ## 1. Establish scope
 
@@ -80,10 +79,8 @@ does not establish ownership or a parent relationship.
   route before creating a repository or assigning a folder. Keep unresolved
   observations local and do not publish them as a confirmed mapping.
 
-Repository creation and uploads are separate remote actions requiring explicit
-authorization. Verify private visibility and the intended owner before any
-upload. Do not assume that a historical repository layout grants permission
-to redistribute packs.
+Repository creation and uploads require authorization for the target scope.
+Verify private visibility and the intended owner before upload.
 
 ## 4. Prepare a private snapshot
 
@@ -100,17 +97,14 @@ and scan for authentication state, raw captures, logs, unrelated files
 and secrets. Treat contents manifests with keys as sensitive. Retain
 them only in authorized private storage. Produce checksums and a private
 inventory that can reconstruct each observation and its source.
-Audio assets, sound banks and filenames containing music-related words do
-not by themselves establish a reason to exclude an otherwise approved pack.
-Do not introduce a blanket audio filter or mark a pack incomplete on that
-basis. If a concrete applicable restriction prevents storage, record the
-specific reason and the affected scope privately. Private visibility does
-not change applicable rights or handling restrictions.
+Keep approved packs complete. Do not exclude files based only on names,
+extensions or asset type. If a specific restriction prevents an operation,
+record the affected scope and supporting evidence privately.
 
 ## 5. Verify and close
 
-No upload is automatic. Any separately authorized remote operation must
-verify the destination identity and private visibility first. Use unique,
+For each approved remote operation, verify the destination identity and
+private visibility first. Use unique,
 immutable snapshot identifiers. Never overwrite an earlier tag, force a
 ref or delete history. Verify the stored file list and hashes from an
 independent read before marking the handoff complete.

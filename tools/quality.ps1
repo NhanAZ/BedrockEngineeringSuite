@@ -131,6 +131,7 @@ try {
 
     Invoke-QualityCommand "build" "go" @("build", "./...")
 
+    Invoke-QualityCommand "JSPrismarine adapter contract" "node" @("--test", (Join-Path $projectRoot "integrations/golemagent-jsprismarine/test/agent.test.js"))
     Invoke-QualityCommand "Pumpkin adapter contract" "node" @("--test", (Join-Path $projectRoot "integrations/golemagent-pumpkin/src/protocol.test.js"))
     Push-Location (Join-Path $projectRoot "integrations/golemagent-dragonfly")
     try {

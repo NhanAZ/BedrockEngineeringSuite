@@ -22,7 +22,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | 14 | P2-A09 · Dragonfly | 2259 | [World transactions and sessionless player entities](../audits/AUDIT-0404-dragonfly-adapter.md) passed disposable conformance. |
 | 15 | P2-A17 · PumpkinMC | 2259, work in progress | [Pinned WASM adapter verified on the released server](../audits/AUDIT-0405-pumpkin-adapter.md); existing online players only. |
 | 16 | P2-A06 · Chorus | 2259 | [Pinned Bevy adapter](../audits/AUDIT-0406-chorus-adapter.md) verified with synthetic player entities. |
-| 17 | P2-A11 · JSPrismarine | 2259 wire codec | Documented behavior-pack route depends on BDS. A host-side Golem attachment point remains unverified. |
+| 17 | P2-A11 · JSPrismarine | 2259 | [Node embedding adapter](../audits/AUDIT-0407-jsprismarine-adapter.md) tested with a disposable package export workaround. |
 | 18 | P2-A18 · Serenity | 2193 | TypeScript plugin API exists. Older protocol limits current-client compatibility. |
 | 19 | P2-A19 · Vedrock | 2259 dependency | V modules and configuration are visible. A supported simulated-player hook remains unverified. |
 

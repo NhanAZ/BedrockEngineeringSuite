@@ -23,3 +23,37 @@ Requests are claimed before execution. A cancelled or interrupted request may al
 Journal rows retain the v1 outer schema and include `adapter_schema` and `adapter_id` for current companions. Each row carries boot identity, sequence, UTC time, monotonic elapsed nanoseconds as a decimal string, server tick, kind and data. Sequence defines order even when timestamps or ticks coincide. A journal belongs to one boot. Older rows without adapter fields remain readable as v1 records.
 
 Capabilities describe available operations for that running adapter. They do not prove that a particular action succeeded or that another server implementation supports the same action.
+
+## Common action schemas
+
+The [shared JSON Schema](../internal/golem/action-schema.json) has identity
+`urn:bedrock-engineering-suite:golem:actions:1`. The companion includes the
+same file as `action-schema.json` in its PHAR and reports the identity in the
+`capabilities` response. Go callers can use `ActionSchema` and
+`ValidateAction` for the common request subset. Adapter-specific requests
+remain available through the existing mailbox.
+
+Requests use the existing `op`, `player` and `args` fields. Session actions
+omit `player`. Player actions identify an existing simulated player.
+Movement coordinates and speed, chat and commands, lifecycle and inventory
+operations have explicit argument types. Server-side permissions, item
+limits, player state and action outcomes remain authoritative. In particular,
+the PHP text limit is measured in bytes and may reject a string accepted by
+the JSON Schema character limit.
+
+The attribute, effect and entity-link definitions describe optional read-only
+observation projections. The corresponding actions are usable only when
+advertised by the adapter. The current PHP companion does not advertise them.
+An entity link uses decimal strings for unique IDs to avoid loss of 64-bit
+precision. Unknown numeric types remain representable. These projections
+are not network packet encodings. The `x-result-schema` annotations describe
+the intended result shape where provided.
+
+The existing inventory view is described by the `inventory` and `item`
+definitions. Attribute values, effect tick duration and link identity follow
+the distinctions in the in-tree gophertunnel
+[attribute](../third_party/gophertunnel/minecraft/protocol/attribute.go),
+[effect](../third_party/gophertunnel/minecraft/protocol/packet/mob_effect.go)
+and [link](../third_party/gophertunnel/minecraft/protocol/entity_link.go)
+definitions. This schema describes simulation data and does not assert that
+the server exposes every wire field.

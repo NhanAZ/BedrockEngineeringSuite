@@ -96,6 +96,7 @@ try {
     }
     Invoke-QualityCommand "GolemAgent personality checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/personality.php"))
     Invoke-QualityCommand "GolemAgent adapter contract checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/adapter.php"))
+    Invoke-QualityCommand "GolemAgent shared action schema checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/action-schema.php"))
     $adapterPhar = Join-Path ([System.IO.Path]::GetTempPath()) ("bedrock-engineering-suite-golemagent-" + [guid]::NewGuid().ToString("N") + ".phar")
     try {
         Invoke-QualityCommand "GolemAgent adapter PHAR build" $phpCommand.Source @("-d", "phar.readonly=0", (Join-Path $projectRoot "integrations/golemagent/build.php"), $adapterPhar)

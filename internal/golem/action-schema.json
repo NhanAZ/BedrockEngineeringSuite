@@ -1,0 +1,1133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bedrock-engineering-suite:golem:actions:1",
+  "title": "Golem common action requests",
+  "description": "Common simulation requests. An adapter must separately advertise support. Observation definitions are projections, not wire packets.",
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32768
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "z"
+      ],
+      "additionalProperties": false
+    },
+    "attribute": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "name",
+        "min",
+        "max",
+        "value"
+      ],
+      "additionalProperties": false
+    },
+    "effect": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "integer"
+        },
+        "amplifier": {
+          "type": "integer"
+        },
+        "duration_ticks": {
+          "type": "integer"
+        },
+        "particles": {
+          "type": "boolean"
+        },
+        "ambient": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "amplifier",
+        "duration_ticks",
+        "particles"
+      ],
+      "additionalProperties": false
+    },
+    "entityLink": {
+      "type": "object",
+      "properties": {
+        "ridden_unique_id": {
+          "type": "string",
+          "pattern": "^-?[0-9]+$"
+        },
+        "rider_unique_id": {
+          "type": "string",
+          "pattern": "^-?[0-9]+$"
+        },
+        "type": {
+          "type": "integer"
+        },
+        "immediate": {
+          "type": "boolean"
+        },
+        "rider_initiated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ridden_unique_id",
+        "rider_unique_id",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "type_id": {
+          "type": "integer"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nbt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type_id",
+        "count",
+        "nbt"
+      ],
+      "additionalProperties": false
+    },
+    "inventory": {
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "contents": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/item"
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/item"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "size",
+        "contents"
+      ],
+      "additionalProperties": false
+    },
+    "action_spawn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "spawn"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "profile": {
+              "$ref": "#/$defs/text"
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "traits": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_list": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "list"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false
+    },
+    "action_reset": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "reset"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false
+    },
+    "action_chat": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "chat"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "message"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_command": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "command"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "required": [
+            "command"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_teleport": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "teleport"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_walkTo": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "walkTo"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            },
+            "speed": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_walk": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "walk"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            },
+            "speed": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "x",
+            "z"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_move": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "move"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            },
+            "speed": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_look": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "look"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "yaw": {
+              "type": "number"
+            },
+            "pitch": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "yaw",
+            "pitch"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_sneak": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "sneak"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_sprint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "sprint"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_stop": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "stop"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_jump": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "jump"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_quit": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "quit"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_state": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "state"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_position": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "position"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_isOnline": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "isOnline"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_isAlive": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "isAlive"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_disconnectReason": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "disconnectReason"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false
+    },
+    "action_inventory": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "inventory"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false,
+      "x-result-schema": {
+        "type": "object",
+        "properties": {
+          "main": {
+            "$ref": "#/$defs/inventory"
+          },
+          "armor": {
+            "$ref": "#/$defs/inventory"
+          },
+          "offhand": {
+            "$ref": "#/$defs/inventory"
+          },
+          "cursor": {
+            "$ref": "#/$defs/inventory"
+          }
+        },
+        "required": [
+          "main",
+          "armor",
+          "offhand",
+          "cursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "action_give": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "give"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/text"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_hold": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "hold"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/text"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "item"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_setSlot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "setSlot"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "slot": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "item": {
+              "$ref": "#/$defs/text"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "slot",
+            "item"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_clickSlot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "clickSlot"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "properties": {
+            "slot": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "required": [
+            "slot"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player",
+        "args"
+      ],
+      "additionalProperties": false
+    },
+    "action_attributes": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "attributes"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false,
+      "description": "Optional read-only observation. The adapter must advertise this action before use.",
+      "x-availability": "optional",
+      "x-result-schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/attribute"
+        }
+      }
+    },
+    "action_effects": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "effects"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false,
+      "description": "Optional read-only observation. The adapter must advertise this action before use.",
+      "x-availability": "optional",
+      "x-result-schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/effect"
+        }
+      }
+    },
+    "action_entityLinks": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "const": "entityLinks"
+        },
+        "player": {
+          "$ref": "#/$defs/text"
+        },
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "op",
+        "player"
+      ],
+      "additionalProperties": false,
+      "description": "Optional read-only observation. The adapter must advertise this action before use.",
+      "x-availability": "optional",
+      "x-result-schema": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/entityLink"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/action_spawn"
+    },
+    {
+      "$ref": "#/$defs/action_list"
+    },
+    {
+      "$ref": "#/$defs/action_reset"
+    },
+    {
+      "$ref": "#/$defs/action_chat"
+    },
+    {
+      "$ref": "#/$defs/action_command"
+    },
+    {
+      "$ref": "#/$defs/action_teleport"
+    },
+    {
+      "$ref": "#/$defs/action_walkTo"
+    },
+    {
+      "$ref": "#/$defs/action_walk"
+    },
+    {
+      "$ref": "#/$defs/action_move"
+    },
+    {
+      "$ref": "#/$defs/action_look"
+    },
+    {
+      "$ref": "#/$defs/action_sneak"
+    },
+    {
+      "$ref": "#/$defs/action_sprint"
+    },
+    {
+      "$ref": "#/$defs/action_stop"
+    },
+    {
+      "$ref": "#/$defs/action_jump"
+    },
+    {
+      "$ref": "#/$defs/action_quit"
+    },
+    {
+      "$ref": "#/$defs/action_state"
+    },
+    {
+      "$ref": "#/$defs/action_position"
+    },
+    {
+      "$ref": "#/$defs/action_isOnline"
+    },
+    {
+      "$ref": "#/$defs/action_isAlive"
+    },
+    {
+      "$ref": "#/$defs/action_disconnectReason"
+    },
+    {
+      "$ref": "#/$defs/action_inventory"
+    },
+    {
+      "$ref": "#/$defs/action_give"
+    },
+    {
+      "$ref": "#/$defs/action_hold"
+    },
+    {
+      "$ref": "#/$defs/action_setSlot"
+    },
+    {
+      "$ref": "#/$defs/action_clickSlot"
+    },
+    {
+      "$ref": "#/$defs/action_attributes"
+    },
+    {
+      "$ref": "#/$defs/action_effects"
+    },
+    {
+      "$ref": "#/$defs/action_entityLinks"
+    }
+  ]
+}

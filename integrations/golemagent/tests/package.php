@@ -8,7 +8,7 @@ if ($argc !== 2 || !is_file($argv[1])) {
 }
 
 $phar = new Phar($argv[1]);
-$required = ['plugin.yml', 'LICENSE', 'runtime-lock.json', 'GOLEM-LICENSE.txt', 'src/Agent.php', 'src/Actions.php', 'src/View.php', 'src/Personality.php', 'src/Behaviour.php'];
+$required = ['plugin.yml', 'LICENSE', 'runtime-lock.json', 'action-schema.json', 'GOLEM-LICENSE.txt', 'src/Agent.php', 'src/Actions.php', 'src/View.php', 'src/Personality.php', 'src/Behaviour.php'];
 foreach ($required as $path) {
 	if (!isset($phar[$path])) {
 		fwrite(STDERR, "Missing PHAR entry: $path\n");
@@ -17,6 +17,9 @@ foreach ($required as $path) {
 }
 
 $manifest = json_decode($phar['runtime-lock.json']->getContent(), true, 32, JSON_THROW_ON_ERROR);
+if($phar['action-schema.json']->getContent() !== file_get_contents(dirname(__DIR__, 3) . '/internal/golem/action-schema.json')){
+	throw new RuntimeException('The adapter PHAR contains a different action schema.');
+}
 if (($manifest['revision'] ?? null) !== '18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31' || ($manifest['patch'] ?? null) !== 'bdp-runtime-compat-2') {
 	fwrite(STDERR, "The adapter PHAR has an unexpected Golem runtime lock.\n");
 	exit(1);

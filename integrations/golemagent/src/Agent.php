@@ -24,6 +24,7 @@ final class Agent extends PluginBase{
 	public const SCHEMA = 'bedrockdebugproxy.golem.v1';
 	public const ADAPTER_SCHEMA = 'bedrockdebugproxy.golem.v2';
 	public const ADAPTER_ID = 'golemagent';
+	public const ACTION_SCHEMA = 'urn:bedrock-engineering-suite:golem:actions:1';
 	public const RUNTIME = 'achedon12/golem@18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31+bdp-runtime-compat-2';
 	private const SESSION_ACTIONS = ['capabilities' => [], 'spawn' => ['name', 'profile', 'seed', 'traits'], 'list' => [], 'reset' => [], 'wait' => ['ticks'], 'subscribe' => ['class'], 'events' => ['after'], 'assert' => ['path', 'equals', 'contains'], 'waitFor' => ['path', 'equals', 'contains', 'ticks'], 'script' => ['file', 'params']];
 	private const MAX_BYTES = 1048576;
@@ -239,7 +240,7 @@ final class Agent extends PluginBase{
 		}
 		switch($op){
 			case 'capabilities':
-				return ['runtime' => self::RUNTIME, 'evidence' => 'server_side_simulation', 'player_actions' => Actions::METHODS, 'session_actions' => self::SESSION_ACTIONS, 'personality_profiles' => Personality::PROFILES, 'control' => 'interactive_jsonl_and_individual_requests', 'limitations' => ['No real network connection, Xbox handshake, PlayerPreLoginEvent, rendering or resource-pack validation', 'Upstream simple physics does not implement swimming or ladders', 'Events are recorded only after explicit subscription', 'Packets and inbox are retained in runtime memory until explicit clearInbox or reset. Read them to persist a response before clearing. They are not automatically copied to the journal.']];
+				return ['runtime' => self::RUNTIME, 'evidence' => 'server_side_simulation', 'action_schema' => self::ACTION_SCHEMA, 'player_actions' => Actions::METHODS, 'session_actions' => self::SESSION_ACTIONS, 'personality_profiles' => Personality::PROFILES, 'control' => 'interactive_jsonl_and_individual_requests', 'limitations' => ['No real network connection, Xbox handshake, PlayerPreLoginEvent, rendering or resource-pack validation', 'Upstream simple physics does not implement swimming or ladders', 'Events are recorded only after explicit subscription', 'Packets and inbox are retained in runtime memory until explicit clearInbox or reset. Read them to persist a response before clearing. They are not automatically copied to the journal.']];
 			case 'spawn': return $this->spawn(Actions::text($args, 'name'), $args);
 			case 'list': return array_map(fn(Golem $g) => $this->state($g), array_values($this->golems));
 			case 'reset':

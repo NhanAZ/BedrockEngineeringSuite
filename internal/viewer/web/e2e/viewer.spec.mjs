@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 
 const viewports = [
   { name: "small phone", width: 320, height: 720 },
@@ -430,5 +431,34 @@ test("focuses nested measured fields and leaves failed decodes unlinked", async 
   await page.locator('[data-sequence="3"]').click();
   await page.getByRole("tab", { name: "Decoded" }).click();
   await expect(page.getByRole("region", { name: "Decoded wire packet" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("exports an exact selected byte range without replacing invalid UTF-8", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/wire-test/");
+  await page.locator('[data-sequence="1"]').click();
+  await page.getByRole("tab", { name: "Blob Bytes" }).click();
+  await page.getByText("Export selected bytes", { exact: true }).click();
+  await page.getByLabel("Offset", { exact: true }).fill("0x3");
+  await page.getByLabel("Length", { exact: true }).fill("2");
+  await page.getByRole("button", { name: "Select range" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Selected offset 3" })).toBeVisible();
+  await page.getByLabel("Export format").selectOption("utf8");
+  await expect(page.getByRole("alert")).toContainText("not valid UTF-8");
+  await expect(page.getByRole("button", { name: "Download export" })).toBeDisabled();
+  await page.getByLabel("Export format").selectOption("hex");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download export" }).click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("bytes-3-2.txt");
+  expect(await readFile(await download.path(), "utf8")).toBe("8100");
+  await page.getByLabel("Length", { exact: true }).fill("999");
+  await page.getByRole("button", { name: "Select range" }).click();
+  await expect(page.getByRole("alert")).toContainText("inside the preview");
   expect(errors).toEqual([]);
 });

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatHexDump, type HexDumpLine } from "@/lib/logic";
-import { findPreviewBytes, previewSpan, readPreviewValues } from "@/lib/viewer-logic.mjs";
+import { findPreviewBytes, formatByteRange, parseByteRange, previewSpan, readPreviewValues, type ByteExportFormat } from "@/lib/viewer-logic.mjs";
 import type { BlobRef, WireFields } from "@/types/capture";
 
 interface HexDumpProps {
@@ -207,11 +207,12 @@ function SearchableHex({ bytes, lines, fields, selected, setSelected, wirePaths,
   const [query, setQuery] = React.useState("");
   const [index, setIndex] = React.useState(0);
   const [little, setLittle] = React.useState(true);
+  const [manualRange, setManualRange] = React.useState<{ offset: number; length: number } | null>(null);
   const { offsets, length: matchLength, error } = React.useMemo(
     () => findPreviewBytes(bytes, mode, query), [bytes, mode, query],
   );
-  const start = span?.offset ?? offsets[index] ?? -1;
-  const length = span?.length ?? matchLength;
+  const start = span?.offset ?? manualRange?.offset ?? offsets[index] ?? -1;
+  const length = span?.length ?? manualRange?.length ?? matchLength;
   const step = (delta: number) => {
     if (offsets.length) setIndex((index + delta + offsets.length) % offsets.length);
   };
@@ -229,6 +230,7 @@ function SearchableHex({ bytes, lines, fields, selected, setSelected, wirePaths,
               value={selected < 0 ? "__choose__" : String(selected)}
               onValueChange={(value) => {
                 setSelected(value === "__choose__" ? -1 : Number(value));
+                setManualRange(null);
                 setQuery("");
                 setIndex(0);
               }}
@@ -254,7 +256,7 @@ function SearchableHex({ bytes, lines, fields, selected, setSelected, wirePaths,
             {(["hex", "text", "offset"] as const).map((item) => (
               <Button key={item} size="sm" variant={mode === item ? "outline" : "ghost"}
                 className="h-6 px-2 text-[11px]" aria-pressed={mode === item}
-                onClick={() => { setSelected(-1); setMode(item); setQuery(""); setIndex(0); }}>
+                onClick={() => { setSelected(-1); setManualRange(null); setMode(item); setQuery(""); setIndex(0); }}>
                 {{ hex: "Hex bytes", text: "UTF-8 text", offset: "Offset" }[item]}
               </Button>
             ))}
@@ -264,10 +266,10 @@ function SearchableHex({ bytes, lines, fields, selected, setSelected, wirePaths,
             aria-label="Find in byte preview"
             placeholder={{ hex: "Find 0a ff", text: "Find exact text", offset: "Jump to 16 or 0x10" }[mode]}
             value={query} autoComplete="off" spellCheck={false}
-            onChange={(event) => { setSelected(-1); setQuery(event.target.value); setIndex(0); }}
+            onChange={(event) => { setSelected(-1); setManualRange(null); setQuery(event.target.value); setIndex(0); }}
             onKeyDown={(event) => {
               if (event.key === "Enter") step(event.shiftKey ? -1 : 1);
-              if (event.key === "Escape") { setSelected(-1); setQuery(""); setIndex(0); }
+              if (event.key === "Escape") { setSelected(-1); setManualRange(null); setQuery(""); setIndex(0); }
             }}
           />
           {mode !== "offset" && <>
@@ -300,8 +302,85 @@ function SearchableHex({ bytes, lines, fields, selected, setSelected, wirePaths,
           </details>
         )}
       </div>
+      <ByteRangeExport bytes={bytes} start={start} length={length} onSelect={(range) => {
+        setSelected(-1); setQuery(""); setIndex(0); setManualRange(range);
+      }} />
       <HexRows lines={lines} start={start} length={start < 0 ? 0 : length} onFocus={focus} path={span?.path} />
     </>
+  );
+}
+
+function ByteRangeExport({ bytes, start, length, onSelect }: {
+  bytes: Uint8Array; start: number; length: number;
+  onSelect: (range: { offset: number; length: number }) => void;
+}) {
+  const [offsetInput, setOffsetInput] = React.useState("0");
+  const [lengthInput, setLengthInput] = React.useState("1");
+  const [format, setFormat] = React.useState<ByteExportFormat>("dump");
+  const [error, setError] = React.useState("");
+  const [message, setMessage] = React.useState("");
+  const [dirty, setDirty] = React.useState(false);
+  React.useEffect(() => {
+    setOffsetInput(String(Math.max(0, start)));
+    setLengthInput(String(start < 0 ? 1 : length));
+    setError(""); setMessage(""); setDirty(false);
+  }, [start, length]);
+  const output = React.useMemo(() => start < 0 ? null : formatByteRange(bytes, start, length, format),
+    [bytes, start, length, format]);
+  const apply = (event: React.FormEvent) => {
+    event.preventDefault();
+    const range = parseByteRange(offsetInput, lengthInput, bytes.length);
+    if (range.offset === undefined || range.length === undefined) { setError(range.error); return; }
+    setError(""); setMessage(""); setDirty(false); onSelect(range);
+  };
+  const copy = async () => {
+    if (output?.text === undefined) return;
+    try { await navigator.clipboard.writeText(output.text); setMessage("Selected range copied."); }
+    catch { setMessage("Clipboard unavailable. Use Download instead."); }
+  };
+  const download = () => {
+    if (output?.text === undefined) return;
+    const url = URL.createObjectURL(new Blob([output.text], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = `bytes-${start}-${length}.${format === "c" ? "c" : "txt"}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage("Download prepared.");
+  };
+  return (
+    <details className="rounded-md border bg-card/60 px-3 py-2 text-xs">
+      <summary className="cursor-pointer font-medium">Export selected bytes</summary>
+      <div className="mt-2 space-y-2">
+        <form onSubmit={apply} className="flex flex-wrap items-end gap-2">
+          <label className="space-y-1">Offset
+            <Input value={offsetInput} onChange={e => { setOffsetInput(e.target.value); setDirty(true); }} className="w-24 font-mono" />
+          </label>
+          <label className="space-y-1">Length
+            <Input value={lengthInput} onChange={e => { setLengthInput(e.target.value); setDirty(true); }} className="w-24 font-mono" />
+          </label>
+          <Button type="submit" variant="outline" size="sm">Select range</Button>
+        </form>
+        {error && <p role="alert" className="text-amber-700 dark:text-amber-300">{error}</p>}
+        <p role="status">{start < 0 ? "Select a field, search match or range to export." :
+          `Selected offset ${start} (0x${start.toString(16)}), length ${length} bytes.`}</p>
+        <label className="flex flex-wrap items-center gap-2">Export format
+          <select value={format} onChange={e => { setFormat(e.target.value as ByteExportFormat); setMessage(""); }}
+            className="rounded-md border bg-background px-2 py-1">
+            <option value="dump">Hex dump</option>
+            <option value="hex">Continuous hex</option>
+            <option value="utf8">UTF-8 text</option>
+            <option value="c">C array</option>
+            <option value="base64">Base64</option>
+          </select>
+        </label>
+        {output?.error && <p role="alert" className="text-amber-700 dark:text-amber-300">{output.error}</p>}
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={dirty || output?.text === undefined} onClick={copy}>Copy export</Button>
+          <Button variant="outline" size="sm" disabled={dirty || output?.text === undefined} onClick={download}>Download export</Button>
+        </div>
+        {message && <p role="status">{message}</p>}
+      </div>
+    </details>
   );
 }
 

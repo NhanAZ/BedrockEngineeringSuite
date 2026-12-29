@@ -8,13 +8,32 @@ import {
   computePageState,
   exactFilterError,
   formatBytes,
+  formatByteRange,
   formatDuration,
   formatHexDump,
   findPreviewBytes,
   previewSpan,
+  parseByteRange,
   readPreviewValues,
   resolvePageOffset,
 } from "./viewer-logic.mjs";
+
+test("byte exports use the exact selected range and reject invalid UTF-8 or bounds", () => {
+  const bytes = Uint8Array.of(0xff, 0xef, 0xbb, 0xbf, 0xe9, 0x9b, 0xaa, 0x00);
+  assert.deepEqual(parseByteRange("0x1", "6", bytes.length), { offset: 1, length: 6 });
+  for (const [offset, length] of [["-1", "1"], ["0", "0"], ["7", "2"], ["1.5", "1"], ["", "2"], ["9007199254740992", "1"]]) {
+    assert.ok(parseByteRange(offset, length, bytes.length).error);
+  }
+  assert.equal(formatByteRange(bytes, 1, 6, "hex").text, "efbbbfe99baa");
+  assert.equal(formatByteRange(bytes, 1, 6, "base64").text, "77u/6Zuq");
+  assert.equal(formatByteRange(bytes, 1, 6, "utf8").text, "\uFEFF雪");
+  assert.ok(formatByteRange(bytes, 0, 1, "utf8").error);
+  assert.ok(formatByteRange(bytes, 5, 2, "utf8").error);
+  assert.ok(formatByteRange(bytes, 7, 2, "hex").error);
+  assert.match(formatByteRange(bytes, 4, 3, "dump").text, /^00000004  e9 9b aa/);
+  assert.match(formatByteRange(bytes, 4, 3, "c").text, /0xe9, 0x9b, 0xaa,/);
+  assert.deepEqual(bytes, Uint8Array.of(0xff, 0xef, 0xbb, 0xbf, 0xe9, 0x9b, 0xaa, 0x00));
+});
 
 test("highlight covers both hex digits on either side of a row boundary", () => {
   assert.deepEqual(previewSpan(8, 15, 3, true), [21, 23]);

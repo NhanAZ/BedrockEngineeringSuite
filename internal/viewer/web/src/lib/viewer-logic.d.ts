@@ -103,6 +103,11 @@ export function resolvePageOffset(
 ): { page: number; pages: number; offset: number } | null;
 export function decodeBase64Bytes(encodedBase64: string | undefined | null): Uint8Array;
 export function previewSpan(base: number, start: number, length: number, hex: boolean): [number, number];
+export type ByteExportFormat = "dump" | "hex" | "utf8" | "c" | "base64";
+export function parseByteRange(offset: string, length: string, size: number):
+  { offset: number; length: number; error?: never } | { error: string; offset?: never; length?: never };
+export function formatByteRange(bytes: Uint8Array, offset: number, length: number, format: ByteExportFormat):
+  { text: string; error?: never } | { error: string; text?: never };
 export function findPreviewBytes(bytes: Uint8Array, mode: "hex" | "text" | "offset", query: string): {
   offsets: number[];
   length: number;

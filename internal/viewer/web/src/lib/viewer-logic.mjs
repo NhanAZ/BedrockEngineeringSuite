@@ -282,6 +282,65 @@ export function previewSpan(base, start, length, hex) {
   return [from, end * stride - (hex ? 1 : 0)];
 }
 
+/**
+ * Export only a fully available, nonempty range of the preview.
+ * @param {string} offset
+ * @param {string} length
+ * @param {number} size
+ * @returns {{offset: number, length: number, error?: never} | {error: string, offset?: never, length?: never}}
+ */
+export function parseByteRange(offset, length, size) {
+  const parse = (value) => /^(?:\d+|0x[\da-f]+)$/i.test(value.trim()) ? Number(value.trim()) : NaN;
+  const start = parse(offset);
+  const count = parse(length);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(count) ||
+      start < 0 || count < 1 || start > size || count > size - start) {
+    return { error: "Enter an offset and positive length entirely inside the preview." };
+  }
+  return { offset: start, length: count };
+}
+
+/** @typedef {"dump" | "hex" | "utf8" | "c" | "base64"} ByteExportFormat */
+export function formatByteRange(bytes, offset, length, format) {
+  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) ||
+      offset < 0 || length < 1 || offset > bytes.length || length > bytes.length - offset) {
+    return { error: "The selected range is outside the preview." };
+  }
+  const selected = bytes.subarray(offset, offset + length);
+  const hex = (byte) => byte.toString(16).padStart(2, "0");
+  if (format === "hex") return { text: Array.from(selected, hex).join("") };
+  if (format === "base64") {
+    let binary = "";
+    for (const byte of selected) binary += String.fromCharCode(byte);
+    return { text: btoa(binary) };
+  }
+  if (format === "utf8") {
+    try {
+      return { text: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(selected) };
+    } catch {
+      return { error: "The selected bytes are not valid UTF-8." };
+    }
+  }
+  if (format === "c") {
+    const lines = [];
+    for (let i = 0; i < selected.length; i += 12) {
+      lines.push("  " + Array.from(selected.subarray(i, i + 12), byte => "0x" + hex(byte)).join(", ") + ",");
+    }
+    return { text: "#include <stdint.h>\nconst uint8_t bytes[] = {\n" + lines.join("\n") + "\n};" };
+  }
+  if (format === "dump") {
+    const lines = [];
+    for (let i = 0; i < selected.length; i += 16) {
+      const row = selected.subarray(i, i + 16);
+      const tokens = Array.from(row, hex).join(" ").padEnd(47, " ");
+      const ascii = Array.from(row, byte => byte >= 32 && byte <= 126 ? String.fromCharCode(byte) : ".").join("");
+      lines.push((offset + i).toString(16).padStart(8, "0") + "  " + tokens + "  |" + ascii + "|");
+    }
+    return { text: lines.join("\n") };
+  }
+  return { error: "Unknown export format." };
+}
+
 export function findPreviewBytes(bytes, mode, query) {
   const offsets = [];
   if (!query) return { offsets, length: 0 };

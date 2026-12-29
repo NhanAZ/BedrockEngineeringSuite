@@ -280,6 +280,14 @@ collections to 256 items, binary previews to 32 bytes and JSON to 2 MiB.
 The tree display also has a node cap. Missing or clipped values cannot be
 focused, and the original capture remains unchanged.
 
+Expand **Export selected bytes** in **Blob Bytes** to export the selected
+field, search match or a manually entered offset and length. Decimal and
+`0x` values are accepted. Apply the range before copying or downloading a
+hex dump, continuous hex, UTF-8 text, C array or base64. The range must be
+entirely within the available preview. Invalid UTF-8 disables text export
+without substituting replacement characters. Hex dump offsets refer to the
+original blob. Export never changes the capture.
+
 The native protocol 2259 adapter traces direct and nested fields on selected login, handshake, text, movement, settings, world, block, map, form and transfer packets. Paths include zero-based indices such as `/SubChunkEntries/0/Result`, `/Blocks/0/BlockRuntimeID`, `/Blobs/0/Payload` and `/Pixels/0`. The suffix `/$present` identifies a measured optional presence byte. These are wire annotations, which can differ from stored decoded JSON. Temporary counts and unsupported helper data can leave gaps. The trace also covers SubChunkRequest, ClientCacheBlobStatus and ClientCacheMissResponse. Inventory actions stop the trace. Imported packet records lack the required native protocol evidence. RakNet data observations include frame lengths, message and order information, split coordinates and opaque payload ranges where present. See the [reader and attribution rules](research/wire-fields.md).
 
 ### Datagram inspection

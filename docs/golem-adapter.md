@@ -58,7 +58,7 @@ and [link](../third_party/gophertunnel/minecraft/protocol/entity_link.go)
 definitions. This schema describes simulation data and does not assert that
 the server exposes every wire field.
 
-## Conformance checks
+## PowerNukkitX adapter
 
 The Go mailbox fixtures exercise handshake negotiation, reply identity,
 unsupported operations, deadlines, disconnect and a reply from a restarted

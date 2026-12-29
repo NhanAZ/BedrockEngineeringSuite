@@ -8,7 +8,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | --- | --- | --- | --- |
 | 1 | P2-A03 · Amber | 2259 | Local PHP API 5 probe passed twice. Closest to the existing PHP companion, with NetherNet disabled for the probe. |
 | 2 | P2-A02 · Altay | 2259 | Local PHP API 5 probe passed on 5.46.1. NetherNet started locally. Test the pinned newer revision separately. |
-| 3 | P2-A16 · PowerNukkitX | 2259 | Current codec and Java PluginBase. Broad plugin-facing API, with a repeatable JAR build route still to verify. |
+| 3 | P2-A16 · PowerNukkitX | 2259 | The pinned Java adapter and server build passed disposable conformance. Its advertised action subset is documented separately. |
 | 4 | P2-A08 · Cloudburst Nukkit | 2259 | Current protocol and Java PluginBase. The JAR route is documented, with no local probe yet. |
 | 5 | P2-A15 · Nukkit-MOT | 2259 | Current protocol and Java PluginBase. Similar deployment to Nukkit, with fork-specific conformance required. |
 | 6 | P2-A14 · Nukkit PetteriM1 Edition | 2259 | Current protocol and Maven build. Java 17 is an additional toolchain to provision. |

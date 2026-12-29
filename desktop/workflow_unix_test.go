@@ -1,3 +1,5 @@
+//go:build linux || darwin
+
 package main
 
 import (
@@ -7,16 +9,18 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/appdata"
 )
 
 // The subprocess uses synthetic sign-in output and never contacts a service.
-func TestLinuxTaskHelper(t *testing.T) {
-	if os.Getenv("BDP_LINUX_TASK_HELPER") != "1" {
+func TestUnixTaskHelper(t *testing.T) {
+	if os.Getenv("BDP_UNIX_TASK_HELPER") != "1" {
 		return
 	}
 	args := os.Args
@@ -29,6 +33,13 @@ func TestLinuxTaskHelper(t *testing.T) {
 			fmt.Println("Synthetic device sign-in instructions")
 			os.Exit(0)
 		case "golem":
+			if os.Getenv("BDP_UNIX_IGNORE_INTERRUPT") == "1" {
+				signal.Ignore(syscall.SIGINT)
+				fmt.Println("Synthetic task ready")
+				for {
+					time.Sleep(time.Second)
+				}
+			}
 			interrupts := make(chan os.Signal, 1)
 			signal.Notify(interrupts, syscall.SIGINT)
 			go func() {
@@ -45,21 +56,27 @@ func TestLinuxTaskHelper(t *testing.T) {
 	os.Exit(1)
 }
 
-func TestLinuxNativeWorkflow(t *testing.T) {
+func TestUnixNativeWorkflow(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
+	wantConfig := filepath.Join(root, "config", "BedrockEngineeringSuite")
+	if runtime.GOOS == "darwin" {
+		t.Setenv("HOME", root)
+		wantConfig = filepath.Join(root, "Library", "Application Support", "BedrockEngineeringSuite")
+	} else {
+		t.Setenv("XDG_CONFIG_HOME", filepath.Join(root, "config"))
+	}
 	config, err := appdata.Path()
-	if err != nil || config != filepath.Join(root, "config", "BedrockEngineeringSuite") {
+	if err != nil || config != wantConfig {
 		t.Fatalf("user configuration path %q: %v", config, err)
 	}
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("BDP_LINUX_TASK_HELPER", "1")
-	t.Setenv("BDP_LINUX_TEST_EXE", self)
+	t.Setenv("BDP_UNIX_TASK_HELPER", "1")
+	t.Setenv("BDP_UNIX_TEST_EXE", self)
 	// #nosec G306 -- This private test helper must be executable.
-	if err := os.WriteFile(filepath.Join(root, "bedrock-engineering-suite"), []byte("#!/bin/sh\nexec \"$BDP_LINUX_TEST_EXE\" -test.run=^TestLinuxTaskHelper$ -- \"$@\"\n"), 0700); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "bedrock-engineering-suite"), []byte("#!/bin/sh\nexec \"$BDP_UNIX_TEST_EXE\" -test.run=^TestUnixTaskHelper$ -- \"$@\"\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
 	d := Desktop{dir: root}
@@ -104,5 +121,33 @@ func TestLinuxNativeWorkflow(t *testing.T) {
 	}
 	if err := publish(from, to); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestUnixForcedStop(t *testing.T) {
+	root := t.TempDir()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("BDP_UNIX_TASK_HELPER", "1")
+	t.Setenv("BDP_UNIX_TEST_EXE", self)
+	t.Setenv("BDP_UNIX_IGNORE_INTERRUPT", "1")
+	// #nosec G306 -- The private test helper must be executable.
+	if err := os.WriteFile(filepath.Join(root, "bedrock-engineering-suite"), []byte("#!/bin/sh\nexec \"$BDP_UNIX_TEST_EXE\" -test.run=^TestUnixTaskHelper$ -- \"$@\"\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	d := Desktop{dir: root}
+	if err := d.Start(Request{Command: "golem mcp"}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = d.job.cmd.Process.Kill() }()
+	waitDesktopTask(t, &d, func(s Status) bool { return strings.Contains(s.Log, "Synthetic task ready") })
+	if err := d.Stop(); err != nil {
+		t.Fatal(err)
+	}
+	d.enforceStop(d.job)
+	if s := waitDesktopTask(t, &d, func(s Status) bool { return !s.Running }); s.Failure == "" || !strings.Contains(s.Log, "terminating the process") {
+		t.Fatalf("missing forced stop diagnostic: %+v", s)
 	}
 }

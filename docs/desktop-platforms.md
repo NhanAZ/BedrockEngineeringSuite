@@ -88,3 +88,13 @@ lists `macos-15` as arm64. Apple documents
 [bundle content placement](https://developer.apple.com/documentation/bundleresources/placing-content-in-a-bundle)
 and [the notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
 These sources were reviewed on 2026-12-30.
+
+## macOS workflow integration
+
+The macOS host uses native Wails dialogs and the per-user Application Support
+directory. Tasks run in their own process group, receive SIGINT on stop and
+have 20 seconds to finalize before an unresponsive process is terminated.
+Task output carries the CLI's device sign-in instructions. Finder launches
+may omit Homebrew from PATH. When PowerShell is not already on PATH, the host
+checks the standard Apple Silicon and Intel Homebrew locations for `pwsh`.
+PowerShell remains required for validation report generation.

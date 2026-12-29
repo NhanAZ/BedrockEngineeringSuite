@@ -2,14 +2,31 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"syscall"
 
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"golang.org/x/sys/unix"
 )
 
-func configurePlatform(_ *options.App, _ string) {}
+func configurePlatform(_ *options.App, _ string) {
+	// Finder launches do not normally inherit Homebrew's shell PATH.
+	includePowerShellPath([]string{"/opt/homebrew/bin/pwsh", "/usr/local/bin/pwsh"})
+}
+
+func includePowerShellPath(candidates []string) {
+	if _, err := exec.LookPath("pwsh"); err == nil {
+		return
+	}
+	for _, candidate := range candidates {
+		if _, err := exec.LookPath(candidate); err == nil {
+			_ = os.Setenv("PATH", os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(candidate))
+			return
+		}
+	}
+}
 
 func executableName(name string) string { return name }
 

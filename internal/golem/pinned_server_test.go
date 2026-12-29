@@ -29,6 +29,7 @@ func TestPinnedServerConformance(t *testing.T) {
 	}
 	type identity struct{ revision, name, version string }
 	identities := map[string]identity{
+		"altay":   {"c175eb4672fd23a1fcf5aa54d78ec3529bb9960f", "Altay", "5.46.1+dev.9999"},
 		"pmmp":    {"6a7cc02e9dff59b69241aa0bcffdb9903ce86beb", "PocketMine-MP", "5.44.4+dev.9999"},
 		"axolotl": {"31a62bd1ae75f2a41dc98f2b18da5fe367bf4f21", "Axolotl-PM", "5.53.1+dev.9999"},
 		"amber":   {"df98fda7fd3c0138897dbc5ecfa51bb99abc9bdb", "AmberPM", "1.8.0+dev.9999"},

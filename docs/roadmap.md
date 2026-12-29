@@ -156,7 +156,7 @@ Each row is one adapter commit. The GolemAgent/PocketMine-MP and Axolotl-PM adap
 | TODO | Server software | Commit subject |
 | --- | --- | --- |
 | [x] P2-A03 | Amber | `feat(golem): add Amber adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0391-amber-adapter.md) |
-| [ ] P2-A02 | Altay | `feat(golem): add Altay adapter` [Codex `gpt-6.3-astra` / high] |
+| [x] P2-A02 | Altay | `feat(golem): add Altay adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0392-altay-adapter.md) |
 | [ ] P2-A16 | PowerNukkitX | `feat(golem): add PowerNukkitX adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A08 | Cloudburst Nukkit | `feat(golem): add Cloudburst Nukkit adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A15 | Nukkit-MOT | `feat(golem): add Nukkit-MOT adapter` [Codex `gpt-6.3-astra` / high] |

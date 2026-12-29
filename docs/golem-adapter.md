@@ -79,6 +79,7 @@ signature or proof of source authenticity.
 | --- | --- | --- | --- |
 | `pmmp` | [6a7cc02](https://github.com/pmmp/PocketMine-MP/commit/6a7cc02e9dff59b69241aa0bcffdb9903ce86beb) | PocketMine-MP 5.44.4+dev.9999 | [1001](https://github.com/pmmp/BedrockProtocol/blob/8eb5a390a8d913ee54b97ac71f42899ecbb5c419/src/ProtocolInfo.php) |
 | `amber` | [df98fda](https://github.com/Amber-PM/Amber/commit/df98fda7fd3c0138897dbc5ecfa51bb99abc9bdb) | AmberPM 1.8.0+dev.9999 | [2259](https://github.com/Amber-PM/BedrockProtocol/blob/e1a6adf9e6def9c10fc0650cbd72c2de2d7bc9a3/src/ProtocolInfo.php) |
+| `altay` | [c175eb4](https://github.com/altayofficial/Altay/commit/c175eb4672fd23a1fcf5aa54d78ec3529bb9960f) | Altay 5.46.1+dev.9999 | [2259](https://github.com/altayofficial/BedrockProtocol/blob/1ffb7848db0986ccd7ee25fdcd6841cfa551b4e2/src/ProtocolInfo.php) |
 | `axolotl` | [31a62bd](https://github.com/axolotl-pm/PocketMine-MP/commit/31a62bd1ae75f2a41dc98f2b18da5fe367bf4f21) | Axolotl-PM 5.53.1+dev.9999 | [2259](https://github.com/axolotl-pm/BedrockProtocol/blob/b524414e244d6e1cf6c5ab3006614fcf8d6d9a28/src/ProtocolInfo.php) |
 
 For each clean pinned checkout, install its locked dependencies with
@@ -88,7 +89,7 @@ from that checkout. Use PHP with the server's required extensions. Keep the
 checkouts, dependencies and built PHARs outside Git. Select one target at a time.
 
 ```powershell
-$env:BDP_GOLEM_TEST_TARGET = 'pmmp' # or 'axolotl' or 'amber'
+$env:BDP_GOLEM_TEST_TARGET = 'pmmp' # or 'axolotl', 'amber' or 'altay'
 $env:BDP_GOLEM_TEST_SERVER = 'C:/test-build/PocketMine-MP.phar'
 $env:BDP_GOLEM_TEST_PLUGINS = 'C:/test-build/plugins'
 go test -count=1 -run '^TestPinnedServerConformance$' -v ./internal/golem

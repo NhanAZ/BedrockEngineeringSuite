@@ -10,7 +10,6 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/appdata"
 )
@@ -70,22 +69,22 @@ func TestLinuxNativeWorkflow(t *testing.T) {
 	if err := d.Start(Request{Command: "login", Args: []string{"--", "test account"}}); err != nil {
 		t.Fatal(err)
 	}
-	if s := waitLinuxTask(t, &d, func(s Status) bool { return !s.Running }); s.Failure != "" || !strings.Contains(s.Log, "device sign-in instructions") {
+	if s := waitDesktopTask(t, &d, func(s Status) bool { return !s.Running }); s.Failure != "" || !strings.Contains(s.Log, "device sign-in instructions") {
 		t.Fatalf("sign-in handoff: %+v", s)
 	}
 	if err := d.Start(Request{Command: "golem mcp"}); err != nil {
 		t.Fatal(err)
 	}
-	waitLinuxTask(t, &d, func(s Status) bool { return strings.Contains(s.Log, "Synthetic task ready") })
+	waitDesktopTask(t, &d, func(s Status) bool { return strings.Contains(s.Log, "Synthetic task ready") })
 	defer func() { _ = d.Stop() }()
 	if err := d.Send("synthetic input"); err != nil {
 		t.Fatal(err)
 	}
-	waitLinuxTask(t, &d, func(s Status) bool { return strings.Contains(s.Log, "Synthetic input received") })
+	waitDesktopTask(t, &d, func(s Status) bool { return strings.Contains(s.Log, "Synthetic input received") })
 	if err := d.Stop(); err != nil {
 		t.Fatal(err)
 	}
-	if s := waitLinuxTask(t, &d, func(s Status) bool { return !s.Running }); s.Failure != "" || !bytes.Contains([]byte(s.Log), []byte("closed cleanly")) {
+	if s := waitDesktopTask(t, &d, func(s Status) bool { return !s.Running }); s.Failure != "" || !bytes.Contains([]byte(s.Log), []byte("closed cleanly")) {
 		t.Fatalf("graceful shutdown: %+v", s)
 	}
 	if err := d.Send("after shutdown"); err == nil {
@@ -106,17 +105,4 @@ func TestLinuxNativeWorkflow(t *testing.T) {
 	if err := publish(from, to); err != nil {
 		t.Fatal(err)
 	}
-}
-
-func waitLinuxTask(t *testing.T, d *Desktop, ready func(Status) bool) Status {
-	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		if s := d.Status(); ready(s) {
-			return s
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatalf("task timed out: %+v", d.Status())
-	return Status{}
 }

@@ -23,14 +23,15 @@ try {
     go build -trimpath -o (Join-Path $stage "bedrock-engineering-suite") ./cmd/bedrock-engineering-suite
     go build -trimpath -o (Join-Path $stage "bedrock-pack-archive") ./cmd/bedrock-pack-archive
     Push-Location (Join-Path $root "desktop")
+    $previous = $env:BDP_DESKTOP_BIN
     try {
+        $env:BDP_DESKTOP_BIN = $stage
         go mod tidy -diff
         go mod verify
         go vet -tags production,webkit2_41 ./...
         go test -count=1 -tags production,webkit2_41 ./...
         go build -trimpath -tags production,webkit2_41 -o (Join-Path $stage "BedrockEngineeringSuite") .
-    } finally { Pop-Location }
-    $previous = $env:BDP_DESKTOP_BIN
+    } finally { $env:BDP_DESKTOP_BIN = $previous; Pop-Location }
     try {
         $env:BDP_DESKTOP_BIN = $stage
         node --test internal/viewer/web/desktop/commands.test.mjs

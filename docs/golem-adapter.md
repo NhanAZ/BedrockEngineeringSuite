@@ -2,6 +2,8 @@
 
 The server-side adapter is a local development mailbox. Its data directory grants server authority and must remain private. The [Golem guide](golem.md) covers setup and actions. These records describe simulation, not network client traffic.
 
+The [PowerNukkitX](../integrations/golemagent-pnx/README.md) and [Cloudburst Nukkit](../integrations/golemagent-nukkit/README.md) plugins share the Java mailbox. Each plugin validates its own server revision and advertises its own supported operations.
+
 ## Handshake
 
 `ready.json` retains the outer `bedrockdebugproxy.golem.v1` schema and boot and runtime identities. A current companion also advertises an `adapter` object containing the `bedrockdebugproxy.golem.v2` schema, adapter ID and version, server software name and version, and lists of player and session actions. The `events` capability indicates journal support. The server version identifies the server software, not the Bedrock protocol version.

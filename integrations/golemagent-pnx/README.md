@@ -6,6 +6,8 @@ This Java plugin provides a local Golem v2 mailbox on a disposable PowerNukkitX 
 
 Build the pinned server with Java 25 and its Gradle wrapper using `shadowJar`. The resulting `build/powernukkitx.jar` must contain the clean revision in `git.properties`. The build script compiles against that JAR without bundling server classes.
 
+The build includes the shared Java mailbox under `integrations/golemagent-java`.
+
 ```powershell
 ./tools/build-golemagent-pnx.ps1 -ServerJar C:/build/powernukkitx.jar -JdkHome C:/jdk-25 -OutputJar C:/build/GolemAgentPNX.jar
 ```

@@ -17,17 +17,41 @@ import (
 	"github.com/google/uuid"
 )
 
+type javaAdapterTest struct {
+	env, id, serverName, pluginName, configFile, eventPackage, revision string
+	javaOptions, serverOptions                                          []string
+}
+
 // TestPinnedPowerNukkitXConformance runs a disposable local server only when
 // the operator supplies the pinned server and built plugin.
 func TestPinnedPowerNukkitXConformance(t *testing.T) {
-	server, plugin := os.Getenv("BDP_GOLEM_TEST_PNX_SERVER"), os.Getenv("BDP_GOLEM_TEST_PNX_PLUGIN")
+	testPinnedJavaAdapter(t, javaAdapterTest{
+		env: "BDP_GOLEM_TEST_PNX", id: "powernukkitx", serverName: "PowerNukkitX", pluginName: "GolemAgentPNX",
+		configFile: "pnx.yml", eventPackage: "org.powernukkitx.event.player",
+		revision:    "64b5204606ac803d2289c6b04a067c99c2fb0868",
+		javaOptions: []string{"--enable-native-access=ALL-UNNAMED"},
+	})
+}
+
+func TestPinnedCloudburstNukkitConformance(t *testing.T) {
+	testPinnedJavaAdapter(t, javaAdapterTest{
+		env: "BDP_GOLEM_TEST_NUKKIT", id: "cloudburst-nukkit", serverName: "Nukkit", pluginName: "GolemAgentNukkit",
+		configFile: "server.properties", eventPackage: "cn.nukkit.event.player",
+		revision:      "b8ab2390cd3864957acabdadbe5894ca76d25290",
+		serverOptions: []string{"--language", "eng"},
+	})
+}
+
+func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
+	t.Helper()
+	server, plugin := os.Getenv(cfg.env+"_SERVER"), os.Getenv(cfg.env+"_PLUGIN")
 	if server == "" && plugin == "" {
-		t.Skip("set BDP_GOLEM_TEST_PNX_SERVER and BDP_GOLEM_TEST_PNX_PLUGIN")
+		t.Skipf("set %s_SERVER and %s_PLUGIN", cfg.env, cfg.env)
 	}
 	if server == "" || plugin == "" {
 		t.Fatal("both server and plugin JARs are required")
 	}
-	java := os.Getenv("BDP_GOLEM_TEST_PNX_JAVA")
+	java := os.Getenv(cfg.env + "_JAVA")
 	if java == "" {
 		java = "java"
 	}
@@ -39,7 +63,7 @@ func TestPinnedPowerNukkitXConformance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "plugins", "GolemAgentPNX.jar"), jar, 0o600); err != nil { // #nosec G703 -- disposable test directory
+	if err := os.WriteFile(filepath.Join(root, "plugins", cfg.pluginName+".jar"), jar, 0o600); err != nil { // #nosec G703 -- disposable test directory
 		t.Fatal(err)
 	}
 	// Reserve an available loopback port and disable external signaling.
@@ -57,18 +81,39 @@ func TestPinnedPowerNukkitXConformance(t *testing.T) {
 		t.Fatal(err)
 	}
 	config := fmt.Sprintf("settings:\n  ip: 127.0.0.1\n  port: %d\n  xboxAuth: true\nnetwork-settings:\n  enableQuery: false\n  nethernet:\n    signalingMode: plugin\n", port)
-	if err := os.WriteFile(filepath.Join(root, "pnx.yml"), []byte(config), 0o600); err != nil {
+	if cfg.configFile == "server.properties" {
+		config = fmt.Sprintf("server-ip=127.0.0.1\nserver-port=%d\nenable-query=false\nenable-rcon=false\nxbox-auth=true\nallow-nether=false\nallow-the-end=false\n", port)
+	}
+	if err := os.WriteFile(filepath.Join(root, cfg.configFile), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	data := filepath.Join(root, "plugins", "GolemAgentPNX", "mailbox")
+	// Nukkit can use its own cached, publicly fetched discovery metadata when
+	// the Java runtime cannot reach the service directly.
+	if cfg.configFile == "server.properties" {
+		if cache := os.Getenv(cfg.env + "_CACHE"); cache != "" {
+			for _, name := range []string{"discovery-cache.json", "openid-cache.json"} {
+				b, err := os.ReadFile(filepath.Join(cache, name)) // #nosec G703 -- operator-supplied public metadata cache
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(root, name), b, 0o600); err != nil { // #nosec G703 -- fixed names in disposable test directory
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	data := filepath.Join(root, "plugins", cfg.pluginName, "mailbox")
 	start := func() (Ready, func()) {
 		t.Helper()
 		log, err := os.CreateTemp(root, "server-*.log")
 		if err != nil {
 			t.Fatal(err)
 		}
+		args := append([]string{"-Xmx1g"}, cfg.javaOptions...)
+		args = append(args, "-jar", server)
+		args = append(args, cfg.serverOptions...)
 		// #nosec G204 G702 -- explicit operator-supplied local test inputs
-		cmd := exec.CommandContext(t.Context(), java, "-Xmx1g", "--enable-native-access=ALL-UNNAMED", "-jar", server)
+		cmd := exec.CommandContext(t.Context(), java, args...)
 		cmd.Dir, cmd.Stdout, cmd.Stderr = root, log, log
 		stdin, err := cmd.StdinPipe()
 		if err != nil {
@@ -102,7 +147,7 @@ func TestPinnedPowerNukkitXConformance(t *testing.T) {
 		deadline := time.Now().Add(120 * time.Second)
 		for time.Now().Before(deadline) {
 			if ready, err := ReadReady(data); err == nil && ready.Adapter != nil {
-				if ready.Adapter.ID != "powernukkitx" || ready.Adapter.Server.Name != "PowerNukkitX" {
+				if ready.Adapter.ID != cfg.id || ready.Adapter.Server.Name != cfg.serverName {
 					t.Fatalf("unexpected adapter: %+v", ready.Adapter)
 				}
 				return ready, stop
@@ -138,8 +183,8 @@ func TestPinnedPowerNukkitXConformance(t *testing.T) {
 		return reply.Result
 	}
 	ok("capabilities", "", nil)
-	ok("subscribe", "", map[string]any{"class": "org.powernukkitx.event.player.PlayerJoinEvent"})
-	ok("subscribe", "", map[string]any{"class": "org.powernukkitx.event.player.PlayerChatEvent"})
+	ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".PlayerJoinEvent"})
+	ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".PlayerChatEvent"})
 	ok("spawn", "", map[string]any{"name": "ContractTest"})
 	var state struct {
 		Name   string `json:"name"`
@@ -254,7 +299,7 @@ func TestPinnedPowerNukkitXConformance(t *testing.T) {
 	if err := journal.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if revision != "64b5204606ac803d2289c6b04a067c99c2fb0868" || sequence < 10 {
+	if revision != cfg.revision || sequence < 10 {
 		t.Fatalf("journal revision %q or sequence %d", revision, sequence)
 	}
 

@@ -54,3 +54,13 @@ Extract the bundle and run `./launch.sh` from its directory. The target
 requires GTK3 and WebKit2GTK 4.1 at runtime. Golem validation reports also
 require `pwsh`. This CI build is a development bundle. Native workflow smoke
 tests and release signing remain separate work.
+
+## Linux workflow integration
+
+The shared Wails open, save and directory dialogs use the native GTK backend.
+User configuration and default capture paths follow Go's per-user configuration
+directory. The CLI shares the account store and displays device instructions
+in task output. The desktop sends SIGINT to the task process group and allows
+20 seconds for capture finalization before terminating an unresponsive
+process. A forced stop can leave an incomplete capture. Output previews are
+bounded and exports use a no-replace rename in the destination directory.

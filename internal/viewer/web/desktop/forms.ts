@@ -339,7 +339,7 @@ export function build(cmd: string, v: Values, library: string): Request {
     const path =
       v.capture ||
       (v["capture-root"] || library).replace(/[\\/]+$/, "") +
-        "\\session-" +
+          "/session-" +
         new Date().toISOString().replace(/[:.]/g, "");
     args.push("--capture=" + path);
   }

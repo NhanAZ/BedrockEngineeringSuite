@@ -16,6 +16,8 @@ import (
 
 const previewLimit = 96 << 10
 
+const stopGracePeriod = 20 * time.Second
+
 type Request struct {
 	Command          string
 	Args             []string
@@ -279,5 +281,17 @@ func (d *Desktop) Stop() error {
 		return err
 	}
 	t.status.Stopping = true
+	time.AfterFunc(stopGracePeriod, func() { d.enforceStop(t) })
 	return nil
+}
+
+// Give the CLI time to close its capture before terminating an unresponsive task.
+func (d *Desktop) enforceStop(t *task) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.job != t || !t.status.Running || !t.status.Stopping {
+		return
+	}
+	_, _ = t.Write([]byte("\nTask did not stop within the grace period; terminating the process.\n"))
+	_ = t.cmd.Process.Kill()
 }

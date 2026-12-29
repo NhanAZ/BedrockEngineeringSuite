@@ -2,6 +2,7 @@ package bedrock
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"math"
@@ -49,7 +50,7 @@ func TestWorldMobileLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	root := t.TempDir()
-	if err = b.database(root); err != nil {
+	if err = b.database(context.Background(), root); err != nil {
 		t.Fatal(err)
 	}
 	db, err := leveldb.OpenFile(root, nil)

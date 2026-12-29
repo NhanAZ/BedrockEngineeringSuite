@@ -269,6 +269,17 @@ bedrock-engineering-suite inspect --format mcworld --channel upstream --block-pa
 if ($LASTEXITCODE -ne 0) { throw "World merge failed" }
 ```
 
+World reconstruction stops when a blocking resource bound is exceeded. The CLI
+writes a `world.limit` JSON object to stderr with `resource`, `limit`,
+`observed` and `unit`. Narrow the selection and retry. Scratch writes count
+cumulative encoded writes, including rewrites. They do not measure the
+current size of the temporary directory.
+
+Interrupting an `mcworld` export stops work between reconstruction records,
+database columns or archive reads. Temporary databases are removed on exit.
+A canceled export can leave a partial ZIP on stdout, which must be discarded.
+Database compaction may finish before cancellation is observed.
+
 Use captures of the same world only. The [composition policy](decisions/0025-world-composition.md) compares LevelID, WorldID, WorldName, WorldSeed, hash mode and block definitions. At least one ID or name is required for a merge. Duplicate capture IDs and mismatches fail before ZIP output. Matching hints are not proof of identity, especially on servers with shared names or hidden seeds. A later complete section replaces its earlier layers and block entities. Sparse updates change only observed cells. A complete biome column supersedes the previous biome column. There is no timestamp sorting. The source list in the report records flow identity, sequence bounds, observation count, previously seen sections touched and the counts of consecutive issues and tails for each input.
 
 Each source has independent cache and runtime IDs. Actor unique IDs carry over. A later spawn with the same unique ID replaces that actor, and a removal hides it. Reused unique IDs or missing removals can cause false matches or stale entities. The save writes basic actor NBT for non-player Minecraft identifiers with nonzero unique IDs in observed columns. Position, motion, yaw, pitch and optional custom name are retained. Custom actors, unsupported drops and out-of-range actors count as unplaced. Each capture has its own item registry. A retained stack keeps the name resolved when observed.

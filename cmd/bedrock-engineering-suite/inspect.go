@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -9,8 +10,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
@@ -331,6 +334,15 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, flags.Name(), err.Error())
 	}
 	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
+		var limit *bedrock.WorldLimitError
+		if errors.As(err, &limit) {
+			if encodeErr := json.NewEncoder(stderr).Encode(struct {
+				Kind string `json:"kind"`
+				*bedrock.WorldLimitError
+			}{Kind: "world.limit", WorldLimitError: limit}); encodeErr == nil {
+				return 1
+			}
+		}
 		terminal.Log(stderr, "ERROR", "Inspect capture - %v", err)
 		return 1
 	}
@@ -338,6 +350,12 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 }
 
 func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...string) (result error) {
+	ctx := context.Background()
+	if o.format == "mcworld" {
+		var stop context.CancelFunc
+		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+	}
 	binaryOutput := o.format == "mcworld" || o.format == "pcapng" || o.format == "raw"
 	if binaryOutput {
 		if file, ok := out.(*os.File); ok {
@@ -352,6 +370,9 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 	}
 	verification, err := capture.Verify(root)
 	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	for _, issue := range verification.Issues {
@@ -370,7 +391,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 		defer func() { _ = cursor.Close() }()
 		buffer = make([]byte, (128<<10)+max(0, len(o.needle)-1))
 	}
-	output := inspectionOutput{manifest: verification.Manifest, format: o.format, w: out, cursor: cursor, buffer: buffer}
+	output := inspectionOutput{ctx: ctx, manifest: verification.Manifest, format: o.format, w: out, cursor: cursor, buffer: buffer}
 	if o.format == "world" || o.format == "mcworld" {
 		output.world, err = bedrock.NewWorld(verification.Manifest)
 		if err != nil {
@@ -410,11 +431,11 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 		return err
 	}
 	if o.format == "mcworld" {
-		if err := output.world.FinishSource(cursor); err != nil {
+		if err := output.world.FinishSourceContext(ctx, cursor); err != nil {
 			return err
 		}
 		for i, path := range extra {
-			if err := o.overlay(path, output.world); err != nil {
+			if err := o.overlay(ctx, path, output.world); err != nil {
 				return fmt.Errorf("world source %d: %w", i+2, err)
 			}
 		}
@@ -490,6 +511,11 @@ func (o inspectOptions) scanSelection(root string, output *inspectionOutput, ver
 	importedMaps := output.maps != nil && captureimport.SelectedBTCPProfile(output.manifest)
 	importedWorld := output.world != nil && captureimport.SelectedBTCPProfile(output.manifest)
 	err := capture.ScanEvents(root, func(e capture.Event) error {
+		if output.ctx != nil {
+			if err := output.ctx.Err(); err != nil {
+				return err
+			}
+		}
 		var decoded capture.Event
 		if importedMaps || importedWorld {
 			raw, paired := pairs.Observe(e)
@@ -544,7 +570,10 @@ func (o inspectOptions) scanSelection(root string, output *inspectionOutput, ver
 	return matched, nil
 }
 
-func (o inspectOptions) overlay(root string, w *bedrock.World) error {
+func (o inspectOptions) overlay(ctx context.Context, root string, w *bedrock.World) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	check, err := capture.Verify(root)
 	if err != nil {
 		return err
@@ -560,9 +589,9 @@ func (o inspectOptions) overlay(root string, w *bedrock.World) error {
 		return err
 	}
 	defer func() { _ = cursor.Close() }()
-	output := inspectionOutput{format: o.format, world: w, cursor: cursor, buffer: make([]byte, (128<<10)+max(0, len(o.needle)-1))}
+	output := inspectionOutput{ctx: ctx, format: o.format, world: w, cursor: cursor, buffer: make([]byte, (128<<10)+max(0, len(o.needle)-1))}
 	if _, err = o.scanSelection(root, &output, true); err != nil {
 		return err
 	}
-	return w.FinishSource(cursor)
+	return w.FinishSourceContext(ctx, cursor)
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,7 @@ import (
 )
 
 type inspectionOutput struct {
+	ctx      context.Context
 	console  terminal.Console
 	manifest capture.Manifest
 	format   string
@@ -148,7 +150,11 @@ func (o *inspectionOutput) finish(captureID string, stderr io.Writer) error {
 	case "frames":
 		return o.frames.Write(o.w, captureID)
 	case "mcworld":
-		return o.world.WriteMCWorld(o.w, stderr)
+		ctx := o.ctx
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		return o.world.WriteMCWorldContext(ctx, o.w, stderr)
 	case "world":
 		return o.world.Write(o.w)
 	case "maps":

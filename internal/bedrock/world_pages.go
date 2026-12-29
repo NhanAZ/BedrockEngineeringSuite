@@ -88,7 +88,7 @@ func (p *terrainPages) put(key []byte, ids *[sectionVolume]uint32, sources *[sec
 	}
 	p.written += int64(len(data))
 	if p.written > 8<<30 {
-		p.err = errors.New("world exceeds 8 GiB of scratch writes")
+		p.err = worldLimit("scratch_writes", p.written, 8<<30, "bytes")
 		return
 	}
 	if err == nil {
@@ -204,14 +204,14 @@ func (w *World) rememberBlob(in *worldInput, hash uint64, data []byte) error {
 	}
 	if w.pages != nil {
 		if len(w.cache) >= 131072 {
-			return errors.New("world save exceeds 131072 cached blobs per source")
+			return worldLimit("cached_blobs", int64(len(w.cache))+1, 131072, "blobs")
 		}
 		if err := w.pages.db.Put(w.cachePage(hash), data, nil); err != nil {
 			return fmt.Errorf("write cache page: %w", err)
 		}
 		data = nil
 	} else if len(w.cache) >= 32768 {
-		return errors.New("world selection exceeds 32768 cached blobs")
+		return worldLimit("cached_blobs", int64(len(w.cache))+1, 32768, "blobs")
 	}
 	w.cache[key] = cachedSection{data: data, sequence: in.sequence}
 	return nil

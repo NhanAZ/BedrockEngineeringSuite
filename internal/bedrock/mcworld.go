@@ -2,6 +2,7 @@ package bedrock
 
 import (
 	"archive/zip"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -229,8 +230,8 @@ func (b *saveBuilder) column(db *leveldb.DB, c saveColumn) error {
 			b.report.MissingBiomes++
 			biomes = append(biomes, 0, 0, 0, 0, 0)
 		}
-		if len(batch.Dump()) > 32<<20 {
-			return errors.New("world column exceeds 32 MiB of block data")
+		if size := len(batch.Dump()); size > 32<<20 {
+			return worldLimit("column_records", int64(size), 32<<20, "bytes")
 		}
 		if s == nil {
 			continue
@@ -266,23 +267,32 @@ func (b *saveBuilder) column(db *leveldb.DB, c saveColumn) error {
 	}
 	b.size += int64(len(batch.Dump()))
 	if b.size > 1<<30 {
-		return errors.New("mcworld exceeds 1 GiB of database records, narrow the selection")
+		return worldLimit("database_records", b.size, 1<<30, "bytes")
 	}
 	return db.Write(batch, nil)
 }
 
-func (b *saveBuilder) database(dir string) (err error) {
+func (b *saveBuilder) database(ctx context.Context, dir string) (err error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	db, err := leveldb.OpenFile(dir, &opt.Options{Compression: opt.FlateCompression, BlockSize: 16 << 10})
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
 	for _, c := range b.columns {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err := b.column(db, c); err != nil {
 			return err
 		}
 	}
-	return db.CompactRange(util.Range{})
+	if err := db.CompactRange(util.Range{}); err != nil {
+		return err
+	}
+	return ctx.Err()
 }
 
 func levelMetadata(spawn [3]int32) ([]byte, error) {
@@ -313,7 +323,22 @@ func levelMetadata(spawn [3]int32) ([]byte, error) {
 	return append(header, raw...), nil
 }
 
-func (b *saveBuilder) archive(out io.Writer, dir string) error {
+type worldContextReader struct {
+	ctx context.Context
+	io.Reader
+}
+
+func (r worldContextReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.Reader.Read(p)
+}
+
+func (b *saveBuilder) archive(ctx context.Context, out io.Writer, dir string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	metadata, err := levelMetadata(b.report.Spawn)
 	if err != nil {
 		return err
@@ -345,6 +370,9 @@ func (b *saveBuilder) archive(out io.Writer, dir string) error {
 		return err
 	}
 	for _, entry := range files {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		name := entry.Name()
 		if name == "LOCK" || strings.HasPrefix(name, "LOG") {
 			continue
@@ -360,7 +388,7 @@ func (b *saveBuilder) archive(out io.Writer, dir string) error {
 		if err != nil {
 			return err
 		}
-		_, err = io.Copy(dest, f)
+		_, err = io.Copy(dest, worldContextReader{ctx: ctx, Reader: f})
 		if err = errors.Join(err, f.Close()); err != nil {
 			return err
 		}
@@ -370,7 +398,16 @@ func (b *saveBuilder) archive(out io.Writer, dir string) error {
 
 // WriteMCWorld builds and validates all column records before emitting ZIP bytes.
 func (w *World) WriteMCWorld(out, diagnostics io.Writer) (err error) {
-	if err = w.reconstruct(); err != nil {
+	return w.WriteMCWorldContext(context.Background(), out, diagnostics)
+}
+
+// WriteMCWorldContext stops between columns and archive reads on cancellation.
+// A canceled stream may contain partial ZIP bytes and must be discarded.
+func (w *World) WriteMCWorldContext(ctx context.Context, out, diagnostics io.Writer) (err error) {
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	if err = w.reconstruct(ctx); err != nil {
 		return err
 	}
 	b, err := w.prepareSave()
@@ -389,10 +426,10 @@ func (w *World) WriteMCWorld(out, diagnostics io.Writer) (err error) {
 		}
 		w.pages.sealed = true
 	}
-	if err = b.database(dir); err != nil {
+	if err = b.database(ctx, dir); err != nil {
 		return err
 	}
-	if err = b.archive(out, dir); err != nil {
+	if err = b.archive(ctx, out, dir); err != nil {
 		return err
 	}
 	r := b.report

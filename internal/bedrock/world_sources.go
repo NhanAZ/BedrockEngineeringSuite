@@ -1,6 +1,7 @@
 package bedrock
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -49,6 +50,15 @@ func (f worldHints) identity(hashed bool) (sourceIdentity, error) {
 // FinishSource consumes deferred references while the verified cursor is open.
 // Only the terrain and actor unique IDs survive source changes.
 func (w *World) FinishSource(cursor *capture.Cursor) error {
+	return w.FinishSourceContext(context.Background(), cursor)
+}
+
+// FinishSourceContext stops reconstruction when the caller cancels. A canceled
+// world must be closed and discarded.
+func (w *World) FinishSourceContext(ctx context.Context, cursor *capture.Cursor) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if w.pages == nil || len(w.inputs) == 0 {
 		return errors.New("no selected world observations for save")
 	}
@@ -107,6 +117,9 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 		w.cache = remapped
 	}
 	for _, in := range w.inputs {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		in.flow = w.saveFlow
 		if in.ref != nil {
 			raw, err := cursor.Blob(*in.ref, 8<<20)
@@ -116,6 +129,10 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 			in.raw = raw
 		}
 		if err := w.apply(in); err != nil {
+			var limit *WorldLimitError
+			if errors.As(err, &limit) {
+				return err
+			}
 			w.issue(in, err.Error())
 		}
 		if err := w.checkLimits(); err != nil {

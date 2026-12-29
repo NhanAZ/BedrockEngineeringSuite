@@ -2,6 +2,7 @@ package bedrock
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -221,10 +222,10 @@ func (w *World) add(e capture.Event, c *capture.Cursor) error {
 	}
 	if w.pages != nil {
 		if len(w.inputs) >= 262144 {
-			return errors.New("save exceeds 262144 observations per capture")
+			return worldLimit("capture_observations", int64(len(w.inputs))+1, 262144, "observations")
 		}
 	} else if len(w.inputs) >= 65536 {
-		return errors.New("world selection exceeds 65536 observations")
+		return worldLimit("selection_observations", int64(len(w.inputs))+1, 65536, "observations")
 	}
 	in := worldInput{sequence: e.Sequence, id: e.Packet.ID, flow: worldFlow{e.SessionID, e.ConnectionID, e.Hop, e.Channel, e.Packet.SenderSubClient, e.Packet.TargetSubClient}}
 	if e.Direction == capture.DirectionClientToServer {
@@ -294,7 +295,7 @@ func (w *World) add(e capture.Event, c *capture.Cursor) error {
 		if w.pages != nil {
 			w.bodyBytes += e.Blob.Size
 			if w.bodyBytes > 2<<30 {
-				return errors.New("world save exceeds 2 GiB of packet bodies")
+				return worldLimit("packet_bodies", w.bodyBytes, 2<<30, "bytes")
 			}
 			if in.id != packet.IDClientCacheMissResponse {
 				ref := *e.Blob
@@ -311,7 +312,7 @@ func (w *World) add(e capture.Event, c *capture.Cursor) error {
 		}
 		w.budget += len(raw)
 		if w.pages == nil && w.budget > 64<<20 {
-			return errors.New("world selection exceeds 64 MiB of packet bodies, narrow the filters")
+			return worldLimit("packet_bodies", int64(w.budget), 64<<20, "bytes")
 		}
 		if in.id == packet.IDClientCacheMissResponse {
 			var response packet.ClientCacheMissResponse
@@ -375,35 +376,46 @@ func (w *World) patch(in worldInput, dim int32, pos protocol.BlockPos, layer, ri
 }
 
 func (w *World) checkLimits() error {
-	if w.transactionBytes > 32<<20 || len(w.transactions) > 65536 {
-		return errors.New("inventory transactions exceed 65536 rows or 32 MiB")
-	}
-	if w.actorFields > 262144 {
-		return errors.New("actor data and links exceed 262144 observations")
-	}
-	if w.itemCount > 262144 || w.itemBytes > 64<<20 {
-		return errors.New("item and attribute observations exceed 262144 entries or 64 MiB")
-	}
-	if w.spawned > 16384 {
-		return errors.New("world exceeds 16384 entity spawns")
-	}
-	if w.actorBytes > 32<<20 || w.actorCount > 65536 {
-		return errors.New("block entities exceed 32 MiB or 65536 observations")
-	}
 	if w.pages != nil {
 		if w.pages.err != nil {
 			return w.pages.err
 		}
-		if len(w.order) > 65536 || len(w.biomeOrder) > 65536 || w.work > 524288 || len(w.issues) > 65536 || len(w.tails) > 65536 {
-			return errors.New("save exceeds 65536 sections, biome sections, issues or tails, or 524288 reads")
+	}
+	type bound struct {
+		name, unit   string
+		value, limit int64
+	}
+	common := [...]bound{
+		{"inventory_transaction_bytes", "bytes", int64(w.transactionBytes), 32 << 20},
+		{"inventory_transactions", "rows", int64(len(w.transactions)), 65536},
+		{"actor_fields", "observations", int64(w.actorFields), 262144},
+		{"item_observations", "entries", int64(w.itemCount), 262144},
+		{"item_bytes", "bytes", int64(w.itemBytes), 64 << 20},
+		{"entity_spawns", "spawns", int64(w.spawned), 16384},
+		{"block_entity_bytes", "bytes", int64(w.actorBytes), 32 << 20},
+		{"block_entities", "observations", int64(w.actorCount), 65536},
+		{"issues", "rows", int64(len(w.issues)), 65536},
+		{"unparsed_tails", "rows", int64(len(w.tails)), 65536},
+	}
+	for _, b := range common {
+		if b.value > b.limit {
+			return worldLimit(b.name, b.value, b.limit, b.unit)
 		}
-		return nil
 	}
-	if len(w.biomeOrder) > 4096 {
-		return errors.New("world exceeds 4096 biome sections, narrow the filters")
+	sections, biomes, reads := int64(4096), int64(4096), int64(65536)
+	if w.pages != nil {
+		sections, biomes, reads = 65536, 65536, 524288
+	} else if w.layers > 1024 {
+		return worldLimit("resident_layers", int64(w.layers), 1024, "layers")
 	}
-	if w.layers > 1024 || len(w.order) > 4096 || w.work > 65536 || len(w.issues) > 65536 || len(w.tails) > 65536 {
-		return errors.New("world exceeds 1024 resident layers, 4096 sections or 65536 section reads, issues or tails, narrow the filters")
+	for _, b := range [...]bound{
+		{"sections", "sections", int64(len(w.order)), sections},
+		{"biome_sections", "sections", int64(len(w.biomeOrder)), biomes},
+		{"section_reads", "reads", int64(w.work), reads},
+	} {
+		if b.value > b.limit {
+			return worldLimit(b.name, b.value, b.limit, b.unit)
+		}
 	}
 	return nil
 }
@@ -667,9 +679,16 @@ func (l *blockLayer) report(id uint32) layerReport {
 
 func (w *World) IssueCount() int { return len(w.issues) }
 
-func (w *World) reconstruct() error {
+func (w *World) reconstruct(ctx context.Context) error {
 	for _, in := range w.inputs {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err := w.apply(in); err != nil {
+			var limit *WorldLimitError
+			if errors.As(err, &limit) {
+				return err
+			}
 			w.issue(in, err.Error())
 		}
 		if err := w.checkLimits(); err != nil {
@@ -680,7 +699,7 @@ func (w *World) reconstruct() error {
 	return nil
 }
 func (w *World) Write(out io.Writer) error {
-	if err := w.reconstruct(); err != nil {
+	if err := w.reconstruct(context.Background()); err != nil {
 		return err
 	}
 	digest := ""

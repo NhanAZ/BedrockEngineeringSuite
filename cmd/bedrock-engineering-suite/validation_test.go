@@ -14,6 +14,20 @@ import (
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golemnet"
 )
 
+func TestValidationReportScriptLocation(t *testing.T) {
+	root := t.TempDir()
+	app := filepath.Join(root, "Suite.app", "Contents")
+	binary := filepath.Join(app, "MacOS", "bedrock-engineering-suite")
+	if got, want := validationReportScript(root, binary, "darwin"), filepath.Join(app, "Resources", "tools", "create-validation-report.ps1"); got != want {
+		t.Fatalf("bundle script = %q, want %q", got, want)
+	}
+	for _, platform := range []string{"windows", "linux", "darwin"} {
+		if got, want := validationReportScript(root, filepath.Join(root, "suite"), platform), filepath.Join(root, "tools", "create-validation-report.ps1"); got != want {
+			t.Fatalf("%s script = %q, want %q", platform, got, want)
+		}
+	}
+}
+
 func TestGolemValidationChecksAcceptImmediateSpawnAndClose(t *testing.T) {
 	snapshot := golemnet.Report{Spawned: true, Closed: true, Authenticated: true}
 	checks := golemValidationChecks(snapshot, &networkScenarioState{}, nil, 0)

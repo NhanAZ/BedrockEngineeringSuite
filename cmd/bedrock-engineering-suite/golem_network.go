@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -531,13 +532,13 @@ func createGolemValidationReport(ctx context.Context, captureRoot, output, serve
 	if err != nil {
 		return fmt.Errorf("locate project directory: %w", err)
 	}
-	script := filepath.Join(workingDirectory, "tools", "create-validation-report.ps1")
-	if _, err := os.Stat(script); err != nil {
-		return fmt.Errorf("locate validation report script: %w", err)
-	}
 	binary, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("locate running binary: %w", err)
+	}
+	script := validationReportScript(workingDirectory, binary, runtime.GOOS)
+	if _, err := os.Stat(script); err != nil {
+		return fmt.Errorf("locate validation report script: %w", err)
 	}
 	capturePath, err := filepath.Abs(captureRoot)
 	if err != nil {
@@ -564,6 +565,17 @@ func createGolemValidationReport(ctx context.Context, captureRoot, output, serve
 		return err
 	}
 	return nil
+}
+
+// Signed macOS bundles store scripts in Resources rather than MacOS.
+func validationReportScript(workingDirectory, binary, goos string) string {
+	binDir := filepath.Dir(binary)
+	contents := filepath.Dir(binDir)
+	if goos == "darwin" && filepath.Base(binDir) == "MacOS" && filepath.Base(contents) == "Contents" &&
+		strings.HasSuffix(strings.ToLower(filepath.Base(filepath.Dir(contents))), ".app") {
+		return filepath.Join(contents, "Resources", "tools", "create-validation-report.ps1")
+	}
+	return filepath.Join(workingDirectory, "tools", "create-validation-report.ps1")
 }
 
 func validateNetworkScenarioRequest(request networkScenarioRequest) error {

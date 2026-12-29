@@ -7,7 +7,7 @@ smoke checks pass.
 
 | Area | Windows x64 | Linux x64 | macOS arm64 |
 | --- | --- | --- | --- |
-| Status | Existing portable ZIP | Ubuntu 24.04 LTS CI build target | Planned Apple Silicon |
+| Status | Existing portable ZIP | Ubuntu 24.04 LTS CI build target | macOS 15 arm64 CI build target |
 | Build | Go toolchain in `desktop/go.mod`, Node.js 24, npm, PowerShell 7 | Same Go and Node, C compiler, pkg-config, GTK3 and WebKit2GTK 4.1 development packages, Wails `webkit2_41` tag | Same Go and Node, Xcode command-line tools and macOS SDK, CGO |
 | Runtime | Microsoft Edge WebView2 Runtime | GTK3 and WebKit2GTK 4.1 runtime, graphical desktop session | System WebKit and graphical login session |
 | Packaging | ZIP with GUI, CLI, archive helper, notices and validation tool | Directory archive (`.tar.gz`) with executables, notices and desktop launcher | `.app` bundle in ZIP with adjacent helpers and notices in the bundle |
@@ -64,3 +64,27 @@ in task output. The desktop sends SIGINT to the task process group and allows
 20 seconds for capture finalization before terminating an unresponsive
 process. A forced stop can leave an incomplete capture. Output previews are
 bounded and exports use a no-replace rename in the destination directory.
+
+## Build the macOS target
+
+On Apple Silicon, install Xcode command-line tools, Go as specified in
+`desktop/go.mod`, Node.js 24 and PowerShell 7. Run
+
+```sh
+npm ci --prefix internal/viewer/web
+pwsh -File tools/build-desktop-macos.ps1
+```
+
+The script produces an application bundle in a ZIP and a SHA-256 file.
+The CLI helpers are in `Contents/MacOS` and the report script and notices
+are in `Contents/Resources`. Development builds use ad hoc signing and
+verify the bundle with `codesign`. Pass `-SigningIdentity` with an available
+Developer ID identity for hardened runtime signing with a timestamp.
+Distribution also requires Apple notarization and ticket verification.
+No Developer ID credentials or notarization are configured in CI.
+
+The [GitHub runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+lists `macos-15` as arm64. Apple documents
+[bundle content placement](https://developer.apple.com/documentation/bundleresources/placing-content-in-a-bundle)
+and [the notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow).
+These sources were reviewed on 2026-12-30.

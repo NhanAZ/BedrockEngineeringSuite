@@ -98,6 +98,33 @@ jobs:
         shell: pwsh
         run: ./tools/build-desktop-linux.ps1
 
+  macos-desktop:
+    name: macOS desktop build
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: desktop/go.mod
+          cache: true
+          cache-dependency-path: |
+            go.sum
+            desktop/go.sum
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: internal/viewer/web/package-lock.json
+      - name: Install desktop frontend dependencies
+        working-directory: internal/viewer/web
+        run: npm ci
+      - name: Build and verify macOS desktop bundle
+        shell: pwsh
+        run: ./tools/build-desktop-macos.ps1
+
   viewer-browser:
     name: Viewer browser checks
     runs-on: ubuntu-latest

@@ -1,6 +1,14 @@
 # Automatic session folders
 
-`run`, `golem network --capture` and the MCP network client create the folders below as relevant data arrives. Offline imports and read-only queries do not generate these folders. To derive supported plaintext pack ZIPs, use `--decrypt-resource-packs` with `run` or `golem network --capture`.
+`run`, `golem network --capture` and the MCP network client create the folders below as relevant data arrives. An explicit profile BTCP import also creates the skin views described below. Other offline imports and read-only queries do not generate these folders. To derive supported plaintext pack ZIPs, use `--decrypt-resource-packs` with `run` or `golem network --capture`.
+
+An explicitly decoded BTCP import writes `artifacts/skins` using the same
+skin image and index writer as live captures. It reads only verified,
+completely decoded PlayerSkin and PlayerList records. The index points to
+the raw source sequence and blob. The status records the selected profile
+override and the absence of connection identity. Partial skin decodes are
+listed in `errors.jsonl`. A warning indicates incomplete views while the
+verified canonical capture remains available. No packs are decrypted.
 
 ```text
 captures/session-<UTC timestamp>/

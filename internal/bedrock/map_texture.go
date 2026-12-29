@@ -10,6 +10,7 @@ import (
 	"io"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/captureimport"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -24,18 +25,21 @@ type MapTextures struct {
 	MetadataOnly int            `json:"metadata_only"`
 	Rejected     []mapRejection `json:"rejected"`
 	Tiles        []*mapTile     `json:"tiles"`
+	Limitations  []string       `json:"limitations,omitempty"`
+	imported     bool
 	byKey        map[mapIdentity]*mapTile
 }
 
 type mapIdentity struct {
-	Session    string `json:"session_id"`
-	Connection string `json:"connection_id"`
-	Channel    string `json:"channel"`
-	Hop        int    `json:"hop"`
-	Sender     byte   `json:"sender_subclient"`
-	Target     byte   `json:"target_subclient"`
-	Dimension  byte   `json:"dimension"`
-	MapID      int64  `json:"map_id,string"`
+	Session     string `json:"session_id"`
+	Connection  string `json:"connection_id"`
+	Channel     string `json:"channel"`
+	Hop         int    `json:"hop"`
+	Sender      byte   `json:"sender_subclient"`
+	Target      byte   `json:"target_subclient"`
+	Dimension   byte   `json:"dimension"`
+	MapID       int64  `json:"map_id,string"`
+	SourceScope uint64 `json:"source_scope_sequence,omitempty"`
 }
 
 type mapTile struct {
@@ -55,10 +59,15 @@ type mapRejection struct {
 
 func NewMapTextures(m capture.Manifest) (*MapTextures, error) {
 	version := m.Options.Values["protocol_id"]
-	if !NativeProtocol(m) {
-		return nil, fmt.Errorf("maps require a native proxy or Golem capture with protocol %d", protocol.CurrentProtocol)
+	imported := captureimport.SelectedBTCPProfile(m)
+	if !NativeProtocol(m) && !imported {
+		return nil, fmt.Errorf("maps require a native capture or explicitly decoded BTCP with protocol %d", protocol.CurrentProtocol)
 	}
-	return &MapTextures{CaptureID: m.CaptureID, Protocol: version, Tiles: []*mapTile{}, Rejected: []mapRejection{}, byKey: make(map[mapIdentity]*mapTile)}, nil
+	result := &MapTextures{CaptureID: m.CaptureID, Protocol: version, Tiles: []*mapTile{}, Rejected: []mapRejection{}, byKey: make(map[mapIdentity]*mapTile), imported: imported}
+	if imported {
+		result.Limitations = []string{"BTCP profile is an operator override. Source may omit packets and connection identity. Updates without a connection identity are kept separate."}
+	}
+	return result, nil
 }
 
 func IsMapUpdate(e capture.Event) bool {
@@ -85,6 +94,31 @@ func decodeMapTexture(raw []byte) (p packet.ClientBoundMapItemData, err error) {
 }
 
 func (m *MapTextures) Add(e capture.Event, c *capture.Cursor) error {
+	if m.imported {
+		return errors.New("imported maps require a linked decoded record")
+	}
+	return m.add(e, c)
+}
+
+func (m *MapTextures) AddDecoded(raw, decoded capture.Event, c *capture.Cursor) error {
+	if !m.imported || !captureimport.MatchesDecodedPair(raw, decoded) {
+		return errors.New("invalid imported map record pair")
+	}
+	if !IsMapUpdate(raw) {
+		return errors.New("expected a server map update")
+	}
+	if decoded.Kind != "packet.decoded" || decoded.Packet.DecodeStatus != "decoded" {
+		if m.Observations >= 65536 {
+			return errors.New("map selection exceeds 65536 observations, narrow the filters")
+		}
+		m.Observations++
+		m.Rejected = append(m.Rejected, mapRejection{Sequence: raw.Sequence, Reason: "source record did not decode completely"})
+		return nil
+	}
+	return m.add(raw, c)
+}
+
+func (m *MapTextures) add(e capture.Event, c *capture.Cursor) error {
 	if !IsMapUpdate(e) {
 		return errors.New("expected a server map update")
 	}
@@ -96,7 +130,8 @@ func (m *MapTextures) Add(e capture.Event, c *capture.Cursor) error {
 		m.Rejected = append(m.Rejected, mapRejection{Sequence: e.Sequence, Reason: reason})
 		return nil
 	}
-	if e.Blob == nil || e.Blob.Representation != "bedrock_packet_payload" {
+	if e.Blob == nil || (!m.imported && e.Blob.Representation != "bedrock_packet_payload") ||
+		(m.imported && e.Blob.Representation != "packet_payload") {
 		return reject("missing packet body or unknown representation")
 	}
 	const limit = 1 << 20
@@ -127,6 +162,9 @@ func (m *MapTextures) Add(e capture.Event, c *capture.Cursor) error {
 		return reject("invalid texture bounds or pixel count")
 	}
 	key := mapIdentity{Session: e.SessionID, Connection: e.ConnectionID, Channel: e.Channel, Hop: e.Hop, Sender: e.Packet.SenderSubClient, Target: e.Packet.TargetSubClient, Dimension: p.Dimension, MapID: p.MapID}
+	if m.imported && e.ConnectionID == "" {
+		key.SourceScope = e.Sequence
+	}
 	t := m.byKey[key]
 	if t == nil {
 		if len(m.Tiles) >= 128 {

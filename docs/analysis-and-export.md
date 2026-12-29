@@ -274,7 +274,15 @@ The archive contains no player profiles, behavior packs, scripts or original see
 
 ### Observed map textures
 
-`inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time. Imported sessions lack the required native protocol evidence.
+`inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time.
+
+BTCP imports made with an explicit matching profile also support maps. Only
+raw records with a linked, completely decoded event are used. A failed decode
+appears in `rejected`. The reported sequences refer to the raw source records.
+BTCP may omit packets and connection identity. Updates without a connection
+identity are kept in separate tiles, even for the same map ID. The report
+records this limitation and the profile remains an operator override. Use the
+same profile runtime that produced the import.
 
 ```powershell
 $report = bedrock-engineering-suite inspect --format maps --channel upstream --to-sequence 20000 "<CAPTURE>" | ConvertFrom-Json

@@ -26,15 +26,17 @@ const (
 )
 
 type Status struct {
-	Schema       string            `json:"schema"`
-	CaptureID    string            `json:"capture_id"`
-	Generator    capture.Generator `json:"generator"`
-	ProtocolID   int32             `json:"protocol_id"`
-	State        string            `json:"state"`
-	LastSequence uint64            `json:"last_source_sequence"`
-	Errors       uint64            `json:"errors"`
-	Failure      string            `json:"failure,omitempty"`
-	Limits       map[string]int    `json:"view_limits"`
+	Schema          string            `json:"schema"`
+	CaptureID       string            `json:"capture_id"`
+	Generator       capture.Generator `json:"generator"`
+	ProtocolID      int32             `json:"protocol_id"`
+	State           string            `json:"state"`
+	LastSequence    uint64            `json:"last_source_sequence"`
+	Errors          uint64            `json:"errors"`
+	Failure         string            `json:"failure,omitempty"`
+	Limits          map[string]int    `json:"view_limits"`
+	ProfileOverride string            `json:"profile_override,omitempty"`
+	Limitations     []string          `json:"limitations,omitempty"`
 }
 
 type outputStream struct {

@@ -972,6 +972,11 @@ func runImport(args []string, stdout, stderr io.Writer, profile *bedrockprofile.
 		terminal.Log(stderr, "ERROR", "Import capture - %v", err)
 		return 1
 	}
+	if profile != nil {
+		if err := artifacts.DeriveImportedSkins(args[2]); err != nil {
+			terminal.Log(stderr, "WARN", "Capture verified, but skin views are incomplete - %v", err)
+		}
+	}
 	if err := writeJSON(stdout, result); err != nil {
 		terminal.Log(stderr, "ERROR", "Write import result - %v", err)
 		return 1

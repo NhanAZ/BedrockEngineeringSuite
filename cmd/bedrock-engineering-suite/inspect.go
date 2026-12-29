@@ -16,6 +16,7 @@ import (
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/captureimport"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 )
 
@@ -485,7 +486,17 @@ func (o inspectOptions) scanSelection(root string, output *inspectionOutput, ver
 	// Bound memoization independently from the number of blob references.
 	hits := make(map[string]bool)
 	var matched uint64
+	var pairs captureimport.DecodedPairs
+	importedMaps := output.maps != nil && captureimport.SelectedBTCPProfile(output.manifest)
 	err := capture.ScanEvents(root, func(e capture.Event) error {
+		var decoded capture.Event
+		if importedMaps {
+			raw, paired := pairs.Observe(e)
+			if !paired {
+				return nil
+			}
+			decoded, e = e, raw
+		}
 		if verified && (o.to != 0 && e.Sequence > o.to || o.sequence != 0 && e.Sequence > o.sequence) {
 			return done
 		}
@@ -508,7 +519,11 @@ func (o inspectOptions) scanSelection(root string, output *inspectionOutput, ver
 				return nil
 			}
 		}
-		if err := output.event(e); err != nil {
+		if importedMaps {
+			if err := output.maps.AddDecoded(e, decoded, output.cursor); err != nil {
+				return err
+			}
+		} else if err := output.event(e); err != nil {
 			return err
 		}
 		matched++

@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot')][string]$Target,
+    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot', 'nukkit-petteri')][string]$Target,
     [Parameter(Mandatory)][string]$ServerJar,
     [Parameter(Mandatory)][string]$JdkHome,
     [Parameter(Mandatory)][string]$OutputJar
@@ -18,6 +18,7 @@ $targets = @{
     pnx = @{ Revision = '64b5204606ac803d2289c6b04a067c99c2fb0868'; Release = '25'; Name = 'GolemAgentPNX' }
     nukkit = @{ Revision = 'b8ab2390cd3864957acabdadbe5894ca76d25290'; Release = '17'; Name = 'GolemAgentNukkit' }
     'nukkit-mot' = @{ Revision = '9dcdc9a1aaa8eb4b74a424810ef4c77c85bab7f2'; Release = '17'; Name = 'GolemAgentNukkitMOT' }
+    'nukkit-petteri' = @{ Revision = 'c8fce8753547291e6084352d12739a0719551b4a'; Release = '17'; Name = 'GolemAgentNukkitPetteri' }
 }
 $targetInfo = $targets[$Target]
 
@@ -41,8 +42,11 @@ try {
     $source = Join-Path $PSScriptRoot "../integrations/golemagent-$Target/src/main"
     $shared = Join-Path $PSScriptRoot '../integrations/golemagent-java/src/main/java'
     $sourcePaths = @((Join-Path $source 'java'), $shared)
-    if ($Target -in @('nukkit', 'nukkit-mot')) {
+    if ($Target -in @('nukkit', 'nukkit-mot', 'nukkit-petteri')) {
         $sourcePaths += Join-Path $PSScriptRoot '../integrations/golemagent-nukkit-common/src/main/java'
+    }
+    if ($Target -in @('nukkit', 'nukkit-petteri')) {
+        $sourcePaths += Join-Path $PSScriptRoot '../integrations/golemagent-nukkit-common/src/nukkit/java'
     }
     $files = @(Get-ChildItem -LiteralPath $sourcePaths -Recurse -Filter '*.java' |
         Sort-Object FullName | Select-Object -ExpandProperty FullName)

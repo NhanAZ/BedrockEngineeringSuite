@@ -1,0 +1,5 @@
+name: GolemAgentNukkitPetteri
+main: dev.bedrockengineering.golem.GolemAgent
+version: 0.1.0
+api: ["1.0.0"]
+description: Private server-local Golem simulation mailbox

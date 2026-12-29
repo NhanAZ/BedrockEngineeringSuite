@@ -160,7 +160,7 @@ Each row is one adapter commit. The GolemAgent/PocketMine-MP and Axolotl-PM adap
 | [x] P2-A16 | PowerNukkitX | `feat(golem): add PowerNukkitX adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0393-powernukkitx-adapter.md) |
 | [x] P2-A08 | Cloudburst Nukkit | `feat(golem): add Cloudburst Nukkit adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0394-cloudburst-nukkit-adapter.md) |
 | [x] P2-A15 | Nukkit-MOT | `feat(golem): add Nukkit-MOT adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0395-nukkit-mot-adapter.md) |
-| [ ] P2-A14 | Nukkit PetteriM1 Edition | `feat(golem): add Nukkit PetteriM1 Edition adapter` [Codex `gpt-6.3-astra` / high] |
+| [x] P2-A14 | Nukkit PetteriM1 Edition | `feat(golem): add Nukkit PetteriM1 Edition adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0396-nukkit-petteri-adapter.md) |
 | [ ] P2-A07 | Cloudburst | `feat(golem): add Cloudburst adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A01 | Allay | `feat(golem): add Allay adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A10 | Endstone | `feat(golem): add Endstone adapter` [Codex `gpt-6.3-astra` / high] |

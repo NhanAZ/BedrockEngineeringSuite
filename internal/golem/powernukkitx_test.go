@@ -51,6 +51,15 @@ func TestPinnedNukkitMOTConformance(t *testing.T) {
 	})
 }
 
+func TestPinnedNukkitPetteriConformance(t *testing.T) {
+	testPinnedJavaAdapter(t, javaAdapterTest{
+		env: "BDP_GOLEM_TEST_NUKKIT_PETTERI", id: "nukkit-petteri", serverName: "Nukkit PetteriM1 Edition", pluginName: "GolemAgentNukkitPetteri",
+		configFile: "server.properties", eventPackage: "cn.nukkit.event.player",
+		revision:      "c8fce8753547291e6084352d12739a0719551b4a",
+		serverOptions: []string{"--language", "eng"},
+	})
+}
+
 func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 	t.Helper()
 	server, plugin := os.Getenv(cfg.env+"_SERVER"), os.Getenv(cfg.env+"_PLUGIN")

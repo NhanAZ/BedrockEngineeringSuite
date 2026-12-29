@@ -66,4 +66,12 @@ runtime. A disconnect without a reply expires at the caller's deadline.
 The PHP fixture exercises the real mailbox dispatch with a synthetic server
 stub and checks claimed requests, typed failures and ordered journal rows.
 These checks run in `tools/quality.ps1`. They do not establish compatibility
-with a running PMMP server. The server-specific check is tracked separately.
+with a running PMMP server. The opt-in server check is described below.
+
+The opt-in `TestPinnedPMMPAdapterConformance` checks the pinned PocketMine-MP
+5.44.3 server identity and exercises the companion on a disposable world.
+Set `BDP_GOLEM_TEST_PMMP=1` and `BDP_GOLEM_TEST_DATA` to its GolemAgent data
+directory. Run `go test -count=1 -run TestPinnedPMMPAdapterConformance ./internal/golem`.
+The test resets companion-owned players. The existing development-server
+integration test also runs the smoke and behaviour scenarios when its fixture
+environment variables are set. See the [Golem guide](golem.md#validation).

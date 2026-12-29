@@ -173,7 +173,7 @@ Each row is one adapter commit. The GolemAgent/PocketMine-MP and Axolotl-PM adap
 | [x] P2-A06 | Chorus | `feat(golem): add Chorus adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0406-chorus-adapter.md) |
 | [x] P2-A11 | JSPrismarine | `feat(golem): add JSPrismarine adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0407-jsprismarine-adapter.md) |
 | [x] P2-A18 | Serenity | `feat(golem): add Serenity adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0408-serenity-adapter.md) |
-| [ ] P2-A19 | Vedrock | `feat(golem): add Vedrock adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A19 | Vedrock | `feat(golem): add Vedrock adapter` [Codex `gpt-6.3-astra` / high] Blocked by the [private world lifecycle](research/golem-vedrock.md). The separate network workflow passed on a loopback fixture. |
 
 If implementation research proves that a project has no supported server-side extension point, keep the adapter item blocked and create one separate commit for the best supported Golem network workflow. Do not ship a no-op or placeholder adapter. Keep server-side assertions explicitly unavailable until an adapter can observe them.
 

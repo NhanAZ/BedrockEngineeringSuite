@@ -8,9 +8,17 @@ The JSON schema identifier is `bedrock-engineering-suite.profiles.v1`. A profile
 
 A runtime identifies its protocol and immutable decoder revision. Each platform artifact records the operating system, architecture, file name, byte size, SHA-256 and the names of its signed manifest and signature. Names are relative file names. The manifest must bind the runtime identity, decoder revision, platform and artifact digest before the artifact can be trusted.
 
-The support states are `supported`, `security-only` and `archived`. Installation is local state and is independent of the support state. The catalog's structural validator checks references and metadata. It does not authenticate artifacts or establish compatibility by itself.
+The catalog's structural validator checks references and metadata. It does not authenticate artifacts or establish compatibility by itself. The runtime manifest and artifact verification provide the separate trust checks described below.
 
-No downloadable catalog or profile selector is enabled by this schema alone. Catalog generation, selection and installation are tracked in the [roadmap](roadmap.md).
+## Support and availability
+
+| State | Meaning | Selection |
+| --- | --- | --- |
+| `supported` | The publisher identifies the profile as supported. | Available when bundled or verified locally. |
+| `security-only` | The publisher limits maintenance to security fixes. | Available for explicit selection when installed. |
+| `archived` | The profile is retained for historical reference. | Rejected for live selection. |
+
+Bundled, installed and downloadable describe availability. A downloadable profile appears in a verified remote manifest for the current platform. A profile can be supported and still be unavailable locally. Security-only does not trigger automatic updates. Support labels do not prove live compatibility with a particular server.
 
 ## Generate a catalog
 
@@ -21,6 +29,8 @@ go run ./tools/profile-catalog -key-hex $TrustedPublisherPublicKey runtime.json
 ```
 
 The tool verifies the signature, artifact bytes, Go command identity, platform and clean Git revision before emitting a deterministically ordered catalog to standard output. It rejects missing or conflicting metadata. It never executes the artifact. The public key must come from the publisher's established trust policy, independently of the downloaded files. No production publisher key or signed runtime is supplied by this tool.
+
+The signed manifest binds the exact profile and runtime metadata, source revision, platform, artifact name, size and SHA-256. Installation verifies the signature before downloading the selected platform artifact, then checks its bytes and Go build identity. The CLI rechecks the installed artifact and queries the worker's profile identity before launching a command. A publisher key change requires a build configured with the new trusted key. There is no automatic key rotation or trust-on-first-use.
 
 ## Resolve a pinned profile
 
@@ -41,7 +51,7 @@ For an installed runtime, the resolver selects an exact profile ID or game versi
 
 The shared installer accepts an explicit profile, an HTTPS manifest URL, a separately trusted publisher key and a local runtime directory. It verifies the signed manifest before downloading only the current platform's artifact. It checks the digest and Go build provenance before publishing the staged directory with a rename. Downloads are bounded and cancellable.
 
-An existing installation is verified and reused when it matches. An invalid or conflicting installation is left untouched. Installation does not change the active profile. Publisher key distribution and the source of downloadable manifests must be configured before a desktop download can be offered. The installer has no built-in publisher key or default remote endpoint.
+An existing installation is verified and reused when it matches. An invalid or conflicting installation is left untouched. Installation preserves existing active selections. A profile with only one installed build can resolve to that build. Publisher key distribution and the source of downloadable manifests must be configured before a desktop download can be offered. The installer has no built-in publisher key or default remote endpoint.
 
 ## Manage installed builds
 

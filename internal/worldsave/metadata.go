@@ -13,6 +13,12 @@ type Metadata struct {
 	Fields        map[string]any `json:"fields"`
 }
 
+type headerVersionError struct{ version uint32 }
+
+func (e *headerVersionError) Error() string {
+	return fmt.Sprintf("unsupported header version %d", e.version)
+}
+
 // diskTags validates the complete little-endian NBT tree while extracting only
 // selected root fields. Lengths are checked before slicing or allocating.
 type diskTags struct {
@@ -125,7 +131,7 @@ func readMetadata(data []byte) (Metadata, error) {
 	}
 	m.HeaderVersion = binary.LittleEndian.Uint32(data[:4])
 	if m.HeaderVersion != 10 {
-		return m, fmt.Errorf("unsupported header version %d", m.HeaderVersion)
+		return m, &headerVersionError{version: m.HeaderVersion}
 	}
 	if int64(binary.LittleEndian.Uint32(data[4:8])) != int64(len(data)-8) {
 		return m, errors.New("payload length does not match header")

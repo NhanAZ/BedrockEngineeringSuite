@@ -14,7 +14,10 @@ import (
 
 func TestInspectWorldSave(t *testing.T) {
 	dir := t.TempDir()
-	raw, err := nbt.MarshalEncoding(struct{ LevelName string }{"Test"}, nbt.LittleEndian)
+	raw, err := nbt.MarshalEncoding(struct {
+		LevelName      string
+		StorageVersion int32
+	}{"Test", 9}, nbt.LittleEndian)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,5 +50,19 @@ func TestInspectWorldSave(t *testing.T) {
 	diagnostics.Reset()
 	if code := run([]string{"inspect", "--format", "world-save", "--kind", "packet.raw", dir}, &output, &diagnostics); code != 2 {
 		t.Fatalf("filter exit %d: %s", code, diagnostics.String())
+	}
+	output.Reset()
+	diagnostics.Reset()
+	if code := run([]string{"inspect", "--format", "world-records", dir}, &output, &diagnostics); code != 0 {
+		t.Fatalf("records exit %d: %s", code, diagnostics.String())
+	}
+	dec := json.NewDecoder(&output)
+	for _, want := range []string{"world.source", "world.read_report"} {
+		var row struct {
+			Kind string `json:"kind"`
+		}
+		if err := dec.Decode(&row); err != nil || row.Kind != want {
+			t.Fatalf("want %s, got %+v: %v", want, row, err)
+		}
 	}
 }

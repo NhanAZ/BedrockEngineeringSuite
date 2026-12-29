@@ -35,7 +35,7 @@ type Report struct {
 	UnknownRecords uint64            `json:"unknown_records"`
 }
 
-var databaseName = regexp.MustCompile(`^(CURRENT|MANIFEST-[0-9]+|[0-9]+\.(ldb|sst|log)|LOG(\.old)?|LOCK)$`)
+var databaseName = regexp.MustCompile(`^(CURRENT(\.bak)?|MANIFEST-[0-9]+|[0-9]+\.(ldb|sst|log)|LOG(\.old)?|LOCK)$`)
 var manifestName = regexp.MustCompile(`^MANIFEST-[0-9]+\n$`)
 
 type contextReader struct {
@@ -53,80 +53,88 @@ func (r contextReader) Read(p []byte) (int, error) {
 // Inspect reads a world directory or a .mcworld file. Database files are staged
 // privately so even database recovery or locking cannot change the source.
 func Inspect(ctx context.Context, source string) (report Report, err error) {
+	err = withDatabase(ctx, source, func(container string, _ []byte, metadata Metadata, db *leveldb.DB) error {
+		report = Report{Schema: 1, Container: container, Metadata: metadata, RecordTypes: make(map[string]uint64)}
+		iter := db.NewIterator(nil, nil)
+		defer iter.Release()
+		for iter.Next() {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if report.Records >= maxRecords {
+				return fmt.Errorf("database exceeds %d records", maxRecords)
+			}
+			report.Records++
+			if kind := recordType(iter.Key()); kind != "" {
+				report.RecordTypes[kind]++
+			} else {
+				report.UnknownRecords++
+			}
+		}
+		if err := iter.Error(); err != nil {
+			return fmt.Errorf("read database: %w", err)
+		}
+		return nil
+	})
+	return report, err
+}
+
+// withDatabase keeps the source, staged files and database alive only for the callback.
+func withDatabase(ctx context.Context, source string, visit func(string, []byte, Metadata, *leveldb.DB) error) (err error) {
+	var report Report
 	if err := ctx.Err(); err != nil {
-		return report, err
+		return err
 	}
 	info, err := os.Stat(source)
 	if err != nil {
-		return report, err
+		return err
 	}
 	var sourceFS fs.FS
 	if info.IsDir() {
 		root, openErr := os.OpenRoot(source)
 		if openErr != nil {
-			return report, openErr
+			return openErr
 		}
 		defer func() { err = errors.Join(err, root.Close()) }()
 		sourceFS = root.FS()
 		report.Container = "directory"
 	} else {
 		if !info.Mode().IsRegular() || !strings.EqualFold(filepath.Ext(source), ".mcworld") {
-			return report, errors.New("expected a world directory or .mcworld file")
+			return errors.New("expected a world directory or .mcworld file")
 		}
 		archive, openErr := zip.OpenReader(source)
 		if openErr != nil {
-			return report, openErr
+			return openErr
 		}
 		defer func() { err = errors.Join(err, archive.Close()) }()
 		if err := validateArchive(archive.File); err != nil {
-			return report, err
+			return err
 		}
 		sourceFS = &archive.Reader
 		report.Container = "mcworld"
 	}
 	level, err := readFile(ctx, sourceFS, "level.dat", maxLevelBytes)
 	if err != nil {
-		return report, fmt.Errorf("level.dat: %w", err)
+		return fmt.Errorf("level.dat: %w", err)
 	}
 	report.Metadata, err = readMetadata(level)
 	if err != nil {
-		return report, fmt.Errorf("level.dat: %w", err)
+		return fmt.Errorf("level.dat: %w", err)
 	}
 	stage, err := os.MkdirTemp("", "bedrock-world-inspect-")
 	if err != nil {
-		return report, err
+		return err
 	}
 	defer func() { err = errors.Join(err, os.RemoveAll(stage)) }()
 	if err := stageDatabase(ctx, sourceFS, stage); err != nil {
-		return report, err
+		return err
 	}
 	db, err := leveldb.OpenFile(stage, &opt.Options{ReadOnly: true, ErrorIfMissing: true, Strict: opt.StrictAll})
 	if err != nil {
-		return report, fmt.Errorf("open database: %w", err)
+		return fmt.Errorf("open database: %w", err)
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
-	iter := db.NewIterator(nil, nil)
-	defer iter.Release()
-	report.Schema = 1
-	report.RecordTypes = make(map[string]uint64)
-	for iter.Next() {
-		if err := ctx.Err(); err != nil {
-			return report, err
-		}
-		if report.Records >= maxRecords {
-			return report, fmt.Errorf("database exceeds %d records", maxRecords)
-		}
-		report.Records++
-		if kind := recordType(iter.Key()); kind != "" {
-			report.RecordTypes[kind]++
-		} else {
-			report.UnknownRecords++
-		}
-	}
-	if err := iter.Error(); err != nil {
-		return report, fmt.Errorf("read database: %w", err)
-	}
-	return report, nil
+	return visit(report.Container, level, report.Metadata, db)
 }
 
 func validateArchive(files []*zip.File) error {
@@ -220,7 +228,7 @@ func stageDatabase(ctx context.Context, source fs.FS, stage string) error {
 			return errors.New("database exceeds size limit")
 		}
 		total += info.Size()
-		if name == "LOCK" || strings.HasPrefix(name, "LOG") {
+		if name == "LOCK" || name == "CURRENT.bak" || strings.HasPrefix(name, "LOG") {
 			continue
 		}
 		if err := copyDatabaseFile(ctx, source, name, filepath.Join(stage, name), info.Size()); err != nil {

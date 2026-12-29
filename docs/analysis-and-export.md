@@ -271,6 +271,22 @@ It does not import player data, reconstruct chunks or prove that Minecraft can
 open the save. Inspect only trusted local copies of actively changing worlds,
 since a concurrent writer can leave an inconsistent snapshot.
 
+To read the source-aware record stream, use the following command with a private
+destination. The JSON Lines contain raw level.dat, keys and values encoded as
+base64, including unknown records and potentially player data.
+
+```powershell
+bedrock-engineering-suite inspect --format world-records "<WORLD_PATH>" > "<PRIVATE_OUTPUT>.jsonl"
+```
+
+The first row identifies the logical source by a SHA-256 of level.dat and the
+ordered, length-prefixed database records. Each record retains its exact bytes,
+source ID and any recognised chunk address. The final `world.read_report` row
+marks completion. An unsupported version produces a structured report on stderr
+before any rows are emitted. Discard output without a completion row. This reader
+supports storage version 9, chunk version 42 and subchunk headers 8 and 9.
+It leaves record values opaque for subsequent version-specific import.
+
 ### Bedrock world save
 
 Use the palette from [Block states and block entities](#block-states-and-block-entities). First inspect the JSON Lines view and its issues. In PowerShell 7.4 or later use binary redirection to a **new private path outside the capture**. Shell redirection can truncate an existing file even if export fails.

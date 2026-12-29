@@ -211,7 +211,7 @@ func (o inspectOptions) validate() error {
 		return errors.New("--texture-pack and --world-dimension require --format world-png")
 	}
 	switch o.format {
-	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save":
+	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save", "world-records":
 	case "mcworld":
 		if o.palette == "" {
 			return errors.New("--format mcworld requires --block-palette")
@@ -366,7 +366,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 	if err := o.validate(); err != nil {
 		return usageError(stderr, flags.Name(), err.Error())
 	}
-	if o.format == "world-save" {
+	if o.format == "world-save" || o.format == "world-records" {
 		var other string
 		flags.Visit(func(f *flag.Flag) {
 			if f.Name != "format" {
@@ -374,8 +374,11 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 			}
 		})
 		if other != "" {
-			return usageError(stderr, flags.Name(), "--format world-save cannot be combined with capture filters or other options.")
+			return usageError(stderr, flags.Name(), "World save formats cannot be combined with capture filters or other options.")
 		}
+	}
+	if o.format == "world-records" {
+		return runWorldRecords(flags.Arg(0), stdout, stderr)
 	}
 	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
 		var limit *bedrock.WorldLimitError
@@ -388,6 +391,41 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		terminal.Log(stderr, "ERROR", "Inspect capture - %v", err)
+		return 1
+	}
+	return 0
+}
+
+func runWorldRecords(source string, stdout, stderr io.Writer) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	enc := json.NewEncoder(stdout)
+	report, err := worldsave.Read(ctx, source, func(s worldsave.Source) error {
+		return enc.Encode(struct {
+			Kind   string           `json:"kind"`
+			Source worldsave.Source `json:"source"`
+		}{"world.source", s})
+	}, func(r worldsave.Record) error {
+		return enc.Encode(struct {
+			Kind   string           `json:"kind"`
+			Record worldsave.Record `json:"record"`
+		}{"world.record", r})
+	})
+	if errors.Is(err, worldsave.ErrUnsupported) {
+		_ = json.NewEncoder(stderr).Encode(struct {
+			Kind   string               `json:"kind"`
+			Report worldsave.ReadReport `json:"report"`
+		}{"world.read_report", report})
+		return 1
+	}
+	if err == nil {
+		err = enc.Encode(struct {
+			Kind   string               `json:"kind"`
+			Report worldsave.ReadReport `json:"report"`
+		}{"world.read_report", report})
+	}
+	if err != nil {
+		terminal.Log(stderr, "ERROR", "Inspect world save - %v", err)
 		return 1
 	}
 	return 0

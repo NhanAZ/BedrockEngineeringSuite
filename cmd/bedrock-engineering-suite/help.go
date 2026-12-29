@@ -140,7 +140,7 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 		c.Text("Device mode requires a cached account within its local --max-age. Run login in a terminal if needed. Use --auth none for offline servers.")
 		c.Text("The maximum tool timeout is 10m. The connection timeout allows up to 30m.")
 	case "inspect":
-		usage("[filters] CAPTURE_DIRECTORY [MORE_CAPTURES...] | --format world-save WORLD_PATH")
+		usage("[filters] CAPTURE_DIRECTORY [MORE_CAPTURES...] | --format world-save|world-records WORLD_PATH")
 		c.Text("Combine filters with AND. Only mcworld accepts multiple captures and overlays them in argument order.")
 		c.Section("Formats")
 		c.Row("jsonl, summary", "Full events or compact metadata as JSON Lines")
@@ -151,6 +151,7 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 		c.Row("world-png", "Top-down observed blocks as PNG. Requires --block-palette. Optionally supply local --texture-pack directories.")
 		c.Row("map-art", "Stitch observed map tiles in item frames. Requires --block-palette.")
 		c.Row("world-save", "Inspect a world directory or .mcworld read-only. Does not accept capture filters.")
+		c.Row("world-records", "Read compatible world records as JSON Lines, including private raw bytes.")
 		c.Row("raw", "Blob bytes for one --sequence")
 		c.Row("pcapng", "Set --kind to packet.raw, transport.payload or transport.datagram")
 		c.Section("Reconstruction")

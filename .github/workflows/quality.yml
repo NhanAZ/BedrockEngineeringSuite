@@ -25,6 +25,15 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
+      - name: Set up Node.js for the agent SDK
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sdk/typescript/package-lock.json
+      - name: Install agent SDK build dependencies
+        working-directory: sdk/typescript
+        run: npm ci
       - name: Run quality gate with race detection
         shell: pwsh
         run: ./tools/quality.ps1 -Race
@@ -44,16 +53,16 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
-      - name: Run tests
-        run: go test -count=1 ./...
-      - name: Build packages
-        run: go build ./...
       - name: Set up Node.js for the desktop workspace
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: internal/viewer/web/package-lock.json
+      - name: Run tests
+        run: go test -count=1 ./...
+      - name: Build packages
+        run: go build ./...
       - name: Install desktop frontend dependencies
         working-directory: internal/viewer/web
         run: npm ci

@@ -116,7 +116,16 @@ try {
     if ($null -eq $nodeCommand) {
         throw "Node.js is required to validate the embedded viewer JavaScript."
     }
+    $nodeMajor = & $nodeCommand.Source -p "process.versions.node.split('.')[0]"
+    if ($LASTEXITCODE -ne 0 -or [int]$nodeMajor -lt 24) {
+        throw "Node.js 24 or newer is required to validate the agent SDK."
+    }
     Invoke-QualityCommand "viewer JavaScript syntax" $nodeCommand.Source @("--check", (Join-Path $projectRoot "internal/viewer/assets/app.js"))
+    $sdkCompiler = Join-Path $projectRoot "sdk/typescript/node_modules/typescript/bin/tsc"
+    if (-not (Test-Path -LiteralPath $sdkCompiler)) {
+        throw "Install the TypeScript SDK build dependencies with npm ci in sdk/typescript."
+    }
+    Invoke-QualityCommand "TypeScript agent SDK types" $nodeCommand.Source @($sdkCompiler, "-p", (Join-Path $projectRoot "sdk/typescript/tsconfig.json"), "--noEmit")
 
     Invoke-QualityCommand "module tidiness" "go" @("mod", "tidy", "-diff")
     Invoke-QualityCommand "module integrity" "go" @("mod", "verify")

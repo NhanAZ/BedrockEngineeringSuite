@@ -1,0 +1,12 @@
+{
+  "name": "@nhanaz/bedrock-engineering-suite-sdk",
+  "version": "1.0.0",
+  "description": "Versioned Bedrock Engineering Suite agent interfaces",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" } },
+  "files": ["dist", "README.md"],
+  "engines": { "node": ">=24" },
+  "license": "GPL-3.0-or-later",
+  "scripts": { "build": "tsc -p tsconfig.json", "prepack": "npm run build", "test": "node --test test/sdk.test.ts" },
+  "devDependencies": { "@types/node": "26.6.12", "typescript": "5.9.3" }
+}

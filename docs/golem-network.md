@@ -236,3 +236,9 @@ workflow.
 ## RakNet datagrams
 
 Add `--raknet-datagrams` with `--capture` for private UDP observations, including ping and handshake traffic on supported RakNet hops. It is off by default. Additional writes can increase disk usage and affect timing. See [socket scope](capture-format.md#raknet-socket-observations).
+## Agent authentication
+
+The network command accepts `--cached-auth-only` to use the configured account
+cache without starting interactive device authentication. The TypeScript SDK
+uses this option. Complete login separately in a local terminal if the cache
+is unavailable or expired.

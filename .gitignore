@@ -56,3 +56,5 @@ internal/viewer/web/node_modules/
 internal/viewer/web/.vite/
 /internal/viewer/web/test-results/
 /internal/viewer/web/playwright-report/
+/sdk/typescript/node_modules/
+/sdk/typescript/dist/

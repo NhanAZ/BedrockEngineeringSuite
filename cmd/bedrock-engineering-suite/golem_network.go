@@ -78,6 +78,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) (exitCode int) {
 	flags.StringVar(&server, "server", "", "destination `target` as HOST:PORT, experience:NAME or bds:INSTANCE_DIR")
 	flags.StringVar(&server, "upstream", "", "same `target` as --server")
 	authMode := flags.String("auth", "device", "upstream authentication `mode` (device or none)")
+	cachedAuthOnly := flags.Bool("cached-auth-only", false, "use the configured account cache without starting interactive authentication")
 	input := flags.String("input", "-", "read a JSON Lines `file` or use - for stdin")
 	report := flags.String("report", "", "write the private session report to a new JSON `file`")
 	requestTimeout := flags.Duration("timeout", 30*time.Second, "deadline per scenario request, maximum 10m")
@@ -118,7 +119,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) (exitCode int) {
 	if *decryptResourcePacks && strings.TrimSpace(*captureRoot) == "" {
 		return usageError(stderr, flags.Name(), "--decrypt-resource-packs requires --capture.")
 	}
-	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, true)
+	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, !*cachedAuthOnly)
 	if code != 0 {
 		return code
 	}

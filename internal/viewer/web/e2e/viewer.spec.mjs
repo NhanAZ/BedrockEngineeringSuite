@@ -83,6 +83,19 @@ test("opens a captured event and its blob preview", async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test("navigates only explicit imported ProxyPass correlations", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto("/proxy-test/");
+  await page.getByRole("row").filter({ hasText: "Text" }).first().click();
+  const section = page.getByRole("region", { name: "ProxyPass correlation" });
+  await expect(section).toContainText("#9007199254740993");
+  await section.getByRole("button", { name: /#3 ENCODED Text/ }).click();
+  await expect(section.getByRole("button", { name: /#2 RECEIVED Text/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("uses custom viewer menus for every dropdown", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

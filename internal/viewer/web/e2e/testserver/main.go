@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/captureimport"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -116,9 +117,26 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
+	proxySource := filepath.Join(root, "proxypass.jsonl")
+	const proxyFixture = `{"proxypass":1,"start":"2026-01-01T00:00:00Z","protocolVersion":2259}
+{"time":"2026-01-01T00:00:01Z","direction":"server_bound","id":9,"name":"Text","bytes":"CQ==","observation":{"stage":"RECEIVED","sender":0,"target":0,"correlation":9007199254740993}}
+{"time":"2026-01-01T00:00:02Z","direction":"server_bound","id":9,"name":"Text","bytes":"CQ==","observation":{"stage":"ENCODED","sender":0,"target":0,"correlation":9007199254740993}}
+`
+	if err := os.WriteFile(proxySource, []byte(proxyFixture), 0o600); err != nil {
+		return err
+	}
+	proxyRoot := filepath.Join(root, "proxy-import")
+	if _, err := captureimport.Import(context.Background(), "proxypass", proxySource, proxyRoot); err != nil {
+		return err
+	}
+	proxyView, err := viewer.Open(proxyRoot, viewer.Options{})
+	if err != nil {
+		return err
+	}
 	mux := http.NewServeMux()
 	mux.Handle("/playwright-test/", view.Handler("playwright-test"))
 	mux.Handle("/wire-test/", wireView.Handler("wire-test"))
+	mux.Handle("/proxy-test/", proxyView.Handler("proxy-test"))
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:4178")
 	if err != nil {
 		return err

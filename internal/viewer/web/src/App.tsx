@@ -642,6 +642,7 @@ export function App() {
       }}
       onStatusMessage={setStatusMessage}
       onApplyFilter={applySuggestedFilter}
+      onSelectRelated={(sequence) => { void selectEvent(sequence, { scrollRow: true }); }}
     />
   );
 

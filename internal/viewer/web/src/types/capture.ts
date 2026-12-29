@@ -208,6 +208,7 @@ export interface WireFields {
 }
 
 export interface EventDetailResponse {
+  proxypass_correlation?: string;
   filter_suggestions?: FilterSuggestion[];
   wire_filters?: Record<string, FilterSuggestion>;
   wire_fields?: WireFields;
@@ -215,4 +216,10 @@ export interface EventDetailResponse {
   event: CaptureEvent;
   blob_preview?: string;
   blob_preview_truncated: boolean;
+}
+
+export interface ProxyPassRelatedResponse {
+  offset: number;
+  total: number;
+  rows: EventRow[];
 }

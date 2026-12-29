@@ -327,6 +327,14 @@ PCAPNG uses Wireshark Upper PDU link type 252 and the data dissector. Each frame
 
 ## Local capture viewer
 
+For an imported ProxyPass v1 record, the decoded inspector shows the source
+reception correlation and links to other records with the same nonzero ID
+within the source session and direction. Links follow original event order.
+The decimal ID is displayed without conversion to a JavaScript number.
+Zero means the source recorded no reception correlation. Older records without
+an observation have no correlation links. Selecting a link opens that event
+in the inspector while retaining the stream filters.
+
 `bedrock-engineering-suite view CAPTURE_DIRECTORY` verifies and indexes a finalized capture, starts a temporary HTTP server on an automatically selected IPv4 loopback port, and opens the default browser. Use `--no-open` to print the URL without starting a browser.
 
 Use `bedrock-engineering-suite view --live CAPTURE_DIRECTORY` to follow a session recorded by the proxy, `golem network --capture` or MCP network mode. For the proxy, `run --web-viewer` starts the live viewer and opens the browser automatically. The page refreshes once per second while the manifest is open. "Follow live" keeps the newest matching page visible, selects the newest matching event, and scrolls that row into view. It can be disabled to inspect earlier pages or events.

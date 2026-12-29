@@ -1,4 +1,4 @@
-import type { EventDetailResponse, EventsResponse, SessionResponse, TrafficSnapshot } from "@/types/capture";
+import type { EventDetailResponse, EventsResponse, ProxyPassRelatedResponse, SessionResponse, TrafficSnapshot } from "@/types/capture";
 
 async function requestJSON<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -26,6 +26,11 @@ export function fetchTraffic(query: string, signal: AbortSignal): Promise<Traffi
 
 export function fetchEventDetail(sequence: number, signal?: AbortSignal): Promise<EventDetailResponse> {
   return requestJSON<EventDetailResponse>(`api/events/${sequence}`, signal);
+}
+
+export function fetchProxyPassRelated(sequence: number, offset: number, signal: AbortSignal): Promise<ProxyPassRelatedResponse> {
+  const query = new URLSearchParams({ sequence: String(sequence), offset: String(offset), limit: "50" });
+  return requestJSON<ProxyPassRelatedResponse>(`api/proxypass-related?${query}`, signal);
 }
 
 export async function validateDisplayFilter(expression: string, signal?: AbortSignal): Promise<string> {

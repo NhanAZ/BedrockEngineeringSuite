@@ -51,6 +51,7 @@ type Viewer struct {
 	indexedOffset        int64
 	rows                 []eventIndex
 	bySequence           map[uint64]int
+	proxyCorrelations    map[proxyCorrelationKey][]uint64
 	filters              filterValues
 	directions           map[string]struct{}
 	kinds                map[string]struct{}
@@ -67,6 +68,7 @@ type eventIndex struct {
 	offset              int64
 	length              int
 	search              string
+	proxyCorrelation    *proxyCorrelationKey
 }
 
 type Row struct {
@@ -120,13 +122,14 @@ type eventsResponse struct {
 }
 
 type eventResponse struct {
-	Suggestions []filterSuggestion          `json:"filter_suggestions,omitempty"`
-	WireFilters map[string]filterSuggestion `json:"wire_filters,omitempty"`
-	Fields      *bedrock.WireFields         `json:"wire_fields,omitempty"`
-	WireView    *bedrock.WireView           `json:"wire_view,omitempty"`
-	Event       capture.Event               `json:"event"`
-	BlobPreview []byte                      `json:"blob_preview,omitempty"`
-	Truncated   bool                        `json:"blob_preview_truncated"`
+	ProxyPassCorrelation string                      `json:"proxypass_correlation,omitempty"`
+	Suggestions          []filterSuggestion          `json:"filter_suggestions,omitempty"`
+	WireFilters          map[string]filterSuggestion `json:"wire_filters,omitempty"`
+	Fields               *bedrock.WireFields         `json:"wire_fields,omitempty"`
+	WireView             *bedrock.WireView           `json:"wire_view,omitempty"`
+	Event                capture.Event               `json:"event"`
+	BlobPreview          []byte                      `json:"blob_preview,omitempty"`
+	Truncated            bool                        `json:"blob_preview_truncated"`
 }
 
 func Open(root string, options Options) (*Viewer, error) {
@@ -201,6 +204,7 @@ func newViewer(root string, manifest capture.Manifest, options Options) (*Viewer
 		verification:         capture.Verification{Manifest: manifest},
 		externalVerification: options.ExternalVerification,
 		bySequence:           make(map[uint64]int),
+		proxyCorrelations:    make(map[proxyCorrelationKey][]uint64),
 		directions:           make(map[string]struct{}),
 		kinds:                make(map[string]struct{}),
 		packets:              make(map[string]struct{}),
@@ -327,6 +331,8 @@ func (v *Viewer) serveHTTP(writer http.ResponseWriter, request *http.Request) {
 		v.serveEvents(writer, request)
 	case request.URL.Path == "/api/traffic":
 		v.serveTraffic(writer, request)
+	case request.URL.Path == "/api/proxypass-related":
+		v.serveProxyPassRelated(writer, request)
 	case request.URL.Path == "/api/validate-filter":
 		message := ""
 		if _, err := parseEventFilter(request); err != nil {
@@ -674,6 +680,9 @@ func (v *Viewer) serveEvent(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	response := eventResponse{Event: event}
+	if index.proxyCorrelation != nil {
+		response.ProxyPassCorrelation = strconv.FormatInt(index.proxyCorrelation.correlation, 10)
+	}
 	v.mu.RLock()
 	verified := v.verificationDone && len(v.verification.Issues) == 0 && v.verificationError == ""
 	v.mu.RUnlock()
@@ -784,10 +793,24 @@ func (v *Viewer) indexAppendedEvents(allowPartial bool) (bool, error) {
 				return false, fmt.Errorf("event sequence jumps from %d to %d", len(v.rows), event.Sequence)
 			}
 			row := makeRow(event)
+			if v.verification.Manifest.Generator.Name == "bedrock-engineering-suite-import" &&
+				v.verification.Manifest.Options.Values["source_format"] == "proxypass" {
+				row.proxyCorrelation = importedProxyCorrelation(event)
+			}
+			if row.proxyCorrelation != nil {
+				parent, ok := v.bySequence[row.proxyCorrelation.origin]
+				if !ok || v.rows[parent].Kind != "import.source" {
+					row.proxyCorrelation = nil
+				}
+			}
 			row.offset = v.indexedOffset
 			row.length = len(line)
 			v.bySequence[event.Sequence] = len(v.rows)
 			v.rows = append(v.rows, row)
+			if row.proxyCorrelation != nil && row.proxyCorrelation.correlation != 0 {
+				key := *row.proxyCorrelation
+				v.proxyCorrelations[key] = append(v.proxyCorrelations[key], event.Sequence)
+			}
 			addValue(v.directions, string(event.Direction))
 			addValue(v.kinds, event.Kind)
 			addValue(v.channels, event.Channel)

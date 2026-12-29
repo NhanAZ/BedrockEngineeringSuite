@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DirectionBadge } from "@/components/DirectionBadge";
 import { HexDump } from "@/components/HexDump";
 import { JsonTree } from "@/components/JsonTree";
+import { ProxyPassRelated } from "@/components/ProxyPassRelated";
 import { eventClock, formatBytes, formatDuration } from "@/lib/logic";
 import type { EventDetailResponse } from "@/types/capture";
 
@@ -53,6 +54,7 @@ interface EventInspectorProps {
   onClearSelection: () => void;
   onStatusMessage: (message: string) => void;
   onApplyFilter: (expression: string) => void;
+  onSelectRelated: (sequence: number) => void;
 }
 
 export function EventInspector({
@@ -70,6 +72,7 @@ export function EventInspector({
   onClearSelection,
   onStatusMessage,
   onApplyFilter,
+  onSelectRelated,
 }: EventInspectorProps) {
   const [copiedJson, setCopiedJson] = React.useState(false);
   const [selectedWire, setSelectedWire] = React.useState(-1);
@@ -387,6 +390,9 @@ export function EventInspector({
                     </div>
                   ))}
                 </div>
+                {detail?.proxypass_correlation !== undefined &&
+                  <ProxyPassRelated key={event.sequence} sequence={event.sequence}
+                    correlation={detail.proxypass_correlation} onSelect={onSelectRelated} />}
                 {detail?.wire_view && <section className="space-y-2" aria-label="Decoded wire packet">
                   <h3 className="text-sm font-medium">Decoded wire packet</h3>
                   <p className="text-xs text-muted-foreground">Derived from this event's bytes. Select a linked field to inspect its measured bytes.</p>

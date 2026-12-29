@@ -14,6 +14,7 @@ import (
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/appdata"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/authcache"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bds"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
@@ -34,6 +35,10 @@ type Desktop struct {
 	job          *task
 	view         http.Handler
 	closing      bool
+	bdsMu        sync.Mutex
+	bdsManager   *bds.Manager
+	bdsRoot      string
+	bdsClosed    bool
 }
 
 func main() {
@@ -77,6 +82,8 @@ func (d *Desktop) beforeClose(ctx context.Context) bool {
 	d.mu.Unlock()
 	if busy {
 		_, _ = runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.InfoDialog, Title: "Task in progress", Message: "Stop the active task or wait for it to finish before closing Bedrock Engineering Suite."})
+	} else if err := d.closeBDS(); err != nil {
+		_, _ = runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.WarningDialog, Title: "BDS shutdown", Message: err.Error()})
 	}
 	return busy
 }

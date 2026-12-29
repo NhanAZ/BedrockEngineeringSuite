@@ -50,6 +50,12 @@ async function setup(page) {
     let active = older.RuntimeID;
     let previous = "";
     let updated = false;
+    let bds = {
+      builds: [
+        { id: "1.26.71.1-stable-windows", build: { version: "1.26.71.1", channel: "stable", platform: "windows" }, sha256: "a".repeat(64) },
+      ],
+      instances: [],
+    };
     const next = { ...older, RuntimeID: "suite-2193-next" };
     window.go = {
       main: {
@@ -98,6 +104,23 @@ async function setup(page) {
             updated = false;
             if (previous === id) previous = "";
           },
+          BDSOpen: async () => structuredClone(bds),
+          BDSList: async () => structuredClone(bds),
+          BDSCreate: async (build, name) => {
+            if (build !== bds.builds[0].id || bds.instances.some((i) => i.instance.name === name))
+              throw new Error("invalid instance");
+            bds.instances.push({ instance: { name, build: bds.builds[0].build, ipv4_port: 19132, ipv6_port: 19133 }, state: "stopped" });
+            return structuredClone(bds);
+          },
+          BDSStart: async (name) => {
+            bds.instances.find((i) => i.instance.name === name).state = "running";
+            return structuredClone(bds);
+          },
+          BDSStop: async (name) => {
+            bds.instances.find((i) => i.instance.name === name).state = "stopped";
+            return structuredClone(bds);
+          },
+          BDSReadLog: async () => ({ tail: "Server started.", truncated: false }),
           Status: async () => job,
           Start: async (q) => {
             window.runs.push(q);
@@ -198,6 +221,24 @@ test("verified Bedrock profile selection persists and reaches the CLI", async ({
   await expect.poll(() => page.evaluate(() => window.runs[0]?.BedrockVersion)).toBe("stable-1.26.50");
   expect(errors).toEqual([]);
 });
+test("BDS controls select a build and manage an instance", async ({ page }) => {
+  const errors = await setup(page);
+  await page.getByRole("button", { name: "BDS instances", exact: true }).click();
+  await page.getByLabel("Management root").fill("C:\\BDS");
+  await page.getByRole("button", { name: "Open root" }).click();
+  await expect(page.getByLabel("Installed build")).toHaveValue("1.26.71.1-stable-windows");
+  await page.getByLabel("Instance name").fill("local");
+  await page.getByRole("button", { name: "Create instance" }).click();
+  await expect(page.getByText("local", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText("running", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "View log" }).click();
+  await expect(page.getByText("Server started.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByText("stopped", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("form options and ordered world overlays preserve arguments", async ({ page }) => {
   const errors = await setup(page);
   await page.getByRole("button", { name: "Start proxy" }).click();

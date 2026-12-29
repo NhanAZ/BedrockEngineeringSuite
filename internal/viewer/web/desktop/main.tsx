@@ -53,6 +53,7 @@ import {
 import { Fields, TaskPanel, CopyText, type Server as Target } from "./controls";
 import { groups, build, defaults, type Values } from "./forms";
 import { Landscape } from "./landscape";
+import { BDSPanel } from "./bds";
 import "./style.css";
 
 const navigation: [string, [string, string, LucideIcon][]][] = [
@@ -85,6 +86,7 @@ const navigation: [string, [string, string, LucideIcon][]][] = [
     "Manage",
     [
       ["servers", "Servers", Server],
+      ["bds", "BDS instances", Database],
       ["accounts", "Accounts", Users],
       ["settings", "Settings", Settings2],
     ],
@@ -851,7 +853,7 @@ function Workspace() {
       cmd === "golem mcp" &&
       setup &&
       values[
-        values.$mode === "Server" ? "server" : values.$mode === "Simulation" ? "data" : "capture"
+        values.$mode === "Server" ? "server" : values.$mode === "Simulation" ? "data" : values.$mode === "BDS" ? "bds-root" : "capture"
       ]?.trim()
         ? JSON.stringify(
             {
@@ -1119,6 +1121,8 @@ function Workspace() {
         return accountPanel();
       case "servers":
         return serverPanel();
+      case "bds":
+        return <BDSPanel fail={fail} />;
       case "settings":
         return settings();
       default:

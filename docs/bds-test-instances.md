@@ -102,3 +102,16 @@ server port and negotiates its data transport separately. The lifecycle
 checks both TCP signaling and UDP availability before launch. These probes
 cannot guarantee the ports remain free until the server binds them. BDS may also listen on wildcard
 addresses. Restrict access with the host firewall where necessary.
+
+## Desktop management
+
+Open **BDS instances** in the desktop workspace and select an existing trusted
+management root containing `builds` and `instances`. Install builds through
+the existing BDS installation workflow before selecting one in the desktop.
+Enter a new instance name to create an isolated copy, then use Start, Stop and
+View log. Refresh updates the instance list. The log view shows at most 64 KiB.
+
+The desktop uses the shared BDS manager and stops only processes it started
+when the application closes. Stop those instances before switching roots.
+The selected root is remembered locally. Selecting a root grants authority to
+execute its server binaries. Logs may contain private server information.

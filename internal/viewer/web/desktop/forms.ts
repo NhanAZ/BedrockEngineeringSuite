@@ -28,7 +28,7 @@ const datagrams = toggle(
 const auth = pick("auth", "Authentication", "device", "none");
 const capture = f("capture", "New capture directory", "new");
 const root = f("capture-root", "Capture library", "dir");
-const server = f("server", "Server", "server", "HOST:PORT or experience:NAME");
+const server = f("server", "Server", "server", "HOST:PORT, experience:NAME or bds:INSTANCE_DIR");
 const input = f("input", "Scenario file", "file", "Leave empty for interactive input");
 const data = f("data", "GolemAgent mailbox", "dir");
 const timeout = f("timeout", "Request timeout", "text", "30s");
@@ -191,10 +191,11 @@ export const groups: Record<string, Group[]> = {
     [
       "MCP over stdio",
       [
-        pick("$mode", "Access mode", "Capture", "Server", "Simulation"),
+        pick("$mode", "Access mode", "Capture", "Server", "Simulation", "BDS"),
         f("capture", "Capture directory", "dir"),
         server,
         data,
+        f("bds-root", "BDS management root", "dir"),
         timeout,
         details,
         auth,
@@ -295,7 +296,8 @@ export function visible(cmd: string, v: Values, key: string) {
     const mode = v.$mode || "Capture";
     if (mode === "Capture") return ["$mode", "timeout", "packet-data", "capture"].includes(key);
     if (mode === "Simulation") return ["$mode", "timeout", "data"].includes(key);
-    return key !== "data" && (key !== "capture-root" || !v.capture);
+    if (mode === "BDS") return ["$mode", "timeout", "bds-root"].includes(key);
+    return key !== "data" && key !== "bds-root" && (key !== "capture-root" || !v.capture);
   }
   return true;
 }

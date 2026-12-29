@@ -21,6 +21,17 @@ export type BedrockProfileList = {
   CanDownload: boolean;
   Warning: string;
 };
+export type BDSBuild = {
+  id: string;
+  build: { version: string; channel: string; platform: string };
+  sha256: string;
+};
+export type BDSInstance = {
+  instance: { name: string; build: BDSBuild["build"]; ipv4_port: number; ipv6_port: number };
+  state: "stopped" | "running" | "locked" | "exited";
+};
+export type BDSView = { builds: BDSBuild[]; instances: BDSInstance[] };
+export type BDSLog = { tail: string; truncated: boolean };
 export type Session = {
   Path: string;
   Name: string;
@@ -69,6 +80,12 @@ type Bridge = {
   ActivateBedrockRuntime(profile: string, runtime: string): Promise<void>;
   RollbackBedrockProfile(profile: string): Promise<void>;
   RemoveBedrockRuntime(runtime: string): Promise<void>;
+  BDSOpen(root: string): Promise<BDSView>;
+  BDSList(): Promise<BDSView>;
+  BDSCreate(build: string, name: string): Promise<BDSView>;
+  BDSStart(name: string): Promise<BDSView>;
+  BDSStop(name: string): Promise<BDSView>;
+  BDSReadLog(name: string): Promise<BDSLog>;
   Sessions(root: string): Promise<{ Sessions: Session[]; Skipped: number }>;
   Pick(mode: Picker, name: string): Promise<string>;
   OpenCapture(path: string, live: boolean): Promise<void>;

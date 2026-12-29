@@ -41,6 +41,13 @@ type Manager struct {
 	closed    bool
 }
 
+// OwnsProcesses reports whether this manager has processes to stop or reap.
+func (m *Manager) OwnsProcesses() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.processes) != 0
+}
+
 // NewManager selects an existing trusted root with builds and instances
 // subdirectories. Tool inputs are names within this root, never arbitrary paths.
 func NewManager(root string) (*Manager, error) {

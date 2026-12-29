@@ -49,7 +49,7 @@ The old P0-A02 through P0-A13 audit queue has been removed. Do not create a new 
 The Bedrock Wiki active-software page reviewed on 2026-12-20 lists Allay, Altay, Amber, BasaltBE, BetterAltay, Chorus, Cloudburst, Cloudburst Nukkit, Dragonfly, Endstone, JSPrismarine, LeviLamina, Lumi, Nukkit PetteriM1 Edition, Nukkit-MOT, PowerNukkitX, PumpkinMC, Serenity and Vedrock. Its status for PocketMine-MP conflicts with this repository's existing integration. Treat the [wiki list](https://wiki.bedrock.dev/servers/server-software#active-software) as discovery input. Verify current status from each upstream before implementing an adapter. The existing PocketMine-MP and Axolotl-PM companion is inventoried and consolidated through P0-E and P1-E, not duplicated as a new P2-A adapter.
 
 - [x] **P0-B01. Verify one server support ledger.** Commit `research: verify Bedrock server adapter targets`. Put all candidates in one table with upstream URL, immutable revision, license, maintenance status, Bedrock protocol, extension surface, local test route and Golem integration status. Mark unsupported or unverified facts explicitly. Do not make a no-op adapter for a project without a supported extension point. [Codex `gpt-6.3-astra` / high] The [verified server ledger](research/golem-server-support-ledger.md) records the source revisions, extension surfaces and untested local routes.
-- [ ] **P0-B02. Order adapter implementation by usable test evidence.** Commit `docs: prioritize Golem server adapters`. Rank confirmed active targets by user impact, supported extension surface, protocol compatibility and repeatable disposable test setup. Keep every confirmed active target in the ledger. [Codex `gpt-6.3-astra` / high]
+- [x] **P0-B02. Order adapter implementation by usable test evidence.** Commit `docs: prioritize Golem server adapters`. Rank confirmed active targets by user impact, supported extension surface, protocol compatibility and repeatable disposable test setup. Keep every confirmed active target in the ledger. [Codex `gpt-6.3-astra` / high] The [priority review](research/golem-adapter-priority.md) records the order and local plugin-load evidence.
 
 This ledger replaces separate research-only tickets for every server. The first implementation commit for each adapter still records its exact upstream revision, license, server version and exercised test path as part of that change.
 
@@ -155,23 +155,23 @@ Each row is one adapter commit. The GolemAgent/PocketMine-MP and Axolotl-PM adap
 
 | TODO | Server software | Commit subject |
 | --- | --- | --- |
-| [ ] P2-A01 | Allay | `feat(golem): add Allay adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A02 | Altay | `feat(golem): add Altay adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A03 | Amber | `feat(golem): add Amber adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A04 | BasaltBE | `feat(golem): add BasaltBE adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A05 | BetterAltay | `feat(golem): add BetterAltay adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A06 | Chorus | `feat(golem): add Chorus adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A07 | Cloudburst | `feat(golem): add Cloudburst adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A08 | Cloudburst Nukkit | `feat(golem): add Cloudburst Nukkit adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A09 | Dragonfly | `feat(golem): add Dragonfly adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A10 | Endstone | `feat(golem): add Endstone adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A11 | JSPrismarine | `feat(golem): add JSPrismarine adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A12 | LeviLamina | `feat(golem): add LeviLamina adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A13 | Lumi | `feat(golem): add Lumi adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A14 | Nukkit PetteriM1 Edition | `feat(golem): add Nukkit PetteriM1 Edition adapter` [Codex `gpt-6.3-astra` / high] |
-| [ ] P2-A15 | Nukkit-MOT | `feat(golem): add Nukkit-MOT adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A02 | Altay | `feat(golem): add Altay adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A16 | PowerNukkitX | `feat(golem): add PowerNukkitX adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A08 | Cloudburst Nukkit | `feat(golem): add Cloudburst Nukkit adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A15 | Nukkit-MOT | `feat(golem): add Nukkit-MOT adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A14 | Nukkit PetteriM1 Edition | `feat(golem): add Nukkit PetteriM1 Edition adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A07 | Cloudburst | `feat(golem): add Cloudburst adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A01 | Allay | `feat(golem): add Allay adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A10 | Endstone | `feat(golem): add Endstone adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A05 | BetterAltay | `feat(golem): add BetterAltay adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A13 | Lumi | `feat(golem): add Lumi adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A04 | BasaltBE | `feat(golem): add BasaltBE adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A12 | LeviLamina | `feat(golem): add LeviLamina adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A09 | Dragonfly | `feat(golem): add Dragonfly adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A17 | PumpkinMC | `feat(golem): add PumpkinMC adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A06 | Chorus | `feat(golem): add Chorus adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A11 | JSPrismarine | `feat(golem): add JSPrismarine adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A18 | Serenity | `feat(golem): add Serenity adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A19 | Vedrock | `feat(golem): add Vedrock adapter` [Codex `gpt-6.3-astra` / high] |
 

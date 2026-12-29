@@ -155,12 +155,34 @@ final class Agent extends PluginBase{
 		sort($files, SORT_STRING);
 		$file = $files[0];
 		$id = basename($file, '.json');
-		if(!preg_match('/^[0-9a-f-]{36}$/D', $id)){ throw new \InvalidArgumentException('Invalid mailbox request filename'); }
 		// Claim before execution so a crash cannot cause an automatic replay.
-		if(!rename($file, $file . '.claimed')){ throw new \RuntimeException('Cannot claim request'); }
-		if(filesize($file . '.claimed') > self::MAX_BYTES){ throw new \LengthException('Request exceeds 1 MiB'); }
-		$envelope = json_decode(file_get_contents($file . '.claimed'), true, 32, JSON_THROW_ON_ERROR);
-		if(!is_array($envelope) || ($envelope['transport_id'] ?? null) !== $id){ throw new \InvalidArgumentException('Request transport identity mismatch'); }
+		$claimed = $file . '.claimed';
+		if(file_exists($claimed)){
+			$claimed = $file . '.duplicate-' . bin2hex(random_bytes(8)) . '.claimed';
+			if(!rename($file, $claimed)){ throw new \RuntimeException('Cannot retain duplicate request'); }
+			$this->record('request.rejected', ['file' => basename($claimed), 'reason' => 'duplicate']);
+			return;
+		}
+		if(!rename($file, $claimed)){ throw new \RuntimeException('Cannot claim request'); }
+		if(!preg_match('/^[0-9a-f-]{36}$/D', $id)){
+			$this->record('request.rejected', ['file' => basename($claimed), 'reason' => 'invalid_filename']);
+			return;
+		}
+		$size = filesize($claimed);
+		if($size === false || $size > self::MAX_BYTES){
+			$this->record('request.rejected', ['file' => basename($claimed), 'reason' => 'invalid_size', 'bytes' => $size]);
+			return;
+		}
+		try{
+			$envelope = json_decode(file_get_contents($claimed), true, 32, JSON_THROW_ON_ERROR);
+		}catch(\JsonException $error){
+			$this->record('request.rejected', ['file' => basename($claimed), 'reason' => 'invalid_json', 'error' => $error->getMessage()]);
+			return;
+		}
+		if(!is_array($envelope) || ($envelope['transport_id'] ?? null) !== $id){
+			$this->record('request.rejected', ['file' => basename($claimed), 'reason' => 'identity_mismatch']);
+			return;
+		}
 		$this->active = $envelope;
 		$this->record('request', $envelope);
 		try{

@@ -68,10 +68,35 @@ stub and checks claimed requests, typed failures and ordered journal rows.
 These checks run in `tools/quality.ps1`. They do not establish compatibility
 with a running PMMP server. The opt-in server check is described below.
 
-The opt-in `TestPinnedPMMPAdapterConformance` checks the pinned PocketMine-MP
-5.44.3 server identity and exercises the companion on a disposable world.
-Set `BDP_GOLEM_TEST_PMMP=1` and `BDP_GOLEM_TEST_DATA` to its GolemAgent data
-directory. Run `go test -count=1 -run TestPinnedPMMPAdapterConformance ./internal/golem`.
-The test resets companion-owned players. The existing development-server
-integration test also runs the smoke and behaviour scenarios when its fixture
-environment variables are set. See the [Golem guide](golem.md#validation).
+The opt-in `TestPinnedServerConformance` builds its own disposable world and
+starts and stops the supplied server twice. Supply a locally built PHAR stamped
+with the exact source revision and build number 9999, plus the two plugin
+PHARs built by `tools/build-golemagent.ps1`. Verify the checkout revision and
+clean source before building. The PHAR stamp is a consistency check, not a
+signature or proof of source authenticity.
+
+| Target | Source revision | Server identity | Protocol |
+| --- | --- | --- | --- |
+| `pmmp` | [6a7cc02](https://github.com/pmmp/PocketMine-MP/commit/6a7cc02e9dff59b69241aa0bcffdb9903ce86beb) | PocketMine-MP 5.44.4+dev.9999 | [1001](https://github.com/pmmp/BedrockProtocol/blob/8eb5a390a8d913ee54b97ac71f42899ecbb5c419/src/ProtocolInfo.php) |
+| `axolotl` | [31a62bd](https://github.com/axolotl-pm/PocketMine-MP/commit/31a62bd1ae75f2a41dc98f2b18da5fe367bf4f21) | Axolotl-PM 5.53.1+dev.9999 | [2259](https://github.com/axolotl-pm/BedrockProtocol/blob/b524414e244d6e1cf6c5ab3006614fcf8d6d9a28/src/ProtocolInfo.php) |
+
+For each clean pinned checkout, install its locked dependencies with
+`composer install --no-dev --classmap-authoritative --no-scripts --ignore-platform-reqs`,
+then run `php -d phar.readonly=0 build/server-phar.php --git REVISION --build 9999`
+from that checkout. Use PHP with the server's required extensions. Keep the
+checkouts, dependencies and built PHARs outside Git. Select one target at a time.
+
+```powershell
+$env:BDP_GOLEM_TEST_TARGET = 'pmmp' # or 'axolotl'
+$env:BDP_GOLEM_TEST_SERVER = 'C:/test-build/PocketMine-MP.phar'
+$env:BDP_GOLEM_TEST_PLUGINS = 'C:/test-build/plugins'
+go test -count=1 -run '^TestPinnedServerConformance$' -v ./internal/golem
+```
+
+The test checks readiness and exact server identity, mailbox permissions,
+malformed requests, cancellation, script path restrictions, both action
+fixtures, journal ordering and script hashes, and rejection of a previous
+boot's request after restart. Windows checks common broad principals for write
+access. Review inherited ACLs for other principals before using a real mailbox.
+The test uses loopback, disables IPv6 and external signaling, and never
+connects a network client. See the [Golem guide](golem.md#validation).

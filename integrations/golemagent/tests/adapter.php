@@ -83,7 +83,46 @@ namespace {
 			}
 			$elapsed = (int) $event['elapsed_nano'];
 		}
+		// Invalid local input must remain available for inspection and must not
+		// disable the mailbox or execute on a later tick.
+		$invalidFiles = [
+			'bad-name.json' => '{}',
+			'00000000-0000-4000-8000-000000000006.json' => '{',
+			'00000000-0000-4000-8000-000000000007.json' => str_repeat('x', 1048577),
+			'00000000-0000-4000-8000-000000000008.json' => '{"transport_id":"wrong"}'
+		];
+		foreach($invalidFiles as $file => $content){
+			file_put_contents($directory . 'requests/' . $file, $content);
+			$invoke('pump');
+			if(file_get_contents($directory . 'requests/' . $file . '.claimed') !== $content){ throw new RuntimeException('Rejected request was not preserved'); }
+		}
+		$rejected = array_slice(file($directory . 'journal.jsonl', FILE_IGNORE_NEW_LINES), count($events));
+		foreach($rejected as $line){
+			if(json_decode($line, true, 32, JSON_THROW_ON_ERROR)['kind'] !== 'request.rejected'){ throw new RuntimeException('Missing rejection evidence'); }
+		}
+		if(count($rejected) !== count($invalidFiles)){ throw new RuntimeException('Missing rejected requests'); }
+		$duplicate = '00000000-0000-4000-8000-000000000008.json';
+		file_put_contents($directory . 'requests/' . $duplicate, 'duplicate');
+		$invoke('pump');
+		$copies = glob($directory . 'requests/' . $duplicate . '.duplicate-*.claimed');
+		if(count($copies) !== 1 || file_get_contents($copies[0]) !== 'duplicate' ||
+			file_get_contents($directory . 'requests/' . $duplicate . '.claimed') !== $invalidFiles[$duplicate]){
+			throw new RuntimeException('Duplicate request overwrote evidence');
+		}
+		$id = '00000000-0000-4000-8000-000000000009';
+		file_put_contents($directory . "requests/$id.json", json_encode(['schema' => Agent::ADAPTER_SCHEMA, 'adapter_id' => Agent::ADAPTER_ID,
+			'boot' => 'fixture-boot', 'transport_id' => $id, 'deadline_unix_ms' => (int) (microtime(true) * 1000) + 30000,
+			'request' => ['id' => 'after-rejection', 'op' => 'list']], JSON_THROW_ON_ERROR));
+		$invoke('pump');
+		if(!json_decode(file_get_contents($directory . "responses/$id.json"), true, 32, JSON_THROW_ON_ERROR)['ok']){ throw new RuntimeException('Mailbox did not recover'); }
 	}finally{
+		foreach(array_keys($invalidFiles ?? []) as $file){
+			foreach(['', '.claimed'] as $suffix){ if(is_file($directory . 'requests/' . $file . $suffix)){ unlink($directory . 'requests/' . $file . $suffix); } }
+			foreach(glob($directory . 'requests/' . $file . '.duplicate-*.claimed') ?: [] as $copy){ unlink($copy); }
+		}
+		foreach(["requests/$id.json", "requests/$id.json.claimed", "responses/$id.json"] as $file){
+			if(is_file($directory . $file)){ unlink($directory . $file); }
+		}
 		foreach(['responses/0.json', 'responses/1.json', 'journal.jsonl'] as $file){ if(is_file($directory . $file)){ unlink($directory . $file); } }
 		foreach($cases ?? [] as $i => $_){
 			$id = sprintf('00000000-0000-4000-8000-%012d', $i + 1);

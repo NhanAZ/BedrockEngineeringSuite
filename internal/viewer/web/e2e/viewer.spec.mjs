@@ -462,3 +462,41 @@ test("exports an exact selected byte range without replacing invalid UTF-8", asy
   await expect(page.getByRole("alert")).toContainText("inside the preview");
   expect(errors).toEqual([]);
 });
+
+test("applies measured fields to recorded decoded packets", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto("/wire-test/");
+  await page.locator('[data-sequence="1"]').click();
+  await page.getByRole("button", { name: "Apply /NewBlockRuntimeID as filter" }).click();
+  const rows = page.locator("[data-sequence]");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveAttribute("data-sequence", "4");
+  await page.getByRole("button", { name: "Exact filters" }).click();
+  await expect(page.getByRole("textbox", { name: "Display filter", exact: true })).toHaveValue(/field\("\/fields\/NewBlockRuntimeID"\) == 1/);
+  await expect(page.getByLabel("Verified capture suggestions")).toBeVisible();
+  await page.getByLabel("Verified capture suggestions").selectOption("0");
+  await expect(page.getByRole("textbox", { name: "Display filter", exact: true })).toHaveValue(/^kind == /);
+  expect(errors).toEqual([]);
+});
+
+test("keeps the active filter when a suggested expression is rejected", async ({ page }) => {
+  await page.goto("/wire-test/");
+  await page.getByRole("button", { name: "Exact filters" }).click();
+  const dialog = page.getByRole("dialog", { name: "Exact filters" });
+  await dialog.getByRole("textbox", { name: "Display filter", exact: true }).fill('kind == "packet.raw"');
+  await dialog.getByRole("button", { name: "Apply filters" }).click();
+  const rows = page.locator("[data-sequence]");
+  await expect(rows).toHaveCount(3);
+  await page.locator('[data-sequence="1"]').click();
+  await page.route("**/api/validate-filter?*", route => route.fulfill({
+    json: { error: "unknown field" },
+  }));
+  const validation = page.waitForResponse(response => response.url().includes("/api/validate-filter?"));
+  await page.getByRole("button", { name: "Apply /NewBlockRuntimeID as filter" }).click();
+  await validation;
+  await expect(rows).toHaveCount(3);
+  await page.getByRole("button", { name: "Exact filters" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Display filter", exact: true })).toHaveValue('kind == "packet.raw"');
+});

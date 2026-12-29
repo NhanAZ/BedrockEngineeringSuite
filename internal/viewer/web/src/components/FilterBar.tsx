@@ -16,8 +16,9 @@ import { FacetCombobox } from "@/components/FacetCombobox";
 import { TrafficSheet } from "@/components/TrafficSheet";
 import { MarkedEvents } from "@/components/MarkedEvents";
 import { exactFields, exactFilterError, flowMeta } from "@/lib/logic";
+import { validateDisplayFilter } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import type { FilterValues } from "@/types/capture";
+import type { FilterSuggestion, FilterValues } from "@/types/capture";
 
 export interface FilterState {
   sequences?: string;
@@ -35,6 +36,7 @@ interface FilterBarProps {
   onClearMarks: () => void;
   filters: FilterState;
   options: FilterValues;
+  suggestions?: FilterSuggestion[];
   live: boolean;
   follow: boolean;
   searchInputRef: React.RefObject<HTMLInputElement | null>;
@@ -49,6 +51,7 @@ export function FilterBar({
   onClearMarks,
   filters,
   options,
+  suggestions,
   live,
   follow,
   searchInputRef,
@@ -120,7 +123,7 @@ export function FilterBar({
           )}
         </div>
 
-        <ExactFilters values={filters.exact} onApply={(next) => onChangeFilter("exact", next)} />
+        <ExactFilters values={filters.exact} suggestions={suggestions} onApply={(next) => onChangeFilter("exact", next)} />
         {markedSequences && (
           <MarkedEvents sequences={markedSequences} active={Boolean(filters.sequences)}
             onFilter={(value) => onChangeFilter("sequences", value)} onClear={onClearMarks} />
@@ -273,13 +276,15 @@ export function FilterBar({
   );
 }
 
-function ExactFilters({ values, onApply }: {
+function ExactFilters({ values, suggestions, onApply }: {
   values: FilterState["exact"];
+  suggestions?: FilterSuggestion[];
   onApply: (values: FilterState["exact"]) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState("");
   const request = React.useRef<AbortController | null>(null);
+  const formRef = React.useRef<HTMLFormElement>(null);
   React.useEffect(() => () => request.current?.abort(), []);
   return (
     <Popover open={open} onOpenChange={(next) => { request.current?.abort(); setError(""); setOpen(next); }}>
@@ -289,7 +294,7 @@ function ExactFilters({ values, onApply }: {
       <PopoverContent align="end" aria-label="Exact filters" collisionPadding={8}
         className="themed-scroll max-h-[var(--radix-popover-content-available-height)] w-88 max-w-[calc(100vw-1rem)] overflow-auto p-4">
         {/* Radix can keep the previous uncontrolled inputs mounted during the exit animation. */}
-        <form key={open ? "editing" : "closed"} className="grid grid-cols-2 gap-3 text-xs" autoComplete="off"
+        <form ref={formRef} key={open ? "editing" : "closed"} className="grid grid-cols-2 gap-3 text-xs" autoComplete="off"
           onInput={() => { request.current?.abort(); setError(""); }} onSubmit={async (event) => {
           event.preventDefault();
           request.current?.abort();
@@ -305,12 +310,9 @@ function ExactFilters({ values, onApply }: {
             const controller = new AbortController();
             request.current = controller;
             try {
-              const params = new URLSearchParams({ display_filter: next.display_filter });
-              const response = await fetch("api/validate-filter?" + params, { signal: controller.signal });
-              if (!response.ok) throw new Error("Validation failed");
-              const result = await response.json();
+              const error = await validateDisplayFilter(next.display_filter, controller.signal);
               if (controller.signal.aborted) return;
-              if (result.error) { setError(result.error); return; }
+              if (error) { setError(error); return; }
             } catch {
               if (!controller.signal.aborted) setError("Could not check this filter. Try again.");
               return;
@@ -322,6 +324,19 @@ function ExactFilters({ values, onApply }: {
           <p className="col-span-2 text-muted-foreground">
             Combine exact values and inclusive ranges. Byte limits require a blob. Leave fields blank for any value.
           </p>
+          {suggestions?.length ? <label className="col-span-2 space-y-1">
+            <span>Verified capture suggestions</span>
+            <select value="" aria-label="Verified capture suggestions" className="w-full rounded-md border bg-background p-1.5"
+              onChange={event => {
+                const item = suggestions[Number(event.target.value)];
+                const input = formRef.current?.elements.namedItem("display_filter");
+                if (!item || !(input instanceof HTMLInputElement)) return;
+                request.current?.abort(); setError(""); input.value = item.expression; input.focus();
+              }}>
+              <option value="" disabled>Choose a display filter</option>
+              {suggestions.map((item, index) => <option key={item.expression} value={index}>{item.label}</option>)}
+            </select>
+          </label> : null}
           {exactFields.map(([key, label]) => {
             const numeric = key.endsWith("_bytes") || key.endsWith("_sequence") || key === "hop";
             return (

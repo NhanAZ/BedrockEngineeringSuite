@@ -53,3 +53,15 @@ missing data and invalid JSON cannot satisfy a structured predicate,
 including `missing`. Boolean negation still follows ordinary boolean
 logic. The filter operates on the recorded decoded view, which may have
 documented truncation or notices. It does not read blobs or alter captures.
+
+In the viewer, **Apply event metadata as filter** adds a predicate for the
+selected observation. A measured scalar in **Decoded wire packet** can also
+be used as a filter for recorded decoded packets with the same packet name.
+This does not establish a relationship between separate raw and decoded
+events. The expression addresses the recorded `/fields` view and may not
+match if that view is unavailable or differs. Existing display expressions
+are combined with the new predicate and validated by the shared Go parser
+before application. Invalid expressions leave the active filter unchanged.
+The **Exact filters** panel also offers bounded metadata suggestions from
+the verified capture. Suggestions are unavailable while verification is
+pending or failed.

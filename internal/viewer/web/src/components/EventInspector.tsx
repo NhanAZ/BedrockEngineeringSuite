@@ -52,6 +52,7 @@ interface EventInspectorProps {
   onReturnToStream: () => void;
   onClearSelection: () => void;
   onStatusMessage: (message: string) => void;
+  onApplyFilter: (expression: string) => void;
 }
 
 export function EventInspector({
@@ -68,6 +69,7 @@ export function EventInspector({
   onReturnToStream,
   onClearSelection,
   onStatusMessage,
+  onApplyFilter,
 }: EventInspectorProps) {
   const [copiedJson, setCopiedJson] = React.useState(false);
   const [selectedWire, setSelectedWire] = React.useState(-1);
@@ -388,12 +390,24 @@ export function EventInspector({
                 {detail?.wire_view && <section className="space-y-2" aria-label="Decoded wire packet">
                   <h3 className="text-sm font-medium">Decoded wire packet</h3>
                   <p className="text-xs text-muted-foreground">Derived from this event's bytes. Select a linked field to inspect its measured bytes.</p>
+                  {detail.wire_filters && <p className="text-xs text-muted-foreground">
+                    Field filters match recorded decoded packets of the same name. They do not link separate events.
+                  </p>}
                   {detail.wire_view.notices?.length ? <p className="text-xs text-muted-foreground">
                     {detail.wire_view.notices.length} decoded view limits or notices.
                   </p> : null}
                   <JsonTree value={detail.wire_view.fields} wireFields={detail.wire_fields}
-                    focusWirePath={focusWirePath} onWireSelect={selectWire} />
+                    focusWirePath={focusWirePath} onWireSelect={selectWire}
+                    wireFilters={detail.wire_filters} onApplyFilter={onApplyFilter} />
                 </section>}
+                {detail?.filter_suggestions?.length ? <details className="rounded-md border bg-card/60 p-3 text-xs">
+                  <summary className="cursor-pointer font-medium">Apply event metadata as filter</summary>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {detail.filter_suggestions.map(item => <Button key={item.expression} size="sm" variant="outline"
+                      title={item.expression} aria-label={`Apply ${item.label} as filter`}
+                      onClick={() => onApplyFilter(item.expression)}>{item.label}</Button>)}
+                  </div>
+                </details> : null}
                 <JsonTree value={event} />
               </>
             ) : (

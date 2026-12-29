@@ -102,6 +102,13 @@ func run() (runErr error) {
 			return err
 		}
 	}
+	if _, err := wireRecorder.Record(context.Background(), capture.Record{
+		Event: capture.Event{Kind: "packet.decoded", Direction: capture.DirectionServerToClient,
+			Packet: &capture.PacketInfo{ID: packet.IDUpdateBlock, Name: "UpdateBlock", DecodeStatus: "decoded"},
+			Data:   json.RawMessage(`{"fields":{"NewBlockRuntimeID":1}}`)},
+	}); err != nil {
+		return err
+	}
 	if err := wireRecorder.Close("closed", nil); err != nil {
 		return err
 	}

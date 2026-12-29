@@ -100,6 +100,7 @@ type filterValues struct {
 }
 
 type sessionResponse struct {
+	Suggestions          []filterSuggestion            `json:"filter_suggestions,omitempty"`
 	Manifest             capture.Manifest              `json:"manifest"`
 	Events               uint64                        `json:"events"`
 	Blobs                uint64                        `json:"blobs"`
@@ -119,11 +120,13 @@ type eventsResponse struct {
 }
 
 type eventResponse struct {
-	Fields      *bedrock.WireFields `json:"wire_fields,omitempty"`
-	WireView    *bedrock.WireView   `json:"wire_view,omitempty"`
-	Event       capture.Event       `json:"event"`
-	BlobPreview []byte              `json:"blob_preview,omitempty"`
-	Truncated   bool                `json:"blob_preview_truncated"`
+	Suggestions []filterSuggestion          `json:"filter_suggestions,omitempty"`
+	WireFilters map[string]filterSuggestion `json:"wire_filters,omitempty"`
+	Fields      *bedrock.WireFields         `json:"wire_fields,omitempty"`
+	WireView    *bedrock.WireView           `json:"wire_view,omitempty"`
+	Event       capture.Event               `json:"event"`
+	BlobPreview []byte                      `json:"blob_preview,omitempty"`
+	Truncated   bool                        `json:"blob_preview_truncated"`
 }
 
 func Open(root string, options Options) (*Viewer, error) {
@@ -384,6 +387,7 @@ func (v *Viewer) serveSession(writer http.ResponseWriter) {
 		}
 	}
 	writeJSON(writer, http.StatusOK, sessionResponse{
+		Suggestions:          captureFilterSuggestions(v.filters, verification == "verified"),
 		Manifest:             v.verification.Manifest,
 		Events:               uint64(len(v.rows)),
 		Blobs:                uint64(len(v.seenBlobs)),
@@ -670,6 +674,9 @@ func (v *Viewer) serveEvent(writer http.ResponseWriter, request *http.Request) {
 		return
 	}
 	response := eventResponse{Event: event}
+	v.mu.RLock()
+	verified := v.verificationDone && len(v.verification.Issues) == 0 && v.verificationError == ""
+	v.mu.RUnlock()
 	if event.Blob != nil {
 		response.BlobPreview, response.Truncated, err = v.readBlobPreview(*event.Blob)
 		if err != nil {
@@ -684,6 +691,10 @@ func (v *Viewer) serveEvent(writer http.ResponseWriter, request *http.Request) {
 		fields, view := bedrock.TraceFieldsWithView(manifest, event, response.BlobPreview)
 		response.Fields = &fields
 		response.WireView = view
+	}
+	if verified {
+		response.Suggestions = eventFilterSuggestions(event)
+		response.WireFilters = wireFilterSuggestions(event, response.Fields, response.WireView)
 	}
 	writeJSON(writer, http.StatusOK, response)
 }

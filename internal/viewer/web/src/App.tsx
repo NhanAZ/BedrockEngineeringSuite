@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/resizable";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { VerificationBanner } from "@/components/VerificationBanner";
-import { fetchEventDetail, fetchEvents, fetchSession } from "@/lib/api";
+import { fetchEventDetail, fetchEvents, fetchSession, validateDisplayFilter } from "@/lib/api";
 import {
   buildFilterQuery,
   DEFAULT_PAGE_SIZE,
@@ -351,6 +351,24 @@ export function App() {
     [loadEvents],
   );
 
+  const applySuggestedFilter = React.useCallback(async (expression: string) => {
+    const previous = stateRef.current.filters.exact.display_filter ?? "";
+    const combined = previous ? `(${previous}) and (${expression})` : expression;
+    try {
+      const error = await validateDisplayFilter(combined);
+      if (error) { setStatusMessage(`Filter unchanged: ${error}`); return; }
+      const current = stateRef.current.filters.exact;
+      if ((current.display_filter ?? "") !== previous) {
+        setStatusMessage("Filter changed while validating. Try again.");
+        return;
+      }
+      handleFilterChange("exact", { ...current, display_filter: combined });
+      setStatusMessage("Applied display filter.");
+    } catch {
+      setStatusMessage("Filter unchanged. Could not validate it.");
+    }
+  }, [handleFilterChange]);
+
   const handleResetFilters = React.useCallback(() => {
     window.clearTimeout(searchDebounceRef.current);
     setFilters(EMPTY_FILTERS);
@@ -557,6 +575,7 @@ export function App() {
         onClearMarks={() => updateMarks(new Set())}
         filters={filters}
         options={filterOptions}
+        suggestions={session?.filter_suggestions}
         live={live}
         follow={follow}
         searchInputRef={searchInputRef}
@@ -622,6 +641,7 @@ export function App() {
         clearSelection();
       }}
       onStatusMessage={setStatusMessage}
+      onApplyFilter={applySuggestedFilter}
     />
   );
 

@@ -12,19 +12,23 @@ import {
   type JsonTreeNode,
 } from "@/lib/logic";
 import { cn } from "@/lib/utils";
-import type { WireFields } from "@/types/capture";
+import type { FilterSuggestion, WireFields } from "@/types/capture";
 
 interface JsonTreeProps {
   value: unknown;
   wireFields?: WireFields;
   focusWirePath?: string | null;
   onWireSelect?: (path: string) => void;
+  wireFilters?: Record<string, FilterSuggestion>;
+  onApplyFilter?: (expression: string) => void;
 }
 
 const WireLinks = React.createContext<{
   paths: Set<string>;
   select: (path: string) => void;
-}>({ paths: new Set(), select: () => {} });
+  filters: Record<string, FilterSuggestion>;
+  applyFilter?: (expression: string) => void;
+}>({ paths: new Set(), select: () => {}, filters: {} });
 
 function pointerChild(parent: string, key: string) {
   return parent + "/" + key.replace(/~/g, "~0").replace(/\//g, "~1");
@@ -60,7 +64,7 @@ function collectExpandablePaths(node: JsonTreeNode, out: Set<string>) {
   }
 }
 
-export function JsonTree({ value, wireFields, focusWirePath, onWireSelect }: JsonTreeProps) {
+export function JsonTree({ value, wireFields, focusWirePath, onWireSelect, wireFilters, onApplyFilter }: JsonTreeProps) {
   const [filterText, setFilterText] = React.useState("");
   const [expandedPaths, setExpandedPaths] = React.useState<Set<string>>(
     () => new Set(["event", "event.data"]),
@@ -77,7 +81,9 @@ export function JsonTree({ value, wireFields, focusWirePath, onWireSelect }: Jso
       .filter(span => span.length > 0 && span.offset >= 0 && span.offset + span.length <= (wireFields?.size ?? 0))
       .map(span => span.path)),
     select: onWireSelect ?? (() => {}),
-  }), [wireFields, onWireSelect]);
+    filters: wireFilters ?? {},
+    applyFilter: onApplyFilter,
+  }), [wireFields, onWireSelect, wireFilters, onApplyFilter]);
 
   // Reset before applying a requested focus, including when the tab mounts.
   React.useEffect(() => {
@@ -338,6 +344,14 @@ function PrimitiveRow({
         <span className={valueClass}>{node.displayValue}</span>
         </>}
       </div>
+      {links.filters[pointer] && links.applyFilter && (
+        <button type="button" aria-label={`Apply ${pointer} as filter`}
+          title={links.filters[pointer].expression}
+          onClick={() => links.applyFilter?.(links.filters[pointer].expression)}
+          className="shrink-0 rounded px-1 text-[11px] text-muted-foreground hover:bg-accent focus-visible:outline-2">
+          Filter
+        </button>
+      )}
       <button
         type="button"
         onClick={copyScalar}

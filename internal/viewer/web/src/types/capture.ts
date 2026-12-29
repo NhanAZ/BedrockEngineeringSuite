@@ -92,6 +92,11 @@ export interface FilterValues {
   channels: string[];
 }
 
+export interface FilterSuggestion {
+  label: string;
+  expression: string;
+}
+
 export interface VerificationProgress {
   phase: string;
   events: number;
@@ -100,6 +105,7 @@ export interface VerificationProgress {
 }
 
 export interface SessionResponse {
+  filter_suggestions?: FilterSuggestion[];
   manifest: Manifest;
   events: number;
   blobs: number;
@@ -202,6 +208,8 @@ export interface WireFields {
 }
 
 export interface EventDetailResponse {
+  filter_suggestions?: FilterSuggestion[];
+  wire_filters?: Record<string, FilterSuggestion>;
   wire_fields?: WireFields;
   wire_view?: { fields: unknown; notices?: { path: string; kind: string; message: string }[] };
   event: CaptureEvent;

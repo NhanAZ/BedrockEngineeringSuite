@@ -27,3 +27,9 @@ export function fetchTraffic(query: string, signal: AbortSignal): Promise<Traffi
 export function fetchEventDetail(sequence: number, signal?: AbortSignal): Promise<EventDetailResponse> {
   return requestJSON<EventDetailResponse>(`api/events/${sequence}`, signal);
 }
+
+export async function validateDisplayFilter(expression: string, signal?: AbortSignal): Promise<string> {
+  const query = new URLSearchParams({ display_filter: expression });
+  const result = await requestJSON<{ error: string }>(`api/validate-filter?${query}`, signal);
+  return result.error;
+}

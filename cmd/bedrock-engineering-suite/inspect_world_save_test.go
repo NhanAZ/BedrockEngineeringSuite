@@ -84,4 +84,18 @@ func TestInspectWorldSave(t *testing.T) {
 	if err := json.NewDecoder(&output).Decode(&row); err != nil || row.Kind != "world.actor_report" {
 		t.Fatalf("actors report %+v: %v", row, err)
 	}
+	output.Reset()
+	diagnostics.Reset()
+	args := []string{"inspect", "--format", "world-merge", "--precedence", "last", "--merge-offset", "0,0,0", "--merge-offset", "1,0,-1", dir, dir}
+	if code := run(args, &output, &diagnostics); code != 0 {
+		t.Fatalf("merge exit %d: %s", code, diagnostics.String())
+	}
+	if err := json.NewDecoder(&output).Decode(&row); err != nil || row.Kind != "world.merge_report" {
+		t.Fatalf("merge report %+v: %v", row, err)
+	}
+	output.Reset()
+	diagnostics.Reset()
+	if code := run([]string{"inspect", "--format", "world-merge", "--precedence", "last", dir, dir}, &output, &diagnostics); code != 2 {
+		t.Fatalf("missing offsets exit %d: %s", code, diagnostics.String())
+	}
 }

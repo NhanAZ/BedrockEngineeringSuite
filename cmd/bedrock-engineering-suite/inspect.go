@@ -27,6 +27,8 @@ import (
 type inspectOptions struct {
 	palette                           string
 	texturePacks                      []string
+	mergeOffsets                      [][3]int32
+	precedence                        string
 	worldDimension                    *int32
 	kind, name, direction, channel    string
 	connection, stage, status, format string
@@ -172,6 +174,23 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		return nil
 	})
 	f.StringVar(&o.format, "format", "jsonl", "output `format` from the list above")
+	f.Func("merge-offset", "world-merge block offset `X,Y,Z` for each input, in order (repeatable)", func(value string) error {
+		parts := strings.Split(value, ",")
+		if len(parts) != 3 || len(o.mergeOffsets) >= 16 {
+			return errors.New("provide up to 16 X,Y,Z offsets")
+		}
+		var offset [3]int32
+		for i, part := range parts {
+			n, err := strconv.ParseInt(strings.TrimSpace(part), 10, 32)
+			if err != nil {
+				return errors.New("offset coordinates must be signed 32-bit integers")
+			}
+			offset[i] = int32(n) // #nosec G115 -- Parsed as a signed 32-bit integer.
+		}
+		o.mergeOffsets = append(o.mergeOffsets, offset)
+		return nil
+	})
+	f.StringVar(&o.precedence, "precedence", "", "world-merge conflict precedence `first|last`")
 	f.Func("interval", "positive `duration` per stats bucket, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
 		if err != nil || d <= 0 {
@@ -210,6 +229,9 @@ func (o inspectOptions) validate() error {
 	if (len(o.texturePacks) != 0 || o.worldDimension != nil) && o.format != "world-png" {
 		return errors.New("--texture-pack and --world-dimension require --format world-png")
 	}
+	if (len(o.mergeOffsets) != 0 || o.precedence != "") && o.format != "world-merge" {
+		return errors.New("--merge-offset and --precedence require --format world-merge")
+	}
 	switch o.format {
 	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save", "world-records", "world-blocks", "world-actors":
 	case "mcworld":
@@ -231,6 +253,10 @@ func (o inspectOptions) validate() error {
 	case "pcapng":
 		if o.kind != "packet.raw" && o.kind != "transport.payload" && o.kind != "transport.datagram" {
 			return errors.New("--format pcapng requires --kind packet.raw, transport.payload or transport.datagram")
+		}
+	case "world-merge":
+		if o.precedence != "first" && o.precedence != "last" {
+			return errors.New("--format world-merge requires --precedence first or last")
 		}
 	default:
 		return fmt.Errorf("unsupported format %q", o.format)
@@ -360,7 +386,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 	if code, done := parseOptions(flags, args, stdout, stderr); done {
 		return code
 	}
-	if flags.NArg() < 1 || flags.NArg() > 32 || (flags.NArg() != 1 && o.format != "mcworld") {
+	if flags.NArg() < 1 || flags.NArg() > 32 || (flags.NArg() != 1 && o.format != "mcworld" && o.format != "world-merge") {
 		return usageError(stderr, flags.Name(), "Provide one capture directory or world-save path. Only --format mcworld accepts up to 32 directories.")
 	}
 	if err := o.validate(); err != nil {
@@ -376,6 +402,25 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 		if other != "" {
 			return usageError(stderr, flags.Name(), "World save formats cannot be combined with capture filters or other options.")
 		}
+	}
+	if o.format == "world-merge" {
+		if flags.NArg() < 2 || flags.NArg() > 16 || len(o.mergeOffsets) != flags.NArg() {
+			return usageError(stderr, flags.Name(), "World merge requires 2 to 16 paths and one --merge-offset per path.")
+		}
+		var other string
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name != "format" && f.Name != "merge-offset" && f.Name != "precedence" {
+				other = f.Name
+			}
+		})
+		if other != "" {
+			return usageError(stderr, flags.Name(), "World merge cannot be combined with capture filters or other options.")
+		}
+		inputs := make([]worldsave.MergeSource, flags.NArg())
+		for i, path := range flags.Args() {
+			inputs[i] = worldsave.MergeSource{Path: path, Offset: o.mergeOffsets[i]}
+		}
+		return runWorldMerge(inputs, o.precedence, stdout, stderr)
 	}
 	if o.format == "world-records" {
 		return runWorldRecords(flags.Arg(0), stdout, stderr)
@@ -397,6 +442,38 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		terminal.Log(stderr, "ERROR", "Inspect capture - %v", err)
+		return 1
+	}
+	return 0
+}
+
+func runWorldMerge(inputs []worldsave.MergeSource, precedence string, stdout, stderr io.Writer) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	enc := json.NewEncoder(stdout)
+	report, err := worldsave.Merge(ctx, inputs, precedence, func(s worldsave.MergedSection) error {
+		return enc.Encode(struct {
+			Kind    string                  `json:"kind"`
+			Section worldsave.MergedSection `json:"section"`
+		}{"world.merge_section", s})
+	}, func(a worldsave.MergedActor) error {
+		return enc.Encode(struct {
+			Kind  string                `json:"kind"`
+			Actor worldsave.MergedActor `json:"actor"`
+		}{"world.merge_actor", a})
+	})
+	if err != nil {
+		_ = json.NewEncoder(stderr).Encode(struct {
+			Kind   string                `json:"kind"`
+			Report worldsave.MergeReport `json:"report"`
+		}{"world.merge_report", report})
+		return 1
+	}
+	if err := enc.Encode(struct {
+		Kind   string                `json:"kind"`
+		Report worldsave.MergeReport `json:"report"`
+	}{"world.merge_report", report}); err != nil {
+		terminal.Log(stderr, "ERROR", "Write world merge report - %v", err)
 		return 1
 	}
 	return 0

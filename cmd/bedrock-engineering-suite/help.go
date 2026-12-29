@@ -154,6 +154,7 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 		c.Row("world-records", "Read compatible world records as JSON Lines, including private raw bytes.")
 		c.Row("world-blocks", "Map recorded block states and dimensions from an external world as JSON Lines.")
 		c.Row("world-actors", "Read external entity and block-entity NBT as private JSON Lines.")
+		c.Row("world-merge", "Merge 2 to 16 saves as JSON Lines. Requires one --merge-offset X,Y,Z per path and --precedence first|last.")
 		c.Row("raw", "Blob bytes for one --sequence")
 		c.Row("pcapng", "Set --kind to packet.raw, transport.payload or transport.datagram")
 		c.Section("Reconstruction")

@@ -307,6 +307,27 @@ Positions and identifiers are projected when present with the expected types.
 The output may include inventories and other private data. Use `world-records`
 for raw records that could not be decoded and discard streams without a report.
 
+Merge compatible external saves with explicit block-coordinate offsets and
+precedence. The offsets correspond to the paths in argument order.
+
+```powershell
+bedrock-engineering-suite inspect --format world-merge --precedence last --merge-offset 0,0,0 --merge-offset 16,0,-8 "<WORLD_A>" "<WORLD_B>" > "<PRIVATE_MERGE>.jsonl"
+```
+
+The output is a source-aware JSON Lines intermediate. It contains block layers,
+translated actor positions and a final `world.merge_report`. Source indices are
+one-based and zero means unobserved. `first` and `last` select the winning
+source for overlapping cells and actor identities. Actor NBT remains unchanged
+and may contain original coordinates or references. Block entities are suppressed
+when their source's block is overridden. The report counts omitted record types,
+including biomes and world metadata, and conflicts. The intermediate is not a
+playable `.mcworld` and does not remap actor references.
+
+Merging requires matching supported save and chunk versions, matching optional
+world versions, one block palette version and resolved named states. Custom
+dimensions, unknown bounds, unsupported actors and out-of-range offsets are
+rejected before output. Discard streams without a complete report.
+
 ### Bedrock world save
 
 Use the palette from [Block states and block entities](#block-states-and-block-entities). First inspect the JSON Lines view and its issues. In PowerShell 7.4 or later use binary redirection to a **new private path outside the capture**. Shell redirection can truncate an existing file even if export fails.

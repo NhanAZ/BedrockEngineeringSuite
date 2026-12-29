@@ -258,7 +258,7 @@ func decodeBlockState(data []byte) (state BlockState, used int, err error) {
 	state.States, _ = fields["states"].(map[string]any)
 	state.Version, _ = fields["version"].(int32)
 	namespace, name, qualified := strings.Cut(state.Name, ":")
-	valid := qualified && namespace != "" && name != "" && state.States != nil && state.Version > 0
+	valid := len(fields) == 3 && qualified && namespace != "" && name != "" && state.States != nil && state.Version > 0
 	for _, v := range state.States {
 		switch v.(type) {
 		case uint8, int32, string:

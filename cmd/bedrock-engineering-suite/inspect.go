@@ -211,7 +211,7 @@ func (o inspectOptions) validate() error {
 		return errors.New("--texture-pack and --world-dimension require --format world-png")
 	}
 	switch o.format {
-	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save", "world-records":
+	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save", "world-records", "world-blocks":
 	case "mcworld":
 		if o.palette == "" {
 			return errors.New("--format mcworld requires --block-palette")
@@ -366,7 +366,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 	if err := o.validate(); err != nil {
 		return usageError(stderr, flags.Name(), err.Error())
 	}
-	if o.format == "world-save" || o.format == "world-records" {
+	if o.format == "world-save" || o.format == "world-records" || o.format == "world-blocks" {
 		var other string
 		flags.Visit(func(f *flag.Flag) {
 			if f.Name != "format" {
@@ -379,6 +379,9 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 	}
 	if o.format == "world-records" {
 		return runWorldRecords(flags.Arg(0), stdout, stderr)
+	}
+	if o.format == "world-blocks" {
+		return runWorldBlocks(flags.Arg(0), stdout, stderr)
 	}
 	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
 		var limit *bedrock.WorldLimitError
@@ -426,6 +429,36 @@ func runWorldRecords(source string, stdout, stderr io.Writer) int {
 	}
 	if err != nil {
 		terminal.Log(stderr, "ERROR", "Inspect world save - %v", err)
+		return 1
+	}
+	return 0
+}
+
+func runWorldBlocks(source string, stdout, stderr io.Writer) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	enc := json.NewEncoder(stdout)
+	report, err := worldsave.MapBlocks(ctx, source, func(s worldsave.BlockSection) error {
+		return enc.Encode(struct {
+			Kind    string                 `json:"kind"`
+			Section worldsave.BlockSection `json:"section"`
+		}{"world.block_section", s})
+	})
+	if errors.Is(err, worldsave.ErrUnsupported) {
+		_ = json.NewEncoder(stderr).Encode(struct {
+			Kind   string                `json:"kind"`
+			Report worldsave.BlockReport `json:"report"`
+		}{"world.block_report", report})
+		return 1
+	}
+	if err == nil {
+		err = enc.Encode(struct {
+			Kind   string                `json:"kind"`
+			Report worldsave.BlockReport `json:"report"`
+		}{"world.block_report", report})
+	}
+	if err != nil {
+		terminal.Log(stderr, "ERROR", "Map world blocks - %v", err)
 		return 1
 	}
 	return 0

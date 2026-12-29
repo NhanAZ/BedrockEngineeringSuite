@@ -19,3 +19,12 @@ writer uses chunk version 42 and the decoder handles subchunk versions 8 and 9.
 The reader rejects other observed versions rather than assuming compatibility.
 Raw records remain available for later interpretation. The source ID covers the
 exact level.dat and logical database key/value pairs in sorted order.
+
+The [Dragonfly dimension ranges](https://github.com/df-mc/dragonfly/blob/0c07324ab0b81a36fd4db54c55d3ed72ebc403cb/server/world/dimension.go)
+give the standard ranges for IDs 0, 1 and 2. Its
+[palette size definitions](https://github.com/df-mc/dragonfly/blob/0c07324ab0b81a36fd4db54c55d3ed72ebc403cb/server/world/chunk/palette.go)
+and [disk encoding](https://github.com/df-mc/dragonfly/blob/0c07324ab0b81a36fd4db54c55d3ed72ebc403cb/server/world/chunk/encoding.go)
+describe padded storage words and little-endian palette counts and NBT.
+These sources do not establish the registry for an arbitrary external world.
+Preserve named states and mark custom or unknown names unresolved. Do not infer
+custom dimension bounds or assign runtime IDs from names alone.

@@ -287,6 +287,17 @@ before any rows are emitted. Discard output without a completion row. This reade
 supports storage version 9, chunk version 42 and subchunk headers 8 and 9.
 It leaves record values opaque for subsequent version-specific import.
 
+To map supported subchunk block storages, use `inspect --format world-blocks
+"<WORLD_PATH>"`. The JSON Lines contain source-addressed sections followed by
+`world.block_report`. Each layer retains its palette and indices in x, z, y order
+(`x << 8 | z << 4 | y`). A missing index array denotes a uniform layer.
+Palette entries retain their original NBT bytes. `recorded` describes a named
+state from the save, with no runtime ID or registry verification. Custom or
+unknown names are marked `unresolved_registry`. Unsupported dimensions have
+unknown bounds, and malformed or out-of-bounds sections appear in the report.
+Use `world-records` to recover the original bytes for those sections. Output
+can contain private world data. Discard incomplete streams without the report.
+
 ### Bedrock world save
 
 Use the palette from [Block states and block entities](#block-states-and-block-entities). First inspect the JSON Lines view and its issues. In PowerShell 7.4 or later use binary redirection to a **new private path outside the capture**. Shell redirection can truncate an existing file even if export fails.

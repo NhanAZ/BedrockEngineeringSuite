@@ -65,4 +65,15 @@ func TestInspectWorldSave(t *testing.T) {
 			t.Fatalf("want %s, got %+v: %v", want, row, err)
 		}
 	}
+	output.Reset()
+	diagnostics.Reset()
+	if code := run([]string{"inspect", "--format", "world-blocks", dir}, &output, &diagnostics); code != 0 {
+		t.Fatalf("blocks exit %d: %s", code, diagnostics.String())
+	}
+	var row struct {
+		Kind string `json:"kind"`
+	}
+	if err := json.NewDecoder(&output).Decode(&row); err != nil || row.Kind != "world.block_report" {
+		t.Fatalf("blocks report %+v: %v", row, err)
+	}
 }

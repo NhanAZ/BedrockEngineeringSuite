@@ -32,3 +32,19 @@ validation does not fetch or authenticate source metadata. Verify the source
 response and revision independently before using a local catalog. Downloaded
 archives require their own integrity checks and a locally computed SHA-256.
 Keep catalogs and downloaded builds outside the source repository.
+
+## Installation
+
+`bds.Install` downloads only the selected official URL into a fresh staging
+directory. It checks the expected size, available source checksums and a
+locally computed SHA-256. Range responses must match the requested bytes.
+Multiple ranges require a stable strong ETag or a source checksum. Redirects
+are rejected. The archive, extracted server and receipt are published
+together after validation. Existing installations are never replaced.
+
+Extraction rejects traversal, links, conflicting names, reserved Windows
+names and excessive archive sizes or entry counts. A platform executable
+must be present at the archive root. The installer does not execute it.
+The optional `TestInstallOfficialBuild` reads an independently verified
+local catalog from `BES_BDS_TEST_CATALOG` and downloads its first build into
+a test temporary directory. Normal tests use synthetic archives.

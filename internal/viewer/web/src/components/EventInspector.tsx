@@ -28,6 +28,16 @@ export type InspectorTab = "decoded" | "raw" | "blob";
 
 const MAX_RAW_JSON_DISPLAY_CHARS = 250000;
 
+function hasPointer(value: unknown, pointer: string): boolean {
+  if (!pointer.startsWith("/")) return false;
+  for (const part of pointer.slice(1).split("/")) {
+    const key = part.replace(/~1/g, "/").replace(/~0/g, "~");
+    if (value === null || typeof value !== "object" || !Object.hasOwn(value, key)) return false;
+    value = (value as Record<string, unknown>)[key];
+  }
+  return true;
+}
+
 interface EventInspectorProps {
   selectedSequence: number | null;
   detail: EventDetailResponse | null;
@@ -60,8 +70,34 @@ export function EventInspector({
   onStatusMessage,
 }: EventInspectorProps) {
   const [copiedJson, setCopiedJson] = React.useState(false);
+  const [selectedWire, setSelectedWire] = React.useState(-1);
+  const [focusWirePath, setFocusWirePath] = React.useState<string | null>(null);
 
   const event = detail?.event ?? null;
+  const wirePaths = React.useMemo(() => new Set((detail?.wire_fields?.spans ?? [])
+    .filter(span => span.length > 0 && span.offset >= 0 &&
+      span.offset + span.length <= (detail?.wire_fields?.size ?? 0) &&
+      hasPointer(detail?.wire_view?.fields, span.path))
+    .map(span => span.path)), [detail]);
+  React.useEffect(() => {
+    setSelectedWire(-1);
+    setFocusWirePath(null);
+  }, [selectedSequence]);
+  const selectWire = React.useCallback((path: string) => {
+    const index = detail?.wire_fields?.spans.findIndex(span =>
+      span.path === path && span.length > 0 && span.offset >= 0 &&
+      span.offset + span.length <= (detail?.wire_fields?.size ?? 0)) ?? -1;
+    if (index < 0) return;
+    setSelectedWire(index);
+    setFocusWirePath(null);
+    onChangeTab("blob");
+  }, [detail, onChangeTab]);
+  const focusWire = React.useCallback((path: string) => {
+    if (!wirePaths.has(path)) return;
+    setFocusWirePath(path);
+    onChangeTab("decoded");
+    onStatusMessage(`Focused decoded field ${path}`);
+  }, [wirePaths, onChangeTab, onStatusMessage]);
 
   const formattedRawJson = React.useMemo(() => {
     if (!event) return { text: "", truncated: false, fullLength: 0 };
@@ -349,6 +385,15 @@ export function EventInspector({
                     </div>
                   ))}
                 </div>
+                {detail?.wire_view && <section className="space-y-2" aria-label="Decoded wire packet">
+                  <h3 className="text-sm font-medium">Decoded wire packet</h3>
+                  <p className="text-xs text-muted-foreground">Derived from this event's bytes. Select a linked field to inspect its measured bytes.</p>
+                  {detail.wire_view.notices?.length ? <p className="text-xs text-muted-foreground">
+                    {detail.wire_view.notices.length} decoded view limits or notices.
+                  </p> : null}
+                  <JsonTree value={detail.wire_view.fields} wireFields={detail.wire_fields}
+                    focusWirePath={focusWirePath} onWireSelect={selectWire} />
+                </section>}
                 <JsonTree value={event} />
               </>
             ) : (
@@ -383,6 +428,10 @@ export function EventInspector({
               blob={event?.blob}
               blobPreview={detail?.blob_preview}
               fields={detail?.wire_fields}
+              selectedWire={selectedWire}
+              onSelectWire={setSelectedWire}
+              wirePaths={wirePaths}
+              onFocusWire={focusWire}
               truncated={Boolean(detail?.blob_preview_truncated)}
               loading={loading}
               onStatusMessage={onStatusMessage}

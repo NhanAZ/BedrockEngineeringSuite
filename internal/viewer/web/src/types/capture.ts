@@ -203,6 +203,7 @@ export interface WireFields {
 
 export interface EventDetailResponse {
   wire_fields?: WireFields;
+  wire_view?: { fields: unknown; notices?: { path: string; kind: string; message: string }[] };
   event: CaptureEvent;
   blob_preview?: string;
   blob_preview_truncated: boolean;

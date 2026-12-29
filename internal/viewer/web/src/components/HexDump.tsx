@@ -12,6 +12,10 @@ interface HexDumpProps {
   blob?: BlobRef | null;
   blobPreview?: string;
   fields?: WireFields;
+  selectedWire: number;
+  onSelectWire: (index: number) => void;
+  wirePaths: Set<string>;
+  onFocusWire: (path: string) => void;
   truncated: boolean;
   loading?: boolean;
   onStatusMessage: (message: string) => void;
@@ -21,6 +25,10 @@ export function HexDump({
   blob,
   blobPreview,
   fields,
+  selectedWire,
+  onSelectWire,
+  wirePaths,
+  onFocusWire,
   truncated,
   loading,
   onStatusMessage,
@@ -167,28 +175,34 @@ export function HexDump({
           {dump.textPreview.text}
         </pre>
       ) : (
-        <SearchableHex key={String(fields?.sequence) + blob?.sha256} fields={fields} bytes={dump.bytes} lines={dump.lines} />
+        <SearchableHex key={String(fields?.sequence) + blob?.sha256} fields={fields} bytes={dump.bytes} lines={dump.lines}
+          selected={selectedWire} setSelected={onSelectWire} wirePaths={wirePaths} onFocusWire={onFocusWire} />
       )}
     </div>
   );
 }
 
-function highlight(text: string, base: number, start: number, length: number, hex = false) {
+function highlight(text: string, base: number, start: number, length: number, hex = false, onFocus?: () => void, path?: string) {
   if (start < 0) return text;
   const [from, to] = previewSpan(base, start, length, hex);
   if (to <= from) return text;
   return (
     <>
       {text.slice(0, from)}
-      <mark className="rounded-xs bg-amber-300 text-zinc-950">{text.slice(from, to)}</mark>
+      {onFocus ? <button type="button" aria-label={`Focus decoded field ${path}`} onClick={onFocus}>
+        <mark className="rounded-xs bg-amber-300 text-zinc-950">{text.slice(from, to)}</mark>
+      </button> : <mark className="rounded-xs bg-amber-300 text-zinc-950">{text.slice(from, to)}</mark>}
       {text.slice(to)}
     </>
   );
 }
 
-function SearchableHex({ bytes, lines, fields }: { bytes: Uint8Array; lines: HexDumpLine[]; fields?: WireFields }) {
-  const [selected, setSelected] = React.useState(-1);
+function SearchableHex({ bytes, lines, fields, selected, setSelected, wirePaths, onFocusWire }: {
+  bytes: Uint8Array; lines: HexDumpLine[]; fields?: WireFields; selected: number;
+  setSelected: (index: number) => void; wirePaths: Set<string>; onFocusWire: (path: string) => void;
+}) {
   const span = fields?.spans[selected];
+  const focus = span && wirePaths.has(span.path) ? () => onFocusWire(span.path) : undefined;
   const [mode, setMode] = React.useState<"hex" | "text" | "offset">("hex");
   const [query, setQuery] = React.useState("");
   const [index, setIndex] = React.useState(0);
@@ -225,7 +239,7 @@ function SearchableHex({ bytes, lines, fields }: { bytes: Uint8Array; lines: Hex
               <SelectContent>
                 <SelectItem value="__choose__">Choose a field to highlight</SelectItem>
                 {fields.spans.map((field, index) => (
-                  <SelectItem key={field.offset} value={String(index)} className="min-w-0">
+                  <SelectItem key={field.path + ":" + index} value={String(index)} className="min-w-0">
                     <span className="truncate font-mono">
                       {field.path} · {field.encoding} · {field.value}
                     </span>
@@ -268,6 +282,7 @@ function SearchableHex({ bytes, lines, fields }: { bytes: Uint8Array; lines: Hex
             ? "No match in this preview."
             : `Match ${index + 1} of ${offsets.length} at 0x${start.toString(16)} (${start}). Showing nearby rows. Clear to see the full preview.`)}
         </p>
+        {focus && <Button variant="outline" size="sm" onClick={focus}>Focus decoded field</Button>}
         {start >= 0 && (
           <details className="rounded-md border bg-card/60 px-3 py-2 text-xs">
             <summary className="cursor-pointer">Read numbers from this offset</summary>
@@ -285,15 +300,17 @@ function SearchableHex({ bytes, lines, fields }: { bytes: Uint8Array; lines: Hex
           </details>
         )}
       </div>
-      <HexRows lines={lines} start={start} length={start < 0 ? 0 : length} />
+      <HexRows lines={lines} start={start} length={start < 0 ? 0 : length} onFocus={focus} path={span?.path} />
     </>
   );
 }
 
-const HexRows = React.memo(function HexRows({ lines, start, length }: {
+const HexRows = React.memo(function HexRows({ lines, start, length, onFocus, path }: {
   lines: HexDumpLine[];
   start: number;
   length: number;
+  onFocus?: () => void;
+  path?: string;
 }) {
   const visible = start < 0 ? lines : lines.slice(
     Math.max(0, Math.floor(start / 16) - 2), Math.ceil((start + length) / 16) + 2,
@@ -307,12 +324,12 @@ const HexRows = React.memo(function HexRows({ lines, start, length }: {
               <div key={line.offset} className="flex gap-4 hover:bg-accent/40 rounded-xs px-1 whitespace-pre">
                 <span className="text-muted-foreground select-none">{line.offset}</span>
                 <span className="text-foreground">
-                  {highlight(line.hexLeft, base, start, length, true)}
+                  {highlight(line.hexLeft, base, start, length, true, onFocus, path)}
                   <span className="mx-1.5 text-muted-foreground/40">·</span>
-                  {highlight(line.hexRight, base + 8, start, length, true)}
+                  {highlight(line.hexRight, base + 8, start, length, true, onFocus, path)}
                 </span>
                 <span className="text-emerald-700 dark:text-emerald-400 border-l pl-3">
-                  |{highlight(line.ascii, base, start, length)}|
+                  |{highlight(line.ascii, base, start, length, false, onFocus, path)}|
                 </span>
               </div>
             );

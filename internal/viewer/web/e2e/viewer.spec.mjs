@@ -386,3 +386,49 @@ test("filters observed endpoints in the viewer", async ({ page }) => {
   await expect(rows).toHaveAttribute("data-sequence", "1");
   expect(errors).toEqual([]);
 });
+
+test("links decoded wire fields and measured bytes in both directions", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/wire-test/");
+  await page.locator('[data-sequence="1"]').click();
+  const packet = page.getByRole("region", { name: "Decoded wire packet" });
+  await expect(packet).toBeVisible();
+  const field = packet.getByRole("button", { name: "Show bytes for /NewBlockRuntimeID" });
+  await expect(field).toBeVisible();
+  await field.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { name: "Blob Bytes" })).toHaveAttribute("data-state", "active");
+  await expect(page.getByRole("status").filter({ hasText: "/NewBlockRuntimeID" })).toBeVisible();
+  const bytes = page.getByRole("button", { name: "Focus decoded field /NewBlockRuntimeID" }).first();
+  await expect(bytes).toBeVisible();
+  await bytes.click();
+  await expect(field).toBeFocused();
+  await expect(packet.getByRole("button", { name: "Show bytes for /$type" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("focuses nested measured fields and leaves failed decodes unlinked", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/wire-test/");
+  await page.locator('[data-sequence="2"]').click();
+  await page.getByRole("tab", { name: "Blob Bytes" }).click();
+  await page.getByRole("combobox", { name: "Highlight wire field" }).click();
+  await page.getByRole("option", { name: /\/Blobs\/0\/Hash/ }).click();
+  await page.getByRole("button", { name: "Focus decoded field", exact: true }).click();
+  const field = page.getByRole("button", { name: "Show bytes for /Blobs/0/Hash" });
+  await expect(field).toBeFocused();
+  await field.click();
+  await expect(page.getByRole("status").filter({ hasText: "/Blobs/0/Hash" })).toBeVisible();
+  await page.locator('[data-sequence="3"]').click();
+  await page.getByRole("tab", { name: "Decoded" }).click();
+  await expect(page.getByRole("region", { name: "Decoded wire packet" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

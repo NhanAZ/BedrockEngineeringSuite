@@ -2,6 +2,7 @@ package bedrock
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"image/color"
 	"reflect"
@@ -10,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/packetview"
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -36,6 +38,13 @@ type WireFields struct {
 	Issue    string     `json:"issue,omitempty"`
 }
 
+// WireView is a bounded decoded view of the same bytes used for the spans.
+// It is derived on demand and never joins separate capture events.
+type WireView struct {
+	Fields  json.RawMessage     `json:"fields"`
+	Notices []packetview.Notice `json:"notices,omitempty"`
+}
+
 func NativeProtocol(m capture.Manifest) bool {
 	return isNativeGenerator(m.Generator.Name) && m.Options.Values["protocol_id"] == strconv.Itoa(protocol.CurrentProtocol)
 }
@@ -51,6 +60,16 @@ func isNativeGenerator(name string) bool {
 
 // TraceFields reads a packet body or a UDP observation in isolation.
 func TraceFields(m capture.Manifest, e capture.Event, raw []byte) (f WireFields) {
+	f, _ = traceFields(m, e, raw, false)
+	return
+}
+
+// TraceFieldsWithView also decodes a bounded JSON view of a supported packet.
+func TraceFieldsWithView(m capture.Manifest, e capture.Event, raw []byte) (WireFields, *WireView) {
+	return traceFields(m, e, raw, true)
+}
+
+func traceFields(m capture.Manifest, e capture.Event, raw []byte, withView bool) (f WireFields, view *WireView) {
 	f.Sequence = e.Sequence
 	f.Spans = []WireSpan{}
 	if e.Blob == nil {
@@ -77,6 +96,14 @@ func TraceFields(m capture.Manifest, e capture.Event, raw []byte) (f WireFields)
 		}
 		f.Packet = reflect.TypeOf(p).Elem().Name()
 		f.traceBody(p, raw)
+		if withView && f.Issue == "" {
+			fields, notices, err := packetview.Encode(p, packetview.Options{
+				MaxDepth: 16, MaxCollectionItems: 256, BinaryPreviewBytes: 32,
+			})
+			if err == nil && len(fields) <= 2<<20 {
+				view = &WireView{Fields: fields, Notices: notices}
+			}
+		}
 	}
 	return
 }

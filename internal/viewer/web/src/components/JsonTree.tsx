@@ -12,9 +12,34 @@ import {
   type JsonTreeNode,
 } from "@/lib/logic";
 import { cn } from "@/lib/utils";
+import type { WireFields } from "@/types/capture";
 
 interface JsonTreeProps {
   value: unknown;
+  wireFields?: WireFields;
+  focusWirePath?: string | null;
+  onWireSelect?: (path: string) => void;
+}
+
+const WireLinks = React.createContext<{
+  paths: Set<string>;
+  select: (path: string) => void;
+}>({ paths: new Set(), select: () => {} });
+
+function pointerChild(parent: string, key: string) {
+  return parent + "/" + key.replace(/~/g, "~0").replace(/\//g, "~1");
+}
+
+function wireAncestors(node: JsonTreeNode, pointer: string, target: string, paths: string[]): boolean {
+  if (pointer === target) return true;
+  if (node.kind === "primitive" || !target.startsWith(pointer + "/")) return false;
+  for (const child of node.children) {
+    if (wireAncestors(child, pointerChild(pointer, child.key), target, paths)) {
+      paths.push(node.path);
+      return true;
+    }
+  }
+  return false;
 }
 
 function nodeMatchesFilter(node: JsonTreeNode, query: string): boolean {
@@ -35,7 +60,7 @@ function collectExpandablePaths(node: JsonTreeNode, out: Set<string>) {
   }
 }
 
-export function JsonTree({ value }: JsonTreeProps) {
+export function JsonTree({ value, wireFields, focusWirePath, onWireSelect }: JsonTreeProps) {
   const [filterText, setFilterText] = React.useState("");
   const [expandedPaths, setExpandedPaths] = React.useState<Set<string>>(
     () => new Set(["event", "event.data"]),
@@ -45,11 +70,40 @@ export function JsonTree({ value }: JsonTreeProps) {
     () => buildBoundedJsonTree("event", value, MAX_JSON_TREE_NODES),
     [value],
   );
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  const focused = React.useRef<string | null>(null);
+  const links = React.useMemo(() => ({
+    paths: new Set((wireFields?.spans ?? [])
+      .filter(span => span.length > 0 && span.offset >= 0 && span.offset + span.length <= (wireFields?.size ?? 0))
+      .map(span => span.path)),
+    select: onWireSelect ?? (() => {}),
+  }), [wireFields, onWireSelect]);
 
-  // Reset default open branches when switching to another event sequence.
+  // Reset before applying a requested focus, including when the tab mounts.
   React.useEffect(() => {
     setExpandedPaths(new Set(["event", "event.data"]));
   }, [value]);
+
+  React.useEffect(() => {
+    if (!focusWirePath) { focused.current = null; return; }
+    if (!tree.root || !links.paths.has(focusWirePath)) return;
+    const ancestors: string[] = [];
+    if (wireAncestors(tree.root, "", focusWirePath, ancestors)) {
+      setFilterText("");
+      setExpandedPaths(previous => new Set([...previous, ...ancestors]));
+    }
+  }, [focusWirePath, tree, links]);
+
+  React.useEffect(() => {
+    if (!focusWirePath || focused.current === focusWirePath) return;
+    const target = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("[data-wire-path]") ?? [])
+      .find(element => element.dataset.wirePath === focusWirePath);
+    if (target) {
+      target.focus();
+      target.scrollIntoView({ block: "nearest" });
+      focused.current = focusWirePath;
+    }
+  }, [focusWirePath, expandedPaths, filterText]);
 
   const query = filterText.trim().toLowerCase();
 
@@ -121,15 +175,18 @@ export function JsonTree({ value }: JsonTreeProps) {
         </Alert>
       )}
 
-      <div className="rounded-md border bg-background/60 p-2.5 font-mono text-[12px] leading-relaxed">
+      <div ref={rootRef} className="rounded-md border bg-background/60 p-2.5 font-mono text-[12px] leading-relaxed">
         {tree.root ? (
+          <WireLinks.Provider value={links}>
           <TreeNodeView
             node={tree.root}
+            pointer=""
             depth={0}
             query={query}
             expandedPaths={expandedPaths}
             onToggle={togglePath}
           />
+          </WireLinks.Provider>
         ) : null}
       </div>
     </div>
@@ -138,12 +195,14 @@ export function JsonTree({ value }: JsonTreeProps) {
 
 function TreeNodeView({
   node,
+  pointer,
   depth,
   query,
   expandedPaths,
   onToggle,
 }: {
   node: JsonTreeNode;
+  pointer: string;
   depth: number;
   query: string;
   expandedPaths: Set<string>;
@@ -154,12 +213,13 @@ function TreeNodeView({
   }
 
   if (node.kind === "primitive") {
-    return <PrimitiveRow node={node} depth={depth} />;
+    return <PrimitiveRow node={node} depth={depth} pointer={pointer} />;
   }
 
   return (
     <ContainerRow
       node={node}
+      pointer={pointer}
       depth={depth}
       query={query}
       expandedPaths={expandedPaths}
@@ -170,18 +230,21 @@ function TreeNodeView({
 
 function ContainerRow({
   node,
+  pointer,
   depth,
   query,
   expandedPaths,
   onToggle,
 }: {
   node: JsonContainerNode;
+  pointer: string;
   depth: number;
   query: string;
   expandedPaths: Set<string>;
   onToggle: (path: string) => void;
 }) {
   const isOpen = query ? true : expandedPaths.has(node.path);
+  const links = React.useContext(WireLinks);
   const bracketSummary =
     node.kind === "array" ? `[${node.totalChildren}]` : `{${node.totalChildren}}`;
 
@@ -202,6 +265,7 @@ function ContainerRow({
         <span className="text-sky-600 dark:text-sky-400">{node.key}</span>
         <span className="text-muted-foreground">{bracketSummary}</span>
       </button>
+      {links.paths.has(pointer) && <WireButton pointer={pointer} />}
 
       {isOpen && (
         <div className="border-l border-border/60 ml-2.5 pl-1">
@@ -209,6 +273,7 @@ function ContainerRow({
             <TreeNodeView
               key={child.path}
               node={child}
+              pointer={pointerChild(pointer, child.key)}
               depth={depth + 1}
               query={query}
               expandedPaths={expandedPaths}
@@ -229,11 +294,14 @@ function ContainerRow({
 function PrimitiveRow({
   node,
   depth,
+  pointer,
 }: {
   node: Extract<JsonTreeNode, { kind: "primitive" }>;
   depth: number;
+  pointer: string;
 }) {
   const [copied, setCopied] = React.useState(false);
+  const links = React.useContext(WireLinks);
 
   const valueClass =
     node.valueType === "string"
@@ -258,9 +326,17 @@ function PrimitiveRow({
       className="group flex items-start justify-between gap-2 rounded-xs px-1 py-0.5 hover:bg-accent/40"
     >
       <div className="min-w-0 leading-relaxed">
+        {links.paths.has(pointer) ? <button type="button" data-wire-path={pointer}
+          aria-label={`Show bytes for ${pointer}`} onClick={() => links.select(pointer)}
+          className="text-left rounded-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+          <span className="text-sky-600 dark:text-sky-400">{node.key}</span>
+          <span className="text-muted-foreground">: </span>
+          <span className={valueClass}>{node.displayValue}</span>
+        </button> : <>
         <span className="text-sky-600 dark:text-sky-400">{node.key}</span>
         <span className="text-muted-foreground">: </span>
         <span className={valueClass}>{node.displayValue}</span>
+        </>}
       </div>
       <button
         type="button"
@@ -272,4 +348,13 @@ function PrimitiveRow({
       </button>
     </div>
   );
+}
+
+function WireButton({ pointer }: { pointer: string }) {
+  const links = React.useContext(WireLinks);
+  return <button type="button" data-wire-path={pointer} aria-label={`Show bytes for ${pointer}`}
+    onClick={() => links.select(pointer)}
+    className="ml-4 rounded-xs px-1 text-[11px] text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring">
+    Show bytes
+  </button>;
 }

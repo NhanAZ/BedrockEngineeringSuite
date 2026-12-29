@@ -9,11 +9,15 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
+	"github.com/sandertv/gophertunnel/minecraft/protocol"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 func main() {
@@ -74,6 +78,40 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
+	wireRoot := filepath.Join(root, "wire")
+	wireRecorder, err := capture.New(wireRoot, capture.Options{
+		GeneratorName: "bedrock-engineering-suite",
+		Values:        map[string]string{"protocol_id": strconv.Itoa(int(protocol.CurrentProtocol))},
+	})
+	if err != nil {
+		return err
+	}
+	if _, err := wireRecorder.Record(context.Background(), capture.Record{
+		Event: capture.Event{Kind: "packet.raw", Direction: capture.DirectionServerToClient,
+			Packet: &capture.PacketInfo{ID: packet.IDUpdateBlock, Name: "UpdateBlock"}},
+		Raw: []byte{2, 1, 0, 0x81, 0, 1, 0}, Representation: "bedrock_packet_payload",
+	}); err != nil {
+		return err
+	}
+	for _, raw := range [][]byte{{1, 4, 0, 0, 0, 0, 0, 0, 0, 1, 42}, {2, 1}} {
+		if _, err := wireRecorder.Record(context.Background(), capture.Record{
+			Event: capture.Event{Kind: "packet.raw", Direction: capture.DirectionServerToClient,
+				Packet: &capture.PacketInfo{ID: packet.IDClientCacheMissResponse, Name: "ClientCacheMissResponse"}},
+			Raw: raw, Representation: "bedrock_packet_payload",
+		}); err != nil {
+			return err
+		}
+	}
+	if err := wireRecorder.Close("closed", nil); err != nil {
+		return err
+	}
+	wireView, err := viewer.Open(wireRoot, viewer.Options{BlobPreviewBytes: 64})
+	if err != nil {
+		return err
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/playwright-test/", view.Handler("playwright-test"))
+	mux.Handle("/wire-test/", wireView.Handler("wire-test"))
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:4178")
 	if err != nil {
 		return err
@@ -85,7 +123,7 @@ func run() (runErr error) {
 	}()
 
 	server := &http.Server{
-		Handler:           view.Handler("playwright-test"),
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	serveErr := make(chan error, 1)

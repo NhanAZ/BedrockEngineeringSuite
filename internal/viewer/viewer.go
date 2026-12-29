@@ -120,6 +120,7 @@ type eventsResponse struct {
 
 type eventResponse struct {
 	Fields      *bedrock.WireFields `json:"wire_fields,omitempty"`
+	WireView    *bedrock.WireView   `json:"wire_view,omitempty"`
 	Event       capture.Event       `json:"event"`
 	BlobPreview []byte              `json:"blob_preview,omitempty"`
 	Truncated   bool                `json:"blob_preview_truncated"`
@@ -680,8 +681,9 @@ func (v *Viewer) serveEvent(writer http.ResponseWriter, request *http.Request) {
 		v.mu.RLock()
 		manifest := v.verification.Manifest
 		v.mu.RUnlock()
-		fields := bedrock.TraceFields(manifest, event, response.BlobPreview)
+		fields, view := bedrock.TraceFieldsWithView(manifest, event, response.BlobPreview)
 		response.Fields = &fields
+		response.WireView = view
 	}
 	writeJSON(writer, http.StatusOK, response)
 }

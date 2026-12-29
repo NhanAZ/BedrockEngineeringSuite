@@ -270,6 +270,16 @@ On a finalized verified capture, this format selects only `packet.raw` and `tran
 
 The viewer uses the same derived mapping for complete blob previews. In **Blob Bytes**, choose a wire field to highlight its exact range in hex and ASCII. Select a search mode to clear it. A clipped preview points to the CLI for the full body. This view does not alter the original event or guess which decoded observation corresponds to a raw event.
 
+For a supported, successfully decoded raw packet, **Decoded** also offers a
+bounded packet view derived from those same bytes. Select a linked field to
+open its first measured span in **Blob Bytes**. Use the field selector to
+choose another span, or select a highlighted byte or **Focus decoded field**
+to return to the field. Keyboard users can activate the same controls.
+Unmeasured fields remain unlinked. The derived view limits depth to 16,
+collections to 256 items, binary previews to 32 bytes and JSON to 2 MiB.
+The tree display also has a node cap. Missing or clipped values cannot be
+focused, and the original capture remains unchanged.
+
 The native protocol 2259 adapter traces direct and nested fields on selected login, handshake, text, movement, settings, world, block, map, form and transfer packets. Paths include zero-based indices such as `/SubChunkEntries/0/Result`, `/Blocks/0/BlockRuntimeID`, `/Blobs/0/Payload` and `/Pixels/0`. The suffix `/$present` identifies a measured optional presence byte. These are wire annotations, which can differ from stored decoded JSON. Temporary counts and unsupported helper data can leave gaps. The trace also covers SubChunkRequest, ClientCacheBlobStatus and ClientCacheMissResponse. Inventory actions stop the trace. Imported packet records lack the required native protocol evidence. RakNet data observations include frame lengths, message and order information, split coordinates and opaque payload ranges where present. See the [reader and attribution rules](research/wire-fields.md).
 
 ### Datagram inspection

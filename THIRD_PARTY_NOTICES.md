@@ -98,3 +98,7 @@ The mutex protecting the first connection-request payload cache is copied from M
 ## Development tools
 
 `tools/quality.ps1` invokes pinned releases of golangci-lint and govulncheck through `go run`. They are development tools, not runtime dependencies and are not added to the Bedrock Engineering Suite module graph.
+
+## PumpkinMC adapter interfaces
+
+The WASI filesystem, clocks and random WIT definitions in `integrations/golemagent-pumpkin/wasi` are copied from [wasmtime-wasi 51.0.2](https://github.com/bytecodealliance/wasmtime/tree/64d947f7a7e9d4f7e57514242653738f63d19dce), under Apache-2.0 WITH LLVM-exception. The [license and exception](integrations/golemagent-pumpkin/wasi/LICENSE) accompany the source. The published crate SHA-256 is `bb8978b83085c49866e6801e28e4edde0dbd30867688958dfc14314302a066c6`. The adapter builds against the separately licensed Pumpkin TypeScript API and componentize-qjs packages pinned in its npm lockfile. Generated WASM is not included in the source distribution.

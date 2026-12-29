@@ -79,3 +79,26 @@ directories and ports do not provide network isolation. Use the host firewall
 when network access must be restricted. A stale `.running.lock` after a
 suite crash requires checking that the owned server has stopped before
 removing the lock manually.
+
+## Golem network integration test
+
+The opt-in `TestBDSNetwork` downloads the first build from
+`BES_BDS_TEST_CATALOG` and runs two fresh instances on the local host. Set
+`BES_BDS_NETWORK_TEST=1` to enable it. The selected stable build must match the
+bundled client game version and host platform. The test uses the suite's
+authorized default cached account with interactive sign-in disabled. It
+requires access to the Minecraft authentication services.
+
+Run `go test ./internal/golemnet -run '^TestBDSNetwork$' -count=1 -v -timeout 6m`.
+The test connects through local NetherNet signaling, checks login, pack
+negotiation and spawn, and closes the client and server. One scenario has no
+custom pack and the other serves a synthetic pack with a fixed identity.
+It checks the received pack identity and the observed transfer packets.
+Normal tests do not download or start BDS.
+
+The tested BDS build listens for NetherNet signaling on TCP at the configured
+server port and negotiates its data transport separately. A UDP-only probe
+cannot establish readiness for that transport. The current lifecycle port
+checks cover UDP only, so TCP conflicts remain a limitation to address before
+exposing managed instances through the CLI. BDS may also listen on wildcard
+addresses. Restrict access with the host firewall where necessary.

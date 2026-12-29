@@ -42,6 +42,15 @@ func TestPinnedCloudburstNukkitConformance(t *testing.T) {
 	})
 }
 
+func TestPinnedNukkitMOTConformance(t *testing.T) {
+	testPinnedJavaAdapter(t, javaAdapterTest{
+		env: "BDP_GOLEM_TEST_NUKKIT_MOT", id: "nukkit-mot", serverName: "Nukkit MOT", pluginName: "GolemAgentNukkitMOT",
+		configFile: "server.properties", eventPackage: "cn.nukkit.event.player",
+		revision:      "9dcdc9a1aaa8eb4b74a424810ef4c77c85bab7f2",
+		serverOptions: []string{"--language", "eng"},
+	})
+}
+
 func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 	t.Helper()
 	server, plugin := os.Getenv(cfg.env+"_SERVER"), os.Getenv(cfg.env+"_PLUGIN")
@@ -86,6 +95,12 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 	}
 	if err := os.WriteFile(filepath.Join(root, cfg.configFile), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
+	}
+	if cfg.id == "nukkit-mot" {
+		settings := "network-settings:\n  nethernet:\n    enabled: false\nworld-settings:\n  nether: false\n  end: false\ndebug-settings:\n  bstats-metrics: false\n  automatic-bug-report: false\n"
+		if err := os.WriteFile(filepath.Join(root, "nukkit-mot.yml"), []byte(settings), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	// Nukkit can use its own cached, publicly fetched discovery metadata when
 	// the Java runtime cannot reach the service directly.

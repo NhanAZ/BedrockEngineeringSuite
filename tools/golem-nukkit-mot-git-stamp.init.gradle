@@ -1,0 +1,20 @@
+// Nukkit-MOT normally embeds only an abbreviated commit ID. Include the full
+// revision and dirty status so the adapter can verify its build provenance.
+gradle.projectsEvaluated {
+    rootProject.extensions.getByName("gitProperties").keys = [
+        "git.branch", "git.commit.id", "git.commit.id.abbrev", "git.dirty"
+    ]
+}
+
+// The pinned build's JSON minifier holds an open reader while atomically
+// replacing the file on Windows. Preserve the original JSON when opted in.
+gradle.projectsEvaluated {
+    if (rootProject.hasProperty("besSkipResourceMinification")) {
+        def task = rootProject.tasks.named("processResources").get()
+        if (task.actions.size() != 2 ||
+            task.actions.last().class.name != 'org.gradle.api.internal.AbstractTask$TaskActionWrapper') {
+            throw new GradleException("Unexpected processResources actions")
+        }
+        task.actions.remove(task.actions.last())
+    }
+}

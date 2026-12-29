@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit')][string]$Target,
+    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot')][string]$Target,
     [Parameter(Mandatory)][string]$ServerJar,
     [Parameter(Mandatory)][string]$JdkHome,
     [Parameter(Mandatory)][string]$OutputJar
@@ -17,6 +17,7 @@ $parent = [IO.Path]::GetDirectoryName($output)
 $targets = @{
     pnx = @{ Revision = '64b5204606ac803d2289c6b04a067c99c2fb0868'; Release = '25'; Name = 'GolemAgentPNX' }
     nukkit = @{ Revision = 'b8ab2390cd3864957acabdadbe5894ca76d25290'; Release = '17'; Name = 'GolemAgentNukkit' }
+    'nukkit-mot' = @{ Revision = '9dcdc9a1aaa8eb4b74a424810ef4c77c85bab7f2'; Release = '17'; Name = 'GolemAgentNukkitMOT' }
 }
 $targetInfo = $targets[$Target]
 
@@ -39,7 +40,11 @@ $classes = Join-Path $stage 'classes'
 try {
     $source = Join-Path $PSScriptRoot "../integrations/golemagent-$Target/src/main"
     $shared = Join-Path $PSScriptRoot '../integrations/golemagent-java/src/main/java'
-    $files = @(Get-ChildItem -LiteralPath @((Join-Path $source 'java'), $shared) -Recurse -Filter '*.java' |
+    $sourcePaths = @((Join-Path $source 'java'), $shared)
+    if ($Target -in @('nukkit', 'nukkit-mot')) {
+        $sourcePaths += Join-Path $PSScriptRoot '../integrations/golemagent-nukkit-common/src/main/java'
+    }
+    $files = @(Get-ChildItem -LiteralPath $sourcePaths -Recurse -Filter '*.java' |
         Sort-Object FullName | Select-Object -ExpandProperty FullName)
     if ($files.Count -eq 0) { throw 'No Java sources found' }
     & (Join-Path $jdk 'bin/javac.exe') --release $targetInfo.Release -proc:none -encoding UTF-8 -classpath $server -d $classes @files

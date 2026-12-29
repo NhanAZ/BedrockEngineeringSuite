@@ -4,6 +4,9 @@ Bedrock Engineering Suite exposes agent workflows through the CLI's
 structured formats and Golem's local MCP server. Use the interface that
 matches the host's transport and lifecycle requirements.
 
+See the [tested integration examples](../examples/agent/README.md) for CLI,
+MCP and Go SDK clients.
+
 | Interface | Contract | Reference |
 | --- | --- | --- |
 | CLI JSON and JSON Lines | Named definitions in the v1 schema document, with wire identities where available | [CLI formats](agent-cli.md) and [JSON Schema](schemas/agent-cli-v1.json) |

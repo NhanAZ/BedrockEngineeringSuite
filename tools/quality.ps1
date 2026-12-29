@@ -141,6 +141,16 @@ try {
     } finally {
         Pop-Location
     }
+    if ($env:BDP_GOLEM_CHECK_CHORUS -eq "1") {
+        Push-Location (Join-Path $projectRoot "integrations/golemagent-chorus")
+        try {
+            Invoke-QualityCommand "Chorus formatting" "cargo" @("fmt", "--check")
+            Invoke-QualityCommand "Chorus conformance" "cargo" @("test", "--locked")
+            Invoke-QualityCommand "Chorus static analysis" "cargo" @("clippy", "--locked", "--all-targets", "--", "-D", "warnings")
+        } finally {
+            Pop-Location
+        }
+    }
     Invoke-QualityCommand "golangci-lint config" "go" @("run", "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$golangCILintVersion", "config", "verify")
     Invoke-QualityCommand "static analysis" "go" @("run", "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$golangCILintVersion", "run", "./...")
     Invoke-QualityCommand "vulnerability scan" "go" @("run", "golang.org/x/vuln/cmd/govulncheck@$govulncheckVersion", "./...")

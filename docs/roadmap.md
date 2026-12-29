@@ -170,7 +170,7 @@ Each row is one adapter commit. The GolemAgent/PocketMine-MP and Axolotl-PM adap
 | [ ] P2-A12 | LeviLamina | `feat(golem): add LeviLamina adapter` [Codex `gpt-6.3-astra` / high] Blocked by the [native toolchain and BDS validation](research/golem-levilamina.md). [Audit](audits/AUDIT-0403-levilamina-compatibility.md) |
 | [x] P2-A09 | Dragonfly | `feat(golem): add Dragonfly adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0404-dragonfly-adapter.md) |
 | [x] P2-A17 | PumpkinMC | `feat(golem): add PumpkinMC adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0405-pumpkin-adapter.md) |
-| [ ] P2-A06 | Chorus | `feat(golem): add Chorus adapter` [Codex `gpt-6.3-astra` / high] |
+| [x] P2-A06 | Chorus | `feat(golem): add Chorus adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0406-chorus-adapter.md) |
 | [ ] P2-A11 | JSPrismarine | `feat(golem): add JSPrismarine adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A18 | Serenity | `feat(golem): add Serenity adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A19 | Vedrock | `feat(golem): add Vedrock adapter` [Codex `gpt-6.3-astra` / high] |

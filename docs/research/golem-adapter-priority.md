@@ -18,7 +18,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | 10 | P2-A05 · BetterAltay | 2259 | [API 3 rejects the pinned Golem runtime](golem-betteraltay.md). Network login timed out in the local probe. |
 | 11 | P2-A13 · Lumi | 2225 | [Java 21 disposable conformance passed](../audits/AUDIT-0401-lumi-adapter.md) with protocol 2225. |
 | 12 | P2-A04 · BasaltBE | 2259 | [C# plugin surface](golem-basalt.md) has no supported simulated-player registration at the pinned revision. |
-| 13 | P2-A12 · LeviLamina | 2225 via BDS 1.26.60 | Native mod API tied to a matching Windows BDS build. Additional native toolchain and version constraints. |
+| 13 | P2-A12 · LeviLamina | 2225 via BDS 1.26.60 | [Native simulated-player API](golem-levilamina.md) requires a Windows C++ toolchain and matching BDS. Build and live conformance remain blocked. |
 | 14 | P2-A09 · Dragonfly | 2259 | Go handler observes existing players. Verify a supported simulated-player creation route before implementing. |
 | 15 | P2-A17 · PumpkinMC | 2259, work in progress | Wasm plugin host exists. Bedrock listener and action coverage require verification. |
 | 16 | P2-A06 · Chorus | 2259 | Rust successor has Bevy plugins. The old Kotlin repository is archived and the successor needs separate test setup. |

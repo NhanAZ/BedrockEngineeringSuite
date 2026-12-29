@@ -167,7 +167,7 @@ Each row is one adapter commit. The GolemAgent/PocketMine-MP and Axolotl-PM adap
 | [ ] P2-A05 | BetterAltay | `feat(golem): add BetterAltay adapter` [Codex `gpt-6.3-astra` / high] Blocked by the [API 3 runtime incompatibility](research/golem-betteraltay.md). [Audit](audits/AUDIT-0400-betteraltay-compatibility.md) |
 | [x] P2-A13 | Lumi | `feat(golem): add Lumi adapter` [Codex `gpt-6.3-astra` / high] [Audit](audits/AUDIT-0401-lumi-adapter.md) |
 | [ ] P2-A04 | BasaltBE | `feat(golem): add BasaltBE adapter` [Codex `gpt-6.3-astra` / high] Blocked by the [internal player lifecycle](research/golem-basalt.md). [Audit](audits/AUDIT-0402-basalt-compatibility.md) |
-| [ ] P2-A12 | LeviLamina | `feat(golem): add LeviLamina adapter` [Codex `gpt-6.3-astra` / high] |
+| [ ] P2-A12 | LeviLamina | `feat(golem): add LeviLamina adapter` [Codex `gpt-6.3-astra` / high] Blocked by the [native toolchain and BDS validation](research/golem-levilamina.md). [Audit](audits/AUDIT-0403-levilamina-compatibility.md) |
 | [ ] P2-A09 | Dragonfly | `feat(golem): add Dragonfly adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A17 | PumpkinMC | `feat(golem): add PumpkinMC adapter` [Codex `gpt-6.3-astra` / high] |
 | [ ] P2-A06 | Chorus | `feat(golem): add Chorus adapter` [Codex `gpt-6.3-astra` / high] |

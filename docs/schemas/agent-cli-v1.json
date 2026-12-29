@@ -1,0 +1,837 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:bedrock-engineering-suite:agent-cli:1",
+  "title": "Bedrock Engineering Suite agent CLI contracts v1",
+  "description": "Select a named definition using a JSON Schema fragment. This document describes existing command formats.",
+  "$defs": {
+    "captureEvent": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "bedrockdebugproxy.capture.v1"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "time": {
+          "type": "string"
+        },
+        "unix_nano": {
+          "type": "string",
+          "pattern": "^-?[0-9]+$"
+        },
+        "elapsed_nano": {
+          "type": "string",
+          "pattern": "^-?[0-9]+$"
+        },
+        "capture_id": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string"
+        },
+        "connection_id": {
+          "type": "string"
+        },
+        "hop": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "client_to_server",
+            "server_to_client",
+            "internal",
+            "unknown"
+          ]
+        },
+        "channel": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            }
+          }
+        },
+        "destination": {
+          "type": "object",
+          "properties": {
+            "network": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            }
+          }
+        },
+        "parent_sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "packet": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "name": {
+              "type": "string"
+            },
+            "go_type": {
+              "type": "string"
+            },
+            "sender_sub_client": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "target_sub_client": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decode_status": {
+              "type": "string"
+            },
+            "unread_bytes": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "blob": {
+          "type": "object",
+          "properties": {
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{64}$"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "path": {
+              "type": "string"
+            },
+            "media_type": {
+              "type": "string"
+            },
+            "representation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sha256",
+            "size",
+            "path"
+          ]
+        },
+        "data": {},
+        "error": {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "temporary": {
+              "type": "boolean"
+            },
+            "timeout": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "message"
+          ]
+        },
+        "annotations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "sequence",
+        "time",
+        "unix_nano",
+        "elapsed_nano",
+        "capture_id",
+        "kind"
+      ]
+    },
+    "inspectionSummary": {
+      "type": "object",
+      "properties": {
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "time": {
+          "type": "string"
+        },
+        "elapsed_nano": {
+          "type": "string",
+          "pattern": "^-?[0-9]+$"
+        },
+        "connection_id": {
+          "type": "string"
+        },
+        "hop": {
+          "type": "integer"
+        },
+        "direction": {
+          "enum": [
+            "client_to_server",
+            "server_to_client",
+            "internal",
+            "unknown",
+            ""
+          ]
+        },
+        "channel": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "packet": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "name": {
+              "type": "string"
+            },
+            "go_type": {
+              "type": "string"
+            },
+            "sender_sub_client": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "target_sub_client": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decode_status": {
+              "type": "string"
+            },
+            "unread_bytes": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id"
+          ]
+        },
+        "size": {
+          "type": "integer"
+        },
+        "capture_id": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        "parent_sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        }
+      },
+      "required": [
+        "sequence",
+        "time",
+        "elapsed_nano",
+        "hop",
+        "direction",
+        "channel",
+        "kind",
+        "capture_id"
+      ]
+    },
+    "golemRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string",
+          "minLength": 1
+        },
+        "player": {
+          "type": "string"
+        },
+        "args": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false
+    },
+    "golemResponse": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "enum": [
+            "bedrockdebugproxy.golem.v1",
+            "bedrockdebugproxy.golem.v2"
+          ]
+        },
+        "boot": {
+          "type": "string"
+        },
+        "adapter_id": {
+          "type": "string"
+        },
+        "transport_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "tick": {
+          "type": "integer"
+        },
+        "result": {},
+        "error": {
+          "type": "string"
+        },
+        "failure": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ]
+        }
+      },
+      "required": [
+        "schema",
+        "boot",
+        "transport_id",
+        "id",
+        "ok",
+        "tick"
+      ]
+    },
+    "networkRequest": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "enum": [
+            "wait_form",
+            "current_form",
+            "select_form",
+            "submit_form",
+            "use_item",
+            "chat",
+            "wait",
+            "stability",
+            "observe",
+            "report",
+            "quit"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "slot": {
+          "type": "integer"
+        },
+        "response": {},
+        "duration": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false
+    },
+    "networkResponse": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "bedrockdebugproxy.golem.network.v1"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "result": {},
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema",
+        "ok"
+      ]
+    },
+    "networkReport": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "bedrockdebugproxy.golem.network.v1"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "ended_at": {
+          "type": "string"
+        },
+        "hops": {
+          "type": "integer"
+        },
+        "spawned": {
+          "type": "boolean"
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "authenticated": {
+          "type": "boolean"
+        },
+        "resource_pack_count": {
+          "type": "integer"
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "transfers": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "packet_counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "event_count": {
+          "type": "integer"
+        },
+        "follow_transfers": {
+          "type": "boolean"
+        },
+        "client_input_enabled": {
+          "type": "boolean"
+        },
+        "client_input_interval": {
+          "type": "string"
+        },
+        "client_input_packet_count": {
+          "type": "integer"
+        },
+        "last_client_input_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema",
+        "started_at",
+        "hops",
+        "spawned",
+        "closed",
+        "authenticated",
+        "resource_pack_count",
+        "event_count",
+        "follow_transfers",
+        "client_input_enabled",
+        "client_input_packet_count"
+      ]
+    },
+    "verifyResult": {
+      "type": "object",
+      "properties": {
+        "capture_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blobs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "issues": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "capture_id",
+        "status",
+        "events",
+        "blobs",
+        "issues"
+      ]
+    },
+    "analysisSummary": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "bedrockdebugproxy.capture.v1"
+        },
+        "capture_id": {
+          "type": "string"
+        },
+        "build": {
+          "type": "object"
+        },
+        "protocol": {
+          "type": "object"
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "upstream_connected": {
+              "type": "boolean"
+            },
+            "negotiated": {
+              "type": "boolean"
+            },
+            "spawned": {
+              "type": "boolean"
+            },
+            "closed": {
+              "type": "boolean"
+            },
+            "connection_views": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "game_data_views": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decoded_packet_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknown_packet_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "transport_payload_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "raw_packet_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decode_error_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "error_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "structured_view_errors": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "status": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "ended_at": {
+          "type": "string"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "manifest_counts": {
+          "type": "object",
+          "properties": {
+            "events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blobs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blob_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "write_errors": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dropped": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "truncated": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "decode_errors": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "events",
+            "blobs",
+            "blob_bytes",
+            "write_errors",
+            "dropped",
+            "truncated",
+            "decode_errors"
+          ]
+        },
+        "observed_events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "directions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "channels": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "packets": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "resource_packs": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "resource_pack_decryptions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "verification_issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "schema",
+        "capture_id",
+        "build",
+        "protocol",
+        "session",
+        "status",
+        "started_at",
+        "complete",
+        "manifest_counts",
+        "observed_events"
+      ]
+    },
+    "importResult": {
+      "type": "object",
+      "properties": {
+        "capture_id": {
+          "type": "string"
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "packets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "header_errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "clock_adjustments": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "capture_id",
+        "source_sha256",
+        "packets",
+        "header_errors",
+        "clock_adjustments"
+      ]
+    },
+    "exportResult": {
+      "type": "object",
+      "properties": {
+        "contains_imported_source": {
+          "type": "boolean"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "contains_decrypted_resource_packs": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "bytes",
+        "entries",
+        "contains_decrypted_resource_packs"
+      ]
+    }
+  }
+}

@@ -81,7 +81,9 @@ func TestProfileSelectionAcrossInterfaces(t *testing.T) {
 		t.Fatalf("MCP connect: %v, %s", err, diagnostic.String())
 	}
 	defer func() { _ = session.Close() }()
-	callTool(t, session, "connect_server", nil, false)
+	if got := callTool(t, session, "connect_server", map[string]any{"profile_id": p.ID}, false); !strings.Contains(got, p.ID) {
+		t.Fatalf("connection did not report selected profile: %s", got)
+	}
 	callTool(t, session, "wait_form", nil, false)
 	callTool(t, session, "select_form", map[string]any{"index": 0}, false)
 	callTool(t, session, "send_chat", map[string]any{"message": "hello"}, false)

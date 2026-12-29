@@ -4,6 +4,39 @@ Run a local MCP server over stdio without opening Minecraft. Use a trusted
 MCP host. The command opens no HTTP listener. Standard output carries MCP
 only. Local diagnostics, including paths and account names, go to stderr.
 
+## Tool contract
+
+Call `agent_contract` to inspect the `bedrock-engineering-suite.mcp.v1`
+contract, mode, limits and authentication behavior. The MCP `tools/list`
+response contains each tool's input and output schemas. Tool and successful
+result metadata carry `io.github.nhanaz/contract` with the same identity.
+Tool availability depends on the configured mode.
+
+Network session tools also include the exact runtime profile in
+`io.github.nhanaz/bedrock_profile` metadata. `connect_server` reports it in
+the structured result and accepts an optional `profile_id`. A mismatch is
+rejected before authentication or connection. Select a different installed
+profile with the global `--bedrock-version` option before starting MCP.
+Omitting `profile_id` uses the profile reported by the running process.
+For a capture, `packet_info` reports the recorded profile when available.
+Older captures without profile provenance remain unassigned.
+
+The current server supports v1. Existing tool names and calls without
+`profile_id` remain available. Clients should check the contract identity,
+ignore additional output fields and retain unknown observation values.
+Incompatible changes require a new contract identity.
+
+Tool errors use the MCP tool-error result. Invalid arguments can be rejected
+by the advertised input schema. Cancellation and timeouts are cooperative.
+An interrupted action may already have taken effect. Inspect the capture
+or simulation journal before submitting it again.
+
+The stdio transport and each structured tool result are limited to 2 MiB.
+The default tool deadline is 30 seconds and accepts up to 10 minutes.
+Connection attempts have a separate deadline of up to 30 minutes.
+MCP never starts interactive device authentication. Complete login in a
+local terminal and retry the connection when the account is ready.
+
 ## Configure a host
 
 Use the [release executable or a local build](../README.md#quick-start).

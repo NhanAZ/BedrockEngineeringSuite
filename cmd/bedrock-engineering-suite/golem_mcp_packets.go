@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -119,14 +120,18 @@ func (p *packetTools) info(ctx context.Context, _ struct{}) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{
+	result := map[string]any{
 		"capture_id": m.CaptureID, "status": m.Status, "producer": m.Generator.Name,
 		"protocol_id": m.Options.Values["protocol_id"], "last_sequence": last,
 		"packet_events": counts, "packet_data": p.details,
 		"dropped": m.Counts.Dropped, "truncated": m.Counts.Truncated,
 		"manifest_complete": m.Completeness.Complete, "limitation_count": len(m.Completeness.Limitations),
 		"write_errors": m.Counts.WriteErrors, "decode_errors": m.Counts.DecodeErrors,
-	}, nil
+	}
+	if profile, ok := bedrockprofile.ProvenanceFromValues(m.Options.Values); ok {
+		result["bedrock_profile"] = profile
+	}
+	return result, nil
 }
 
 func (p *packetTools) find(ctx context.Context, f packetFilter, wait bool) (any, error) {

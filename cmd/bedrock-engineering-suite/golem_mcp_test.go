@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -114,7 +115,7 @@ func TestGolemMCPProxyQueries(t *testing.T) {
 	}
 	s := startMCPTest(t, "--capture", root)
 	list, err := s.ListTools(t.Context(), nil)
-	if err != nil || len(list.Tools) != 5 {
+	if err != nil || len(list.Tools) != 6 || !slices.ContainsFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == "agent_contract" }) {
 		t.Fatalf("read-only tools: %+v %v", list, err)
 	}
 	check := func(got, want string) {
@@ -171,7 +172,7 @@ func TestGolemMCPSimulation(t *testing.T) {
 	root := t.TempDir()
 	s := startMCPTest(t, "--data", root)
 	list, err := s.ListTools(t.Context(), nil)
-	if err != nil || len(list.Tools) != 1 || list.Tools[0].Name != "simulate" {
+	if err != nil || len(list.Tools) != 2 || !slices.ContainsFunc(list.Tools, func(tool *mcp.Tool) bool { return tool.Name == "simulate" }) {
 		t.Fatalf("simulation tools: %+v %v", list, err)
 	}
 	if got := callTool(t, s, "simulate", map[string]any{"op": "script"}, true); !strings.Contains(got, "local simulation CLI") {

@@ -60,6 +60,14 @@ func TestPinnedNukkitPetteriConformance(t *testing.T) {
 	})
 }
 
+func TestPinnedLumiConformance(t *testing.T) {
+	testPinnedJavaAdapter(t, javaAdapterTest{
+		env: "BDP_GOLEM_TEST_LUMI", id: "lumi", serverName: "Lumi", pluginName: "GolemAgentLumi",
+		configFile: "settings.yml", eventPackage: "cn.nukkit.event.player",
+		revision: "915d27295eb16793823b7fa36d278fa768b22168",
+	})
+}
+
 func TestPinnedCloudburstConformance(t *testing.T) {
 	testPinnedJavaAdapter(t, javaAdapterTest{
 		env: "BDP_GOLEM_TEST_CLOUDBURST", id: "cloudburst", serverName: "Cloudburst", pluginName: "GolemAgentCloudburst",
@@ -120,6 +128,9 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 	}
 	if cfg.id == "allay" {
 		config = fmt.Sprintf("generic-settings:\n  enable-gui: false\n  max-compute-thread-count: 2\nnetwork-settings:\n  ip: 127.0.0.1\n  port: %d\n  enablev6: false\n  network-thread-number: 1\n  transport:\n    nethernet:\n      enable: false\nworld-settings:\n  tick-dimension-in-parallel: true\nbstats-settings:\n  enable: false\n", port)
+	}
+	if cfg.id == "lumi" {
+		config = fmt.Sprintf("general:\n  server-ip: 127.0.0.1\n  server-port: %d\n  server-udp-ports: \"%d\"\nnetwork:\n  xbox-auth: true\n  nethernet:\n    enabled: false\nbstats:\n  enable: false\n", port, port)
 	}
 	if err := os.WriteFile(filepath.Join(root, cfg.configFile), []byte(config), 0o600); err != nil {
 		t.Fatal(err)

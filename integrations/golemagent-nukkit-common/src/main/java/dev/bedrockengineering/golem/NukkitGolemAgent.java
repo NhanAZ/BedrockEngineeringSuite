@@ -119,8 +119,7 @@ abstract class NukkitGolemAgent extends PluginBase implements Listener, Mailbox.
         Class<? extends Event> type = EVENTS.get(name.substring(name.lastIndexOf('.') + 1));
         if (type == null || !type.getName().equals(name)) throw new IllegalArgumentException("Unsupported event class");
         if (subscriptions.add(name)) {
-            getServer().getPluginManager().registerEvent(type, this, EventPriority.MONITOR,
-                (listener, event) -> observe(event), this, false);
+            NukkitEvents.register(this, type, this::observe);
         }
         return Map.of("class", name, "after", eventSequence);
     }

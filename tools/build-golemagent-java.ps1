@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot', 'nukkit-petteri', 'cloudburst', 'allay')][string]$Target,
+    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot', 'nukkit-petteri', 'lumi', 'cloudburst', 'allay')][string]$Target,
     [Parameter(Mandatory)][string]$ServerJar,
     [Parameter(Mandatory)][string]$JdkHome,
     [Parameter(Mandatory)][string]$OutputJar
@@ -19,6 +19,7 @@ $targets = @{
     nukkit = @{ Revision = 'b8ab2390cd3864957acabdadbe5894ca76d25290'; Release = '17'; Name = 'GolemAgentNukkit' }
     'nukkit-mot' = @{ Revision = '9dcdc9a1aaa8eb4b74a424810ef4c77c85bab7f2'; Release = '17'; Name = 'GolemAgentNukkitMOT' }
     'nukkit-petteri' = @{ Revision = 'c8fce8753547291e6084352d12739a0719551b4a'; Release = '17'; Name = 'GolemAgentNukkitPetteri' }
+    lumi = @{ Revision = '915d27295eb16793823b7fa36d278fa768b22168'; Release = '21'; Name = 'GolemAgentLumi' }
     cloudburst = @{ Revision = '1bc9832ab37c1172a9a4faf25c0cfe4fdd962ed9'; Release = '25'; Name = 'GolemAgentCloudburst' }
     allay = @{ Revision = '54744934c6be419cdb379778ad7fd231ef9a0f2d'; Release = '21'; Name = 'GolemAgentAllay' }
 }
@@ -44,11 +45,14 @@ try {
     $source = Join-Path $PSScriptRoot "../integrations/golemagent-$Target/src/main"
     $shared = Join-Path $PSScriptRoot '../integrations/golemagent-java/src/main/java'
     $sourcePaths = @((Join-Path $source 'java'), $shared)
-    if ($Target -in @('nukkit', 'nukkit-mot', 'nukkit-petteri')) {
+    if ($Target -in @('nukkit', 'nukkit-mot', 'nukkit-petteri', 'lumi')) {
         $sourcePaths += Join-Path $PSScriptRoot '../integrations/golemagent-nukkit-common/src/main/java'
     }
     if ($Target -in @('nukkit', 'nukkit-petteri')) {
         $sourcePaths += Join-Path $PSScriptRoot '../integrations/golemagent-nukkit-common/src/nukkit/java'
+    }
+    if ($Target -in @('nukkit', 'nukkit-mot', 'nukkit-petteri')) {
+        $sourcePaths += Join-Path $PSScriptRoot '../integrations/golemagent-nukkit-common/src/legacy/java'
     }
     $files = @(Get-ChildItem -LiteralPath $sourcePaths -Recurse -Filter '*.java' |
         Sort-Object FullName | Select-Object -ExpandProperty FullName)

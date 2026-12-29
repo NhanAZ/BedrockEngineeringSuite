@@ -249,6 +249,28 @@ Selections allow 1024 metadata and property fields per update, 262144 combined f
 
 A mismatch prevents indexed resolution and stops save generation. Definitions are limited to 8192 entries and 4 MiB per flow, with 8 MiB total per selection. Automatic generation accepts up to 64 raw sources, eight derivations, 16384 generated states, 16 MiB of generated state NBT and 65536 states per combined palette. These registry limits reset between save inputs. No packs are collected or installed. A game without the corresponding custom packs may display unknown blocks.
 
+### Inspect an external world save
+
+```powershell
+bedrock-engineering-suite inspect --format world-save "<WORLD_DIRECTORY>"
+bedrock-engineering-suite inspect --format world-save "<WORLD>.mcworld"
+```
+
+This mode reads an explicitly selected directory or ZIP archive. It reports
+level.dat metadata and counts of recognised LevelDB key types, plus the count
+of unknown records. The names describe key shapes, and record values are not
+decoded. The report may contain a private world name and spawn coordinates.
+Capture filters and other options are rejected. The source is never modified.
+Database files are copied into a private temporary directory for inspection and
+removed afterward, including on failure. Allow space for the database copy.
+
+The reader accepts level.dat header version 10 and bounds archive entries,
+uncompressed size, NBT complexity and database record count. It rejects unsafe
+archive paths, non-regular database entries and invalid database manifests.
+It does not import player data, reconstruct chunks or prove that Minecraft can
+open the save. Inspect only trusted local copies of actively changing worlds,
+since a concurrent writer can leave an inconsistent snapshot.
+
 ### Bedrock world save
 
 Use the palette from [Block states and block entities](#block-states-and-block-entities). First inspect the JSON Lines view and its issues. In PowerShell 7.4 or later use binary redirection to a **new private path outside the capture**. Shell redirection can truncate an existing file even if export fails.

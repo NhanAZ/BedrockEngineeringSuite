@@ -21,6 +21,7 @@ import (
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/captureimport"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/worldsave"
 )
 
 type inspectOptions struct {
@@ -210,7 +211,7 @@ func (o inspectOptions) validate() error {
 		return errors.New("--texture-pack and --world-dimension require --format world-png")
 	}
 	switch o.format {
-	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world":
+	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save":
 	case "mcworld":
 		if o.palette == "" {
 			return errors.New("--format mcworld requires --block-palette")
@@ -360,10 +361,21 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	if flags.NArg() < 1 || flags.NArg() > 32 || (flags.NArg() != 1 && o.format != "mcworld") {
-		return usageError(stderr, flags.Name(), "Provide one capture directory. Only --format mcworld accepts up to 32 directories.")
+		return usageError(stderr, flags.Name(), "Provide one capture directory or world-save path. Only --format mcworld accepts up to 32 directories.")
 	}
 	if err := o.validate(); err != nil {
 		return usageError(stderr, flags.Name(), err.Error())
+	}
+	if o.format == "world-save" {
+		var other string
+		flags.Visit(func(f *flag.Flag) {
+			if f.Name != "format" {
+				other = f.Name
+			}
+		})
+		if other != "" {
+			return usageError(stderr, flags.Name(), "--format world-save cannot be combined with capture filters or other options.")
+		}
 	}
 	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
 		var limit *bedrock.WorldLimitError
@@ -383,6 +395,15 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 
 func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...string) (result error) {
 	ctx := context.Background()
+	if o.format == "world-save" {
+		ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		report, err := worldsave.Inspect(ctx, root)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(out).Encode(report)
+	}
 	if o.format == "mcworld" || o.format == "world-png" || o.format == "map-art" {
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)

@@ -7,6 +7,8 @@ matches the host's transport and lifecycle requirements.
 See the [tested integration examples](../examples/agent/README.md) for CLI,
 MCP and Go SDK clients.
 
+For in-process Bedrock connections, see the [versioned Go client session API](go-session-api.md).
+
 | Interface | Contract | Reference |
 | --- | --- | --- |
 | CLI JSON and JSON Lines | Named definitions in the v1 schema document, with wire identities where available | [CLI formats](agent-cli.md) and [JSON Schema](schemas/agent-cli-v1.json) |

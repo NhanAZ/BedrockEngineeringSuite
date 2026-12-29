@@ -1,0 +1,39 @@
+# Desktop platform support
+
+The desktop uses the shared React interface embedded in a Go/Wails v2 host.
+The current released desktop target is Windows x64. Linux and macOS below are
+the planned first targets for the P3 work. They remain unverified until their
+build and smoke checks pass.
+
+| Area | Windows x64 | Linux x64 | macOS arm64 |
+| --- | --- | --- | --- |
+| Status | Existing portable ZIP | Planned Ubuntu 24.04 LTS | Planned Apple Silicon |
+| Build | Go toolchain in `desktop/go.mod`, Node.js 24, npm, PowerShell 7 | Same Go and Node, C compiler, pkg-config, GTK3 and WebKit2GTK 4.1 development packages, Wails `webkit2_41` tag | Same Go and Node, Xcode command-line tools and macOS SDK, CGO |
+| Runtime | Microsoft Edge WebView2 Runtime | GTK3 and WebKit2GTK 4.1 runtime, graphical desktop session | System WebKit and graphical login session |
+| Packaging | ZIP with GUI, CLI, archive helper, notices and validation tool | Directory archive (`.tar.gz`) with executables, notices and desktop launcher | `.app` bundle in ZIP with adjacent helpers and notices in the bundle |
+| Signing | Git commit signatures and SHA-256 release checksums exist. Authenticode signing requires a separate certificate and verification. | SHA-256 checksums and signed release provenance planned. Distribution package signing depends on the chosen channel. | Developer ID signing, hardened runtime, notarization and ticket verification require an Apple account. No signing identity is supplied. |
+| Dialogs | Wails native open, save and directory dialogs | Wails native GTK dialogs, including cancellation and focus return | Wails native dialogs, including cancellation and focus return |
+| User data | Go user config directory under `%APPDATA%` | Go user config directory, normally `$XDG_CONFIG_HOME` or `~/.config` | Go user config directory under `~/Library/Application Support` |
+| Process lifecycle | Hidden console and Ctrl+C to request capture shutdown | Separate process group and SIGINT for graceful shutdown, with bounded escalation after failure | Separate process group and SIGINT for graceful shutdown, with bounded escalation after failure |
+| Authentication | Suite account cache and local login handoff | Same suite account policy and private file permissions | Same suite account policy and private file permissions |
+
+The planned Linux and macOS entries define the initial packaging and testing
+scope. Other distributions and architectures remain unverified. Native dialogs,
+authentication handoff and shutdown must be exercised on each target. Keep the
+GUI and helper versions aligned. A stopped task must have time to finalize its
+capture before forced termination. Store account state and captures in the
+user's configuration or explicitly selected library, outside the installation.
+
+## Sources
+
+The [desktop module](../desktop/go.mod) pins Wails v2.17.2. The
+[Wails v2 installation guide](https://v2.wails.io/docs/gettingstarted/installation/)
+documents native prerequisites and the WebKit2GTK 4.1 build tag. The
+[Linux distribution guide](https://v2.wails.io/docs/guides/linux-distro-support/)
+lists development and runtime packages. Microsoft documents
+[WebView2 distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)
+and [SignTool signing](https://learn.microsoft.com/en-us/windows/desktop/SecCrypto/using-signtool-to-sign-a-file).
+Apple describes [Developer ID notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+Go documents [UserConfigDir](https://pkg.go.dev/os#UserConfigDir).
+These sources were reviewed on 2026-12-29. The planned package and lifecycle
+choices are project decisions and require platform tests.

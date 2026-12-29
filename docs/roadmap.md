@@ -231,7 +231,7 @@ These APIs close the supported embedding and automation gaps without turning the
 
 The desktop app remains the primary Windows GUI. Keep the shared packet viewer and standalone browser viewer available while native support expands.
 
-- [ ] **P3-A01. Define the desktop platform support matrix.** Commit `docs: define desktop platform support`. Record build toolchains, native dependencies, signing, dialogs, authentication and process lifecycle requirements for Windows, Linux and macOS. [Codex `gpt-6.2-sol` / medium]
+- [x] **P3-A01. Define the desktop platform support matrix.** Commit `docs: define desktop platform support`. Record build toolchains, native dependencies, signing, dialogs, authentication and process lifecycle requirements for Windows, Linux and macOS. [Codex `gpt-6.2-sol` / medium]
 - [ ] **P3-A02. Build the Linux desktop target in CI.** Commit `build(desktop): add Linux target`. Use the existing shared UI and declare supported distributions and packaging format. [Codex `gpt-6.2-sol` / high]
 - [ ] **P3-A03. Implement Linux file and process integration.** Commit `feat(desktop): add Linux native workflow integration`. Cover dialogs, paths, subprocess shutdown, logs and authentication handoff. [Codex `gpt-6.2-sol` / high]
 - [ ] **P3-A04. Smoke-test Linux capture workflows.** Commit `test(desktop): exercise Linux capture lifecycle`. Open a capture, start and stop a synthetic task, inspect diagnostics and export a result. [Codex `gpt-6.2-sol` / medium]

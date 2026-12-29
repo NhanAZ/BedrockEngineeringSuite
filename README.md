@@ -18,7 +18,7 @@ Capture through a proxy, connect directly with the Golem network client, or impo
 [Windows desktop](docs/desktop.md) · [Quick start](#quick-start) · [Command reference](docs/cli.md) · [Packet analysis](#inspect-a-capture) · [AI agents](#query-a-capture-with-an-ai-agent) · [World export](#reconstruct-a-bedrock-world) · [Imports](#import-an-existing-packet-file) · [Project references](#project-references)
 
 The [agent API guide](docs/agent-api.md) describes supported contracts and
-versioning for structured CLI output and MCP.
+versioning for structured CLI output, MCP and the Go SDK.
 
 ## Choose a workflow
 

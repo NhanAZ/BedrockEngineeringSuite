@@ -104,7 +104,7 @@ The protocol inventory from P0-C01 and runtime decision from P0-C02 determine wh
 - [x] **P1-B08. Add MCP compatibility tests.** Commit `test(mcp): cover versioned agent contracts`. Exercise old and current tool clients against the supported compatibility window. [Codex `gpt-6.2-sol` / high]
 - [x] **P1-B09. Keep authentication policy aligned.** Commit `test(auth): cover CLI Golem and MCP policy parity`. Cover selected account, cache age, missing credentials, expiry and non-interactive execution. [Codex `gpt-6.3-astra` / high]
 - [x] **P1-B10. Publish the supported agent API.** Commit `docs: publish versioned agent API`. Declare CLI JSON, MCP and supported Go APIs as the agent interface and state their versioning and migration rules. [Codex `gpt-6.2-sol` / medium] [Guide](agent-api.md)
-- [ ] **P1-B11. Add a typed Go agent SDK.** Commit `feat(api): add typed Go agent SDK`. Wrap only stable supported operations, use context cancellation, preserve structured errors and include contract tests. Session calls carry an explicit profile ID or an explicit current-default selection. [Codex `gpt-6.2-sol` / high]
+- [x] **P1-B11. Add a typed Go agent SDK.** Commit `feat(api): add typed Go agent SDK`. Wrap only stable supported operations, use context cancellation, preserve structured errors and include contract tests. Session calls carry an explicit profile ID or an explicit current-default selection. [Codex `gpt-6.2-sol` / high] [Guide](agent-api.md#go-sdk)
 - [ ] **P1-B12. Add agent integration examples.** Commit `docs: add tested CLI MCP and SDK examples`. Run each example against synthetic data in CI or a deterministic local test. [Codex `gpt-6.2-sol` / medium]
 
 ### P1-C. Close the highest-impact packet inspection gaps

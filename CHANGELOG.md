@@ -7,6 +7,10 @@ Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
+### Changed
+
+- Package reproducible Golem and GolemAgent PHARs and their verified source ZIP with Windows releases. The companion retains malformed mailbox requests and continues processing.
+
 ### Added
 
 - Select the bundled Bedrock profile with the CLI's global `--bedrock-version` option. The version output shows its profile ID, channel and protocol.

@@ -71,6 +71,7 @@ try {
     }
     if ($Version -ne "dev") {
         if ((go env GOARCH) -ne "amd64") { throw "The Windows release bundle requires x64." }
+        & ./tools/package-golem-release.ps1 -OutputDirectory (Join-Path $dest "golem")
         $zip = Join-Path $dest "BedrockEngineeringSuite-desktop-windows-x64.zip"
         $files = @($gui, $proxy, $archive)
         foreach ($file in @("LICENSE", "THIRD_PARTY_NOTICES.md", "licenses-desktop.txt", "licenses-bedrock-engineering-suite.txt", "licenses-bedrock-pack-archive.txt")) {

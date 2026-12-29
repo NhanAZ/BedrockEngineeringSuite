@@ -98,11 +98,18 @@ try {
     Invoke-QualityCommand "GolemAgent adapter contract checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/adapter.php"))
     Invoke-QualityCommand "GolemAgent shared action schema checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/action-schema.php"))
     $adapterPhar = Join-Path ([System.IO.Path]::GetTempPath()) ("bedrock-engineering-suite-golemagent-" + [guid]::NewGuid().ToString("N") + ".phar")
+    $rebuildPhar = "$adapterPhar.rebuild.phar"
     try {
         Invoke-QualityCommand "GolemAgent adapter PHAR build" $phpCommand.Source @("-d", "phar.readonly=0", (Join-Path $projectRoot "integrations/golemagent/build.php"), $adapterPhar)
         Invoke-QualityCommand "GolemAgent adapter PHAR contents" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/package.php"), $adapterPhar)
+        Start-Sleep -Seconds 2
+        Invoke-QualityCommand "GolemAgent adapter PHAR rebuild" $phpCommand.Source @("-d", "phar.readonly=0", (Join-Path $projectRoot "integrations/golemagent/build.php"), $rebuildPhar)
+        if ((Get-FileHash -LiteralPath $adapterPhar -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $rebuildPhar -Algorithm SHA256).Hash) {
+            throw "GolemAgent PHAR build is not reproducible."
+        }
     } finally {
         Remove-Item -LiteralPath $adapterPhar -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $rebuildPhar -Force -ErrorAction SilentlyContinue
     }
 
     $nodeCommand = Get-Command node -ErrorAction SilentlyContinue

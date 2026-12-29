@@ -50,6 +50,14 @@ If the candidate can affect the local web viewer, complete the automated and bro
 
 For Windows releases, run `npm ci --prefix internal/viewer/web` and `./tools/build-desktop.ps1 -Version $version -Race -Output bin/release-desktop` in a clean checkout. Use its stamped CLI for the matrix and take both standalone downloads from that directory. Substitute `bin/release-desktop` for `bin` in the remaining binary paths. Keep the exact tested bytes. Package the three programs, LICENSE, THIRD_PARTY_NOTICES.md and the three generated license bundles at the root of `BedrockEngineeringSuite-desktop-windows-x64.zip`. Include only `tools/create-validation-report.ps1` under `tools` for Golem validation. Add the ZIP and its SHA-256 file to the release assets below. Verify every extracted file against its build input. Check the GUI revision with `go version -m`. Run the desktop browser checks with `npm run test:desktop` from the frontend directory.
 
+The release build also creates `golem/Golem.phar`, `golem/GolemAgent.phar`,
+`golem/GolemAgent-source.zip` and `golem/GolemAgent-SHA256SUMS.txt`.
+The packaging step verifies the locked runtime and adapter source, rebuilds
+both PHARs from the source ZIP and compares their SHA-256 values. It requires
+Git, PHP 8.4 or newer with Phar and Zip, and access to the pinned Golem source.
+Include all four files as separate release assets. The source ZIP contains
+the patched runtime, license notices, provenance hashes and rebuild instructions.
+
 ## 3. Validate the six-server baseline
 
 Use the stamped Go network client for every release session. It authenticates directly to the selected Experience, completes the offered packs, reaches lobby spawn and immediately executes `quit`. The release gate does not require a retail Minecraft client and makes no claim about retail rendering, UI, input, or gameplay.
@@ -171,6 +179,7 @@ Replace every angle-bracket field with verified content. Keep the HTML details a
 - Desktop app and both CLI programs | [Portable ZIP](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/BedrockEngineeringSuite-desktop-windows-x64.zip) | [SHA-256](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/BedrockEngineeringSuite-desktop-windows-x64.zip.sha256)
 - Proxy, viewer, and Golem MCP | [`bedrock-engineering-suite.exe`](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-engineering-suite.exe) | [SHA-256](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-engineering-suite.exe.sha256)
 - Pack import and collection | [`bedrock-pack-archive.exe`](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-pack-archive.exe) | [SHA-256](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/bedrock-pack-archive.exe.sha256)
+- Golem server adapter | [Golem](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/Golem.phar) | [GolemAgent](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/GolemAgent.phar) | [Source](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/GolemAgent-source.zip) | [SHA-256](https://github.com/NhanAZ/BedrockEngineeringSuite/releases/download/v<version>/GolemAgent-SHA256SUMS.txt)
 
 Extract the entire ZIP to a trusted folder and open `BedrockEngineeringSuite.exe`. The desktop app requires the Microsoft Edge WebView2 Runtime. Golem validation reports also require PowerShell 7 and the included `tools` directory. See the [desktop guide](https://github.com/NhanAZ/BedrockEngineeringSuite/blob/v<version>/docs/desktop.md).
 
@@ -264,6 +273,10 @@ $releaseAssets = @(
     (Resolve-Path .\THIRD_PARTY_NOTICES.md).Path
     (Resolve-Path $licenseBundle).Path
     (Resolve-Path $validationBundle).Path
+    (Resolve-Path .\bin\release-desktop\golem\Golem.phar).Path
+    (Resolve-Path .\bin\release-desktop\golem\GolemAgent.phar).Path
+    (Resolve-Path .\bin\release-desktop\golem\GolemAgent-source.zip).Path
+    (Resolve-Path .\bin\release-desktop\golem\GolemAgent-SHA256SUMS.txt).Path
 )
 gh release create "v$version" `
     @releaseAssets `
@@ -279,7 +292,7 @@ The release notes file must be reviewed and must not contain credentials, server
 1. Confirm the GitHub release points to the intended tag and commit.
 2. Download the published binary or build from the tag and run `version`.
 3. Compare the published body from `gh release view "v$version" --repo NhanAZ/BedrockEngineeringSuite --json body --jq .body` with the reviewed Markdown, allowing only line-ending differences. Inspect the rendered page and expand the technical details.
-4. Follow the changelog, comparison, CI and download links. Confirm both downloaded executables match the published SHA-256 values and checksum files. Download and parse `validation.json`, confirm its release tag and report count, and verify every report retains its server, result and tested revision. Verify the license assets.
+4. Follow the changelog, comparison, CI and download links. Confirm both downloaded executables match the published SHA-256 values and checksum files. Verify the Golem PHARs and source ZIP against `GolemAgent-SHA256SUMS.txt`. Download and parse `validation.json`, confirm its release tag and report count, and verify every report retains its server, result and tested revision. Verify the license assets.
 5. Confirm the README quick start matches the released CLI.
 6. Record any external outage, known limitation, or pending compatibility investigation in the release notes instead of silently omitting it.
 

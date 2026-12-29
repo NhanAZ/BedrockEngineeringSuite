@@ -22,6 +22,12 @@ php -d phar.readonly=0 integrations/golemagent/build.php bin/GolemAgent.phar
 
 The Golem runtime must match the revision, patch and every SHA-256 entry in `runtime-lock.json`. A different runtime is rejected by the plugin at startup.
 
+For release artifacts, run `./tools/package-golem-release.ps1` from the suite
+root. It builds both PHARs and a source ZIP with notices and hashes, then
+rebuilds the PHARs from the ZIP and checks byte equality. PHP's Phar and Zip
+extensions are required. See [release build instructions](RELEASE.md) and the
+[suite release workflow](../../docs/releasing.md).
+
 ## Validation
 
 The repository quality gate lints the plugin PHP, runs the deterministic personality checks, builds a temporary adapter PHAR and verifies its required files. `tests/smoke.php` and `tests/behaviour-smoke.php` need a disposable PocketMine-MP or Axolotl-PM server with the pinned Golem runtime. They are not server-independent tests.

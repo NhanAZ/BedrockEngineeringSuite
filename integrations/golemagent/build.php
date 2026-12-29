@@ -9,17 +9,20 @@ if($argc !== 2 || ini_get('phar.readonly') === '1'){
 }
 $output = $argv[1];
 if(file_exists($output)){ throw new RuntimeException('Output already exists. Choose another output path.'); }
-$phar = new Phar($output);
+require __DIR__ . '/normalize-phar.php';
+$phar = new Phar($output, 0, 'GolemAgent.phar');
 $phar->startBuffering();
-$phar->addFile(__DIR__ . '/plugin.yml', 'plugin.yml');
-$phar->addFile(dirname(__DIR__, 2) . '/LICENSE', 'LICENSE');
-$phar->addFile(__DIR__ . '/runtime-lock.json', 'runtime-lock.json');
-$phar->addFile(dirname(__DIR__, 2) . '/internal/golem/action-schema.json', 'action-schema.json');
-$phar->addFile(__DIR__ . '/GOLEM-LICENSE.txt', 'GOLEM-LICENSE.txt');
+$phar->addFromString('plugin.yml', readGolemSource(__DIR__ . '/plugin.yml'));
+$phar->addFromString('LICENSE', readGolemSource(dirname(__DIR__, 2) . '/LICENSE'));
+$phar->addFromString('runtime-lock.json', readGolemSource(__DIR__ . '/runtime-lock.json'));
+$phar->addFromString('action-schema.json', readGolemSource(dirname(__DIR__, 2) . '/internal/golem/action-schema.json'));
+$phar->addFromString('GOLEM-LICENSE.txt', readGolemSource(__DIR__ . '/GOLEM-LICENSE.txt'));
 foreach(['Agent', 'Actions', 'View', 'Personality', 'Behaviour'] as $class){
-	$phar->addFile(__DIR__ . '/src/' . $class . '.php', 'src/' . $class . '.php');
+	$phar->addFromString('src/' . $class . '.php', readGolemSource(__DIR__ . '/src/' . $class . '.php'));
 }
 $phar->setStub('<?php __HALT_COMPILER();');
 $phar->setSignatureAlgorithm(Phar::SHA256);
 $phar->stopBuffering();
+unset($phar);
+normalizeGolemPhar($output);
 echo "Built $output\n";

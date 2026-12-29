@@ -15,9 +15,25 @@ foreach ($required as $path) {
 		exit(1);
 	}
 }
+foreach(new RecursiveIteratorIterator($phar) as $entry){
+	if(!$entry->isFile()){ continue; }
+	$name = substr($entry->getPathname(), strlen('phar://' . $phar->getPath() . '/'));
+	if(!in_array($name, $required, true)){ throw new RuntimeException("Unexpected adapter PHAR entry: $name"); }
+}
+$root = dirname(__DIR__);
+require $root . '/normalize-phar.php';
+foreach(['plugin.yml', 'runtime-lock.json', 'GOLEM-LICENSE.txt', 'src/Agent.php', 'src/Actions.php',
+	'src/View.php', 'src/Personality.php', 'src/Behaviour.php'] as $path){
+	if(!hash_equals(hash('sha256', readGolemSource($root . '/' . $path)), hash('sha256', $phar[$path]->getContent()))){
+		throw new RuntimeException("The adapter PHAR differs from source: $path");
+	}
+}
+if($phar['LICENSE']->getContent() !== readGolemSource(dirname(__DIR__, 3) . '/LICENSE')){
+	throw new RuntimeException('The adapter PHAR contains a different license.');
+}
 
 $manifest = json_decode($phar['runtime-lock.json']->getContent(), true, 32, JSON_THROW_ON_ERROR);
-if($phar['action-schema.json']->getContent() !== file_get_contents(dirname(__DIR__, 3) . '/internal/golem/action-schema.json')){
+if($phar['action-schema.json']->getContent() !== readGolemSource(dirname(__DIR__, 3) . '/internal/golem/action-schema.json')){
 	throw new RuntimeException('The adapter PHAR contains a different action schema.');
 }
 if (($manifest['revision'] ?? null) !== '18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31' || ($manifest['patch'] ?? null) !== 'bdp-runtime-compat-2') {

@@ -11,3 +11,13 @@ A runtime identifies its protocol and immutable decoder revision. Each platform 
 The support states are `supported`, `security-only` and `archived`. Installation is local state and is independent of the support state. The catalog's structural validator checks references and metadata. It does not authenticate artifacts or establish compatibility by itself.
 
 No downloadable catalog or profile selector is enabled by this schema alone. Catalog generation, selection and installation are tracked in the [roadmap](roadmap.md).
+
+## Generate a catalog
+
+The [catalog tool](../tools/profile-catalog/main.go) accepts one or more runtime manifests and a separately trusted Ed25519 public key in hexadecimal. Each manifest is signed as exact JSON bytes. Its adjacent `.sig` file contains the base64-encoded signature. The manifest names its platform artifacts, their sizes and hashes, source revision and exact profiles.
+
+```powershell
+go run ./tools/profile-catalog -key-hex $TrustedPublisherPublicKey runtime.json
+```
+
+The tool verifies the signature, artifact bytes, Go command identity, platform and clean Git revision before emitting a deterministically ordered catalog to standard output. It rejects missing or conflicting metadata. It never executes the artifact. The public key must come from the publisher's established trust policy, independently of the downloaded files. No production publisher key or signed runtime is supplied by this tool.

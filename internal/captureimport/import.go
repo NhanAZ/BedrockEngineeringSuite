@@ -40,15 +40,18 @@ type observation struct {
 	bytes          []byte
 	declared       *capture.PacketInfo
 	data           map[string]any
+	frame          *FrameRecord
 }
 
 type source struct {
-	start     time.Time
-	version   int
-	protocol  int
-	game      string
-	cacheSize int64
-	count     int
+	start       time.Time
+	version     int
+	versionText string
+	byteOrder   string
+	protocol    int
+	game        string
+	cacheSize   int64
+	count       int
 }
 
 type visitor func(observation) error
@@ -85,6 +88,8 @@ func scan(ctx context.Context, r io.Reader, format string, visit visitor) (sourc
 		err = readProxyPass(r, &s, accept)
 	case "pcap2":
 		err = readPCAP2(r, &s, accept)
+	case "pcap":
+		err = readPCAP(r, &s, accept)
 	default:
 		return s, errors.New("unsupported input format")
 	}
@@ -126,17 +131,24 @@ func Import(ctx context.Context, format, path, destination string) (Result, erro
 		return result, fmt.Errorf("reserve new capture directory: %w", err)
 	}
 	now := meta.start
-	options := map[string]string{"source_format": format, "source_version": fmt.Sprint(meta.version), "source_sha256": result.SHA}
+	options := map[string]string{"source_format": format, "source_version": sourceVersion(meta), "source_sha256": result.SHA}
+	if meta.byteOrder != "" {
+		options["source_byte_order"] = meta.byteOrder
+	}
 	if meta.protocol > 0 {
 		options["source_protocol"] = fmt.Sprint(meta.protocol)
 	}
 	if meta.game != "" {
 		options["source_game_version"] = meta.game
 	}
+	rawLayers := []string{"import.source", "packet.raw"}
+	if format == "pcap" {
+		rawLayers = []string{"import.source", "import.frame"}
+	}
 	recorder, err := capture.New(destination, capture.Options{
 		CaptureID: result.ID, GeneratorName: "bedrock-engineering-suite-import", Version: buildinfo.Version, Commit: buildinfo.Commit,
 		Now: func() time.Time { return now }, Values: options, WriterQueueCapacity: 1,
-		RawLayers:   []string{"import.source", "packet.raw"},
+		RawLayers:   rawLayers,
 		Limitations: []string{"Imported observations only. Source may omit packets. No local body decoding, session verification or resource-pack reconstruction."},
 	})
 	if err != nil {
@@ -159,8 +171,21 @@ func Import(ctx context.Context, format, path, destination string) (Result, erro
 	return result, nil
 }
 
+func sourceVersion(meta source) string {
+	if meta.versionText != "" {
+		return meta.versionText
+	}
+	return fmt.Sprint(meta.version)
+}
+
 func record(ctx context.Context, file *os.File, size int64, r *capture.Recorder, format string, meta source, now *time.Time, result *Result) error {
 	details := map[string]any{"format": format, "version": meta.version, "packets": meta.count}
+	if meta.versionText != "" {
+		details["version"] = meta.versionText
+	}
+	if meta.byteOrder != "" {
+		details["byte_order"] = meta.byteOrder
+	}
 	if format == "pcap2" {
 		details["opaque_cache_bytes"] = meta.cacheSize
 	}
@@ -186,7 +211,21 @@ func record(ctx context.Context, file *os.File, size int64, r *capture.Recorder,
 	}
 	defer func() { _ = saved.Close() }()
 	copied, err := scan(ctx, saved, format, func(o observation) error {
-		event, body, representation := splitPacket(o)
+		var record capture.Record
+		if o.frame != nil {
+			o.frame.SourceSHA256 = result.SHA
+			// #nosec G115 -- Import checked the source size against the 16 GiB limit.
+			o.frame.SourceSize = uint64(size)
+			var err error
+			record, err = o.frame.CaptureRecord(origin.Sequence)
+			if err != nil {
+				return err
+			}
+		} else {
+			record.Event, record.Raw, record.Representation = splitPacket(o)
+			record.MediaType = "application/octet-stream"
+		}
+		event := record.Event
 		event.ParentSequence = &origin.Sequence
 		if event.Error != nil {
 			result.HeaderErrors++
@@ -195,20 +234,23 @@ func record(ctx context.Context, file *os.File, size int64, r *capture.Recorder,
 			result.ClockAdjustments++
 			event.Annotations = append(event.Annotations, "Source time precedes the previous event. Timeline held at the previous time.")
 			if result.ClockAdjustments == 1 {
-				if err := r.AddLimitation("Source clock moved backwards. See source_time on imported records."); err != nil {
+				if err := r.AddLimitation("Source clock moved backwards. See source_time or frame timestamp on imported records."); err != nil {
 					return err
 				}
 			}
 		} else {
 			*now = o.time
 		}
-		o.data["source_time"] = o.time.UTC().Format(time.RFC3339Nano)
-		data, err := json.Marshal(o.data)
-		if err != nil {
-			return err
+		if o.frame == nil {
+			o.data["source_time"] = o.time.UTC().Format(time.RFC3339Nano)
+			data, err := json.Marshal(o.data)
+			if err != nil {
+				return err
+			}
+			event.Data = data
 		}
-		event.Data = data
-		_, err = r.Record(ctx, capture.Record{Event: event, Raw: body, MediaType: "application/octet-stream", Representation: representation})
+		record.Event = event
+		_, err := r.Record(ctx, record)
 		if err == nil {
 			result.Packets++
 		}

@@ -50,7 +50,7 @@ The explanation is evidence navigation, not a protocol verdict. A valid capture 
 
 ## Offline import
 
-`bedrock-engineering-suite import (proxypass|pcap2) INPUT NEW_DIRECTORY` converts a local, finished file to a new private v1 session. Choose one format explicitly. The destination must not exist and its parent must exist. Keep the input unchanged. No login, network traffic, remote retrieval, replay or pack extraction occurs. The viewer marks the session **Imported**. Verification checks local integrity. It cannot authenticate the source or establish gameplay completeness.
+`bedrock-engineering-suite import (proxypass|pcap2|pcap) INPUT NEW_DIRECTORY` converts a local, finished file to a new private v1 session. Choose one format explicitly. The destination must not exist and its parent must exist. Keep the input unchanged. No login, network traffic, remote retrieval, replay or pack extraction occurs. The viewer marks the session **Imported**. Verification checks local integrity. It cannot authenticate the source or establish gameplay completeness.
 
 ```powershell
 bedrock-engineering-suite import proxypass input.jsonl .\captures\observations
@@ -58,21 +58,26 @@ bedrock-engineering-suite inspect --field '/observation/correlation=12' .\captur
 bedrock-engineering-suite inspect --stage RECEIVED --field '/blocked=true' .\captures\observations
 bedrock-engineering-suite import pcap2 input.pcap2 .\captures\btcp
 bedrock-engineering-suite inspect --kind packet.raw --format stats .\captures\btcp
+bedrock-engineering-suite import pcap input.pcap .\captures\frames
+bedrock-engineering-suite inspect --kind import.frame .\captures\frames
 ```
 
 The importer validates framing before creating output. The capture ID combines the format and input SHA-256. Sequence 1 is an `import.source` event referencing the complete private source. Keep this session, byte previews and portable exports private. They can contain personal identifiers, keys, chat, login data and third-party content. Export prints a warning and reports `contains_imported_source`. The source and derived packet bodies both use disk space. The importer checks the copy against the preflight digest and verifies the completed session. The original file stays unchanged.
 
 - **proxypass** accepts the Cloudburst v1 writer's UTF-8 JSON Lines with a start timestamp and base64 packets. A final newline is optional. Empty lines after the header are skipped. A malformed final record is an error. The source game version, if present, is limited to 128 bytes. Protocol and game version are source claims in manifest options. Packet data retains the line number, blocked state, optional observation and foreign packet fields. Select fields using `/packet/...`. Channel names are `proxypass.received`, `proxypass.encoded` and `proxypass` for records without an observation. Correlation comes from the source. No pair is inferred.
 - **pcap2** accepts bedrocktool BTCP v4 raw DEFLATE streams and v5 S2 blocks. It validates the declared cache boundary without interpreting the embedded ZIP. Packet data includes the one-based record number and stored block length. Direction one means client to server. Time precision is milliseconds. No game version is assumed.
+- **pcap** accepts classic PCAP 2.4 in either byte order with microsecond or
+  nanosecond timestamps. Each `import.frame` retains exact link-layer bytes,
+  source offsets, link-type information, snapshot length and source timestamp
+  precision. Unknown link types are retained. The importer does not decode
+  network headers or infer packet direction. PCAPNG is not yet supported.
 
-Each packet refers to sequence 1 as its source. A readable header produces a `packet.raw` event with the exact header in `data.header_hex` and a body-only blob. The importer does not decode foreign packet bodies. Unreadable or conflicting headers produce `packet.decode_error` events with the complete unsplit packet when available. A missing byte field has no blob. An empty field has an empty blob. File order is authoritative. The timeline begins at the ProxyPass header time or first BTCP packet. Equal times are retained. A backwards clock is held at the previous time with a visible annotation and a manifest limitation. The original instant remains in `data.source_time`.
+Each record refers to sequence 1 as its source. For ProxyPass and BTCP, a readable packet header produces a `packet.raw` event with the exact header in `data.header_hex` and a body-only blob. The importer does not decode foreign packet bodies. Unreadable or conflicting headers produce `packet.decode_error` events with the complete unsplit packet when available. A missing byte field has no blob. An empty field has an empty blob. File order is authoritative. The timeline begins at the ProxyPass header time or first BTCP or PCAP record. Equal times are retained. A backwards clock is held at the previous time with a visible annotation and a manifest limitation. The original instant remains in `data.source_time` or the frame timestamp.
 
 The input file and combined expanded packets each have a 16 GiB limit. The packet count limit is 2000000. Each line, stored block and expanded packet is limited to 16 MiB. A limit violation is an error. The command prints a JSON result with the capture ID, source digest, packet, header error and adjusted clock counts. Exit codes are 0 for a verified conversion, 2 for incorrect usage and 1 for file, format, verification or write failure. If a write fails after the destination is reserved, inspect the incomplete directory and retry with a different name. See [ADR 0022](decisions/0022-offline-capture-import.md).
 
-The internal [frame record contract](audits/AUDIT-0410-frame-import-model.md)
-defines how future PCAP and PCAPNG readers retain link-layer bytes, source
-offsets, interface identity and source clock precision. These formats are not
-yet available through the import command.
+The [frame record contract](audits/AUDIT-0410-frame-import-model.md)
+also defines the section and interface metadata needed by a future PCAPNG reader.
 
 ## Event inspection
 

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -28,7 +29,7 @@ func TestImportHelp(t *testing.T) {
 		if args[0] == "import" && (len(args) != 2 || args[1] != "--help") {
 			want = 2
 		}
-		if code != want || !strings.Contains(out.String(), "import (proxypass|pcap2) INPUT NEW_DIRECTORY") {
+		if code != want || !strings.Contains(strings.Join(strings.Fields(out.String()), " "), "import (proxypass|pcap2|pcap) INPUT NEW_DIRECTORY") {
 			t.Fatalf("%v %d %s", args, code, &out)
 		}
 	}
@@ -81,6 +82,28 @@ func TestImportProxyPass(t *testing.T) {
 	diag.Reset()
 	if code := run([]string{"export", root, filepath.Join(dir, "saved.bdpcap")}, &out, &diag); code != 0 || !strings.Contains(out.String(), "contains_imported_source") || !strings.Contains(diag.String(), "entire imported file") {
 		t.Fatal(code, &diag, &out)
+	}
+}
+
+func TestImportClassicPCAP(t *testing.T) {
+	// A little-endian PCAP with one four-byte link-layer frame.
+	input, err := hex.DecodeString("d4c3b2a1020004000000000000000000ffff000001000000" +
+		"01000000000000000400000004000000000102ff")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	path, root := filepath.Join(dir, "input.pcap"), filepath.Join(dir, "capture")
+	if err := os.WriteFile(path, input, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, diag bytes.Buffer
+	if code := run([]string{"import", "pcap", path, root}, &out, &diag); code != 0 ||
+		!strings.Contains(out.String(), `"packets": 1`) {
+		t.Fatalf("import: %d, %s, %s", code, &out, &diag)
+	}
+	if got := inspectOutput(t, root, 0, "--sequence", "2", "--format", "raw"); !bytes.Equal(got, []byte{0, 1, 2, 0xff}) {
+		t.Fatalf("frame bytes = %x", got)
 	}
 }
 

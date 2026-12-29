@@ -203,12 +203,13 @@ The [world save guide](docs/analysis-and-export.md#bedrock-world-save) explains 
 
 ## Import an existing packet file
 
-The [offline importer](docs/analysis-and-export.md#offline-import) accepts Cloudburst ProxyPass v1 JSON Lines and bedrocktool BTCP v4/v5 files. Choose a new destination under an existing private directory.
+The [offline importer](docs/analysis-and-export.md#offline-import) accepts Cloudburst ProxyPass v1 JSON Lines, bedrocktool BTCP v4/v5 and classic PCAP 2.4 files. Choose a new destination under an existing private directory.
 
 ```powershell
 New-Item -ItemType Directory -Force .\captures | Out-Null
 .\bedrock-engineering-suite.exe import proxypass input.jsonl .\captures\converted-proxy
 .\bedrock-engineering-suite.exe import pcap2 input.pcap2 .\captures\converted-btcp
+.\bedrock-engineering-suite.exe import pcap input.pcap .\captures\converted-frames
 .\bedrock-engineering-suite.exe view .\captures\converted-btcp
 ```
 

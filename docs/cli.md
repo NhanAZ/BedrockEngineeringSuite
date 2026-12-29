@@ -57,7 +57,7 @@ Run `pwsh -NoProfile -File .\capture.ps1 run --upstream "HOST:PORT"` with your o
 | [`golem network --server TARGET`](golem-network.md) | Direct protocol client. Enter requests on stdin or use `--input FILE` after preparing a scenario. | Only with `--capture DIR` | On by default. Use `--follow-transfers=false` to stay on the initial server. |
 | [`golem mcp --server TARGET`](golem-mcp.md) | Direct client after the host calls `connect_server`. | Automatic | Off by default. `--follow-transfers` opts in. |
 | [`golem --data DIR`](golem.md) | Control simulated players on a disposable server with Golem and GolemAgent. Use stdin, `--request JSON` or `--input FILE`. | Simulation journal | No network client |
-| [`import proxypass INPUT NEW_DIR` or `import pcap2 INPUT NEW_DIR`](analysis-and-export.md#offline-import) | Reads ProxyPass v1 JSON Lines or bedrocktool BTCP v4/v5 locally. The parent must exist. | New session including the entire source file | No connection |
+| [Offline import](analysis-and-export.md#offline-import) | `import` accepts `proxypass`, `pcap2` or `pcap` and reads a local file. The parent must exist. | New session including the entire source file | No connection |
 
 `TARGET` accepts `HOST:PORT` or `experience:<exact name>`. A followed transfer lets the server select a later destination. Check the server rules and keep captures private.
 

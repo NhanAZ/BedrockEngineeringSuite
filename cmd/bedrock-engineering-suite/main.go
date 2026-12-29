@@ -944,7 +944,7 @@ func runExplain(args []string, stdout, stderr io.Writer) int {
 }
 
 func runImport(args []string, stdout, stderr io.Writer) int {
-	if len(args) != 3 || (args[0] != "proxypass" && args[0] != "pcap2") {
+	if len(args) != 3 || (args[0] != "proxypass" && args[0] != "pcap2" && args[0] != "pcap") {
 		commandGuide(stderr, "import", nil)
 		return 2
 	}

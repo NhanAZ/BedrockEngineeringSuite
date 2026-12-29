@@ -47,7 +47,8 @@ complete record before continuing.
 
 These are process outcomes. Individual commands can have more specific
 conditions. For example, a failed session can pass `verify` when its capture
-is internally consistent. The simulation response has `ok`, a legacy
+is internally consistent. A scenario input read failure exits with 2 for
+the simulation CLI and 1 for the network CLI. The simulation response has `ok`, a legacy
 `error` string and, with the v2 adapter, a `failure` containing `code` and
 `message`. Known codes are documented in the [adapter contract](golem-adapter.md).
 Unknown codes should be preserved. Network scenario failures carry an

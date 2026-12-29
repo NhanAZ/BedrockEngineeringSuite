@@ -123,7 +123,7 @@ func (p *filterParser) expression(minimum int) (*DisplayFilter, error) {
 func (p *filterParser) comparison(field string) (*DisplayFilter, error) {
 	node := &DisplayFilter{field: field}
 	switch field {
-	case "name", "kind", "status", "stage", "connection", "channel", "severity", "source.address", "destination.address", "source.ip", "destination.ip":
+	case "name", "kind", "status", "stage", "session", "connection", "channel", "severity", "source.address", "destination.address", "source.ip", "destination.ip":
 		node.op = p.take()
 		if node.op != "==" && node.op != "!=" && node.op != "contains" {
 			return nil, fmt.Errorf("%s needs ==, != or contains", field)
@@ -225,6 +225,8 @@ func (f *DisplayFilter) matches(e *capture.Event, data *displayData) bool {
 		return f.matchText(e.Channel)
 	case "connection":
 		return f.matchText(e.ConnectionID)
+	case "session":
+		return f.matchText(e.SessionID)
 	case "severity":
 		return f.matchText(string(e.Severity))
 	case "source.address", "source.ip", "source.port":

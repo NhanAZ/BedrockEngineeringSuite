@@ -146,6 +146,21 @@ type Runner struct {
 	config Config
 }
 
+func (r *Runner) sessionID() string {
+	if r.config.clientSessionID != "" {
+		return r.config.clientSessionID
+	}
+	return sessionID
+}
+
+func (r *Runner) connectionID(channel string, hop int) string {
+	id := fmt.Sprintf("%s-%d", channel, hop)
+	if r.config.clientSessionID != "" {
+		return r.config.clientSessionID + "/" + id
+	}
+	return id
+}
+
 // connectionContext tracks the transport lifecycle for the physical client
 // connection currently entering the listener. The listener's resource-pack
 // callback does not receive a *minecraft.Conn, so the transport hook supplies
@@ -249,6 +264,9 @@ func (r *Runner) Run(ctx context.Context) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
+	if r.config.MaxClients > 1 {
+		return r.runConcurrent(ctx)
+	}
 	runCtx, cancelRun := context.WithCancel(ctx)
 	defer cancelRun()
 	live := newLiveReporter(r.config.Output)
@@ -257,13 +275,15 @@ func (r *Runner) Run(ctx context.Context) error {
 		live.Close()
 	}()
 	failures := bedrock.NewFailureSink(cancelRun)
-	observer := bedrock.NewObserver(r.config.Recorder, failures, sessionID, 1, live.RawPacket)
+	observer := bedrock.NewObserver(r.config.Recorder, failures, r.sessionID(), 1, live.RawPacket)
 	live.SetFollowTransfers(r.config.FollowTransfers)
 	downstreamContext := new(connectionContext)
 	downstreamDisconnect := make(chan uint64, 1)
 	stateMu := &sync.RWMutex{}
-	current := &hopState{hop: 1, target: r.config.UpstreamAddress, downstreamID: "downstream-1", upstreamID: "upstream-1"}
+	current := &hopState{hop: 1, target: r.config.UpstreamAddress, downstreamID: r.connectionID("downstream", 1), upstreamID: r.connectionID("upstream", 1)}
 	var pending *hopState
+	var clientIdentity string
+	var identityMu sync.Mutex
 	getAcceptState := func() *hopState {
 		stateMu.RLock()
 		defer stateMu.RUnlock()
@@ -285,14 +305,15 @@ func (r *Runner) Run(ctx context.Context) error {
 		}
 		stateMu.Unlock()
 	}
-	downstreamLogger := slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, sessionID, current.downstreamID, "downstream", live.LibraryLog))
+	downstreamLogger := slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, r.sessionID(), current.downstreamID, "downstream", live.LibraryLog))
 	downstreamNetwork := bedrock.Network{
+		Transport:        r.config.clientNetwork,
 		Datagrams:        r.config.Datagrams,
 		Recorder:         r.config.Recorder,
 		Observer:         observer,
 		Failures:         failures,
 		Logger:           downstreamLogger,
-		SessionID:        sessionID,
+		SessionID:        r.sessionID(),
 		ConnectionID:     current.downstreamID,
 		ConnectionIDFunc: func() string { return getAcceptState().downstreamID },
 		Channel:          "downstream",
@@ -374,6 +395,21 @@ func (r *Runner) Run(ctx context.Context) error {
 		FetchResourcePacks: func(identityData login.IdentityData, clientData login.ClientData, _ []*resource.Pack) []*resource.Pack {
 			state := getAcceptState()
 			state.slot.once.Do(func() {
+				if r.config.clientListener != nil {
+					identityMu.Lock()
+					if clientIdentity == "" {
+						clientIdentity = identityData.Identity
+					} else if identityData.Identity != clientIdentity {
+						state.slot.err = errors.New("transfer client identity does not match the original session")
+					}
+					identityMu.Unlock()
+					if state.slot.err != nil {
+						if conn := state.downstreamConn.Load(); conn != nil {
+							_ = conn.Close()
+						}
+						return
+					}
+				}
 				clientContext := connectionLifecycleContext(downstreamContext, state.downstreamConn.Load())
 				connectCtx, releaseContext := linkedConnectionContext(runCtx, clientContext)
 				defer releaseContext()
@@ -385,7 +421,7 @@ func (r *Runner) Run(ctx context.Context) error {
 						return
 					}
 				}
-				state.upstreamLogger = slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, sessionID, state.upstreamID, "upstream", live.LibraryLog))
+				state.upstreamLogger = slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, r.sessionID(), state.upstreamID, "upstream", live.LibraryLog))
 				transport := r.config.UpstreamNetwork
 				connectTarget := state.target
 				// A Transfer packet carries a host and port, but current Bedrock
@@ -406,7 +442,7 @@ func (r *Runner) Run(ctx context.Context) error {
 				state.upstreamNetwork = bedrock.Network{
 					Datagrams: r.config.Datagrams,
 					Transport: transport, Recorder: r.config.Recorder, Observer: observer, Failures: failures,
-					Logger: state.upstreamLogger, SessionID: sessionID, ConnectionID: state.upstreamID,
+					Logger: state.upstreamLogger, SessionID: r.sessionID(), ConnectionID: state.upstreamID,
 					Channel: "upstream", Hop: state.hop, ReadDirection: capture.DirectionServerToClient,
 					WriteDirection: capture.DirectionClientToServer,
 					PayloadMetadataFunc: func() map[string]any {
@@ -475,8 +511,15 @@ func (r *Runner) Run(ctx context.Context) error {
 	defer stopAccept()
 
 	actualAddress := listener.Addr().String()
-	live.Info("Listening on %s and forwarding to %s.", actualAddress, r.config.UpstreamAddress)
-	if err := r.record("proxy.listening", capture.SeverityInfo, map[string]any{"listen_address": actualAddress}); err != nil {
+	listenKind := "proxy.listening"
+	listenData := map[string]any{"listen_address": actualAddress}
+	if r.config.clientListener == nil {
+		live.Info("Listening on %s and forwarding to %s.", actualAddress, r.config.UpstreamAddress)
+	} else {
+		listenKind = "proxy.session_listener"
+		listenData = map[string]any{"transfer_address": actualAddress}
+	}
+	if err := r.record(listenKind, capture.SeverityInfo, listenData); err != nil {
 		return err
 	}
 
@@ -594,7 +637,7 @@ func (r *Runner) Run(ctx context.Context) error {
 			clientGUID, _ := state.slot.conn.RakNetClientGUID()
 			nextHop = &hopState{
 				hop: state.hop + 1, target: target,
-				downstreamID: fmt.Sprintf("downstream-%d", state.hop+1), upstreamID: fmt.Sprintf("upstream-%d", state.hop+1),
+				downstreamID: r.connectionID("downstream", state.hop+1), upstreamID: r.connectionID("upstream", state.hop+1),
 				transferLocalAddr: udpAddress(state.slot.conn.LocalAddr()), transferClientGUID: clientGUID,
 				transferReady: make(chan struct{}),
 			}
@@ -607,6 +650,9 @@ func (r *Runner) Run(ctx context.Context) error {
 			}
 			if err := r.prepareTransferHop(runCtx, nextHop, state.hop+1, state.upstreamLogger, failures, live); err != nil {
 				return err
+			}
+			if r.config.clientListener != nil {
+				r.config.clientListener.armTransfer()
 			}
 			close(nextHop.transferReady)
 			live.Info("Following transfer to %s. Waiting for the client to reconnect", followed.target)
@@ -676,8 +722,8 @@ func (r *Runner) RunPacksOnly(ctx context.Context) (runErr error) {
 	}()
 	failures := bedrock.NewFailureSink(cancelRun)
 	const connectionID = "upstream-1"
-	observer := bedrock.NewObserver(r.config.Recorder, failures, sessionID, 1, live.RawPacket)
-	logger := slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, sessionID, connectionID, "upstream", live.LibraryLog))
+	observer := bedrock.NewObserver(r.config.Recorder, failures, r.sessionID(), 1, live.RawPacket)
+	logger := slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, r.sessionID(), connectionID, "upstream", live.LibraryLog))
 	live.SetHop(1)
 	if err := r.record("proxy.start", capture.SeverityInfo, r.startProfile(map[string]any{
 		"mode":                   "packs_only",
@@ -698,7 +744,7 @@ func (r *Runner) RunPacksOnly(ctx context.Context) (runErr error) {
 		Observer:       observer,
 		Failures:       failures,
 		Logger:         logger,
-		SessionID:      sessionID,
+		SessionID:      r.sessionID(),
 		ConnectionID:   connectionID,
 		Channel:        "upstream",
 		Hop:            1,
@@ -829,7 +875,7 @@ func (r *Runner) runHop(runCtx context.Context, localAddress string, state *hopS
 	}
 	live.Info("Session spawned - downstream latency %s, upstream latency %s (hop %d)", clientConn.Latency(), serverConn.Latency(), state.hop)
 	transferAddress := strings.TrimSpace(clientConn.ClientData().ServerAddress)
-	if transferAddress == "" {
+	if transferAddress == "" || r.config.clientListener != nil {
 		transferAddress = localAddress
 	}
 	first := make(chan error, 2)
@@ -904,8 +950,8 @@ func (r *Runner) probeTransferRoute(ctx context.Context, target string, localAdd
 		Transport:      transport,
 		Recorder:       r.config.Recorder,
 		Failures:       failures,
-		SessionID:      sessionID,
-		ConnectionID:   fmt.Sprintf("upstream-%d", hop),
+		SessionID:      r.sessionID(),
+		ConnectionID:   r.connectionID("upstream", hop),
 		Channel:        "upstream",
 		Hop:            hop,
 		BestEffortPing: true,
@@ -1033,7 +1079,7 @@ func (r *Runner) connectUpstream(ctx context.Context, target string, network bed
 	// The connection's pack list is therefore authoritative at this point.
 	resourcePacks := conn.ResourcePacks()
 	resourcePacks = urlResourcePacks.Merge(resourcePacks)
-	if err := bedrock.RecordResourcePacks(ctx, r.config.Recorder, sessionID, connectionID, hop, conn.RemoteAddr(), conn.LocalAddr(), resourcePacks, bedrock.ResourcePackCaptureOptions{
+	if err := bedrock.RecordResourcePacks(ctx, r.config.Recorder, r.sessionID(), connectionID, hop, conn.RemoteAddr(), conn.LocalAddr(), resourcePacks, bedrock.ResourcePackCaptureOptions{
 		Decrypt: r.config.DecryptResourcePacks,
 	}); err != nil {
 		return nil, nil, closeAfterUpstreamError(conn, err)
@@ -1414,7 +1460,7 @@ func (r *Runner) recordDecoded(decoded packet.Packet, direction capture.Directio
 	data, encodeErr := r.structuredView(decoded)
 	if encodeErr != nil {
 		_, recordErr := r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-			SessionID:    sessionID,
+			SessionID:    r.sessionID(),
 			ConnectionID: connectionID,
 			Hop:          hop,
 			Kind:         "packet.decode_error",
@@ -1436,7 +1482,7 @@ func (r *Runner) recordDecoded(decoded packet.Packet, direction capture.Directio
 		}
 	}
 	event, err := r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		SessionID:    sessionID,
+		SessionID:    r.sessionID(),
 		ConnectionID: connectionID,
 		Hop:          hop,
 		Kind:         kind,
@@ -1494,7 +1540,7 @@ func (r *Runner) recordForwardTiming(decodedEvent capture.Event, direction captu
 		return fmt.Errorf("encode forward timing for %s: %w", name, err)
 	}
 	_, err = r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		SessionID:    sessionID,
+		SessionID:    r.sessionID(),
 		ConnectionID: connectionID,
 		Hop:          hop,
 		Kind:         "bridge.forward_timing",
@@ -1523,7 +1569,7 @@ func (r *Runner) recordTransferRewrite(original, rewritten *packet.Transfer, tar
 		return fmt.Errorf("encode Transfer rewrite view: %w", err)
 	}
 	_, err = r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		SessionID: sessionID, ConnectionID: connectionID, Hop: hop,
+		SessionID: r.sessionID(), ConnectionID: connectionID, Hop: hop,
 		Kind: "packet.transfer_rewrite", Severity: capture.SeverityInfo,
 		Direction: capture.DirectionServerToClient, Channel: "bridge", Stage: "pre_forward_mutation",
 		Packet:      &capture.PacketInfo{ID: rewritten.ID(), Name: "Transfer", GoType: reflect.TypeOf(rewritten).String(), DecodeStatus: "decoded"},
@@ -1555,7 +1601,7 @@ func (r *Runner) recordStructuredViewAtHop(kind string, value any, direction cap
 	data, encodeErr := r.structuredView(value)
 	if encodeErr != nil {
 		_, recordErr := r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-			SessionID: sessionID, ConnectionID: connectionID, Hop: hop,
+			SessionID: r.sessionID(), ConnectionID: connectionID, Hop: hop,
 			Kind: "capture.view_error", Severity: capture.SeverityError, Direction: direction,
 			Channel: channel, Stage: stage,
 			Error: &capture.ErrorInfo{Operation: "encode " + kind, Message: encodeErr.Error(), Type: fmt.Sprintf("%T", encodeErr)},
@@ -1563,7 +1609,7 @@ func (r *Runner) recordStructuredViewAtHop(kind string, value any, direction cap
 		return recordErr
 	}
 	_, err := r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		SessionID: sessionID, ConnectionID: connectionID, Hop: hop,
+		SessionID: r.sessionID(), ConnectionID: connectionID, Hop: hop,
 		Kind: kind, Severity: capture.SeverityInfo, Direction: direction,
 		Channel: channel, Stage: stage, Data: data, Annotations: annotations,
 	}})
@@ -1587,7 +1633,7 @@ func (r *Runner) structuredView(value any) ([]byte, error) {
 
 func (r *Runner) recordNetworkErrorAtHop(kind string, direction capture.Direction, channel, connectionID string, hop int, operation string, operationErr error) error {
 	_, err := r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		SessionID:    sessionID,
+		SessionID:    r.sessionID(),
 		ConnectionID: connectionID,
 		Hop:          hop,
 		Kind:         kind,
@@ -1602,7 +1648,7 @@ func (r *Runner) recordNetworkErrorAtHop(kind string, direction capture.Directio
 
 func (r *Runner) recordPacketDecodeErrorAtHop(packetInfo capture.PacketInfo, direction capture.Direction, channel, connectionID string, hop int, operation string, operationErr error) error {
 	_, err := r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		SessionID:    sessionID,
+		SessionID:    r.sessionID(),
 		ConnectionID: connectionID,
 		Hop:          hop,
 		Kind:         "packet.decode_error",
@@ -1644,7 +1690,7 @@ func (r *Runner) recordAtHop(kind string, severity capture.Severity, value any, 
 		}
 	}
 	_, err = r.config.Recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		SessionID: sessionID,
+		SessionID: r.sessionID(),
 		Hop:       hop,
 		Kind:      kind,
 		Severity:  severity,

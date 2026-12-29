@@ -45,11 +45,13 @@ func run() (runErr error) {
 	}
 	if _, err := recorder.Record(context.Background(), capture.Record{
 		Event: capture.Event{
-			Kind:        "packet.decoded",
-			Direction:   capture.DirectionServerToClient,
-			Channel:     "bridge",
-			Source:      &capture.Endpoint{Network: "udp", Address: "192.0.2.1:19132"},
-			Destination: &capture.Endpoint{Network: "udp", Address: "[2001:db8::1]:12345"},
+			SessionID:    "fixture-1",
+			ConnectionID: "fixture-1/downstream-1",
+			Kind:         "packet.decoded",
+			Direction:    capture.DirectionServerToClient,
+			Channel:      "bridge",
+			Source:       &capture.Endpoint{Network: "udp", Address: "192.0.2.1:19132"},
+			Destination:  &capture.Endpoint{Network: "udp", Address: "[2001:db8::1]:12345"},
 			Packet: &capture.PacketInfo{
 				ID:           58,
 				Name:         "LevelChunk",
@@ -64,11 +66,13 @@ func run() (runErr error) {
 		return err
 	}
 	if _, err := recorder.Record(context.Background(), capture.Record{Event: capture.Event{
-		Kind:      "packet.decode_error",
-		Severity:  capture.SeverityError,
-		Direction: capture.DirectionClientToServer,
-		Packet:    &capture.PacketInfo{ID: 9, Name: "Text", DecodeStatus: "decode_error"},
-		Error:     &capture.ErrorInfo{Operation: "decode", Message: "synthetic decode failure"},
+		SessionID:    "fixture-2",
+		ConnectionID: "fixture-2/downstream-1",
+		Kind:         "packet.decode_error",
+		Severity:     capture.SeverityError,
+		Direction:    capture.DirectionClientToServer,
+		Packet:       &capture.PacketInfo{ID: 9, Name: "Text", DecodeStatus: "decode_error"},
+		Error:        &capture.ErrorInfo{Operation: "decode", Message: "synthetic decode failure"},
 	}}); err != nil {
 		return err
 	}

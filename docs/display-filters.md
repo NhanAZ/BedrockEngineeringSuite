@@ -5,6 +5,11 @@ the same parser. Combine predicates with `and`, `or`, `not` and parentheses.
 The existing metadata fields include packet ID, name, direction, sequence,
 length and decode status. See the [metadata study](research/display-filters.md).
 
+Use `session == "session-2"` to select one logical proxy client in a
+concurrent capture. The `connection` field selects an individual connection
+within that session. The viewer offers both fields in the selected event's
+metadata filter suggestions.
+
 Endpoint predicates use the source and destination recorded on the event.
 `source.address` and `destination.address` compare the original address
 strings using `==`, `!=` or `contains`. The `.ip` fields compare parsed

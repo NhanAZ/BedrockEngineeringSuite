@@ -70,11 +70,12 @@ For a read-only MCP host, use `golem mcp --capture DIR` without `--server`. With
 | Option | Default and behavior |
 | --- | --- |
 | `--listen ADDRESS` | `127.0.0.1:19132`. Use a specific reachable address for transfers. |
+| `--max-clients N` | `1` by default. Values from 2 through 16 enable isolated concurrent sessions. Not available with `--packs-only`. |
 | `--follow-transfers` | Off. When enabled, the client reconnects through the listener on the next hop. |
 | `--auth device` | Uses the selected Microsoft account upstream. Reserve `--auth none` for a controlled offline server. |
 | `--allow-unauthenticated-client` | Off. Disables downstream Xbox authentication independently of upstream authentication. |
 | `--connect-timeout DURATION` | `15m` per upstream login and pack exchange. Use a positive duration up to `30m`. |
-| `--packs-only` | Off. Omit `--listen` and leave `--follow-transfers` and `--allow-unauthenticated-client` disabled in this mode. |
+| `--packs-only` | Off. Omit `--listen` and leave `--follow-transfers`, `--allow-unauthenticated-client` and `--max-clients` at their defaults in this mode. |
 | `--capture-root DIR` | Creates a timestamped session under `captures` by default. |
 | `--capture DIR` | Uses this exact missing or empty directory instead of generating a name under the root. |
 | `--web-viewer` | Off. Opens the [live loopback viewer](analysis-and-export.md#local-capture-viewer). Keep its URL private. |
@@ -84,6 +85,20 @@ For a read-only MCP host, use `golem mcp --capture DIR` without `--server`. With
 | `--max-decompressed-bytes N` | Downstream batch limit in bytes. Zero restores the default of 67108864 (64 MiB). |
 | `--decoded-binary-preview N` | Preview length in bytes. Zero restores the default of 32. |
 | `--max-decoded-items N` | Zero keeps all items in each decoded collection. A positive limit bounds the structured view. Raw blobs remain separate. |
+
+With multiple clients, each accepted client gets a separate session and
+connection IDs in the same capture. Upstream connections and pack exchanges
+are independent. All upstream dials use the configured account, so the
+destination may limit simultaneous logins for that account.
+
+When `--follow-transfers` is enabled with multiple clients, each session
+advertises its own ephemeral UDP port for reconnects on the listener host.
+Allow those ports through the local firewall and use a concrete reachable
+listen address. A reconnect must present the original client identity.
+The shared listener's pre-login datagrams belong to `proxy-listener` when
+socket capture is enabled. Use the session and connection IDs to distinguish
+the subsequent traffic in the capture. Some derived views aggregate the
+whole capture.
 
 ### Accounts
 

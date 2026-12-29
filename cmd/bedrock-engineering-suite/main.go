@@ -514,6 +514,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 	authMode := flags.String("auth", "device", "upstream authentication `mode` (device or none)")
 	allowUnauthenticated := flags.Bool("allow-unauthenticated-client", false, "disable Xbox authentication for the connecting client")
 	followTransfers := flags.Bool("follow-transfers", false, "rewrite server transfers to the local listener and follow subsequent hops")
+	maxClients := flags.Int("max-clients", 1, "maximum simultaneous downstream clients (1–16)")
 	syncEachEvent := flags.Bool("sync-each-event", false, "sync new blobs and events on the asynchronous writer")
 	maxDecompressed := flags.Int("max-decompressed-bytes", 64<<20, "downstream decompressed batch limit")
 	binaryPreview := flags.Int("decoded-binary-preview", 32, "decoded binary preview bytes")
@@ -533,6 +534,9 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 	if *connectTimeout <= 0 || *connectTimeout > 30*time.Minute {
 		return usageError(stderr, flags.Name(), "--connect-timeout must be positive and at most 30m.")
 	}
+	if *maxClients < 1 || *maxClients > 16 {
+		return usageError(stderr, flags.Name(), "--max-clients must be between 1 and 16.")
+	}
 	if *packsOnly {
 		listenSpecified := false
 		flags.Visit(func(parsed *flag.Flag) {
@@ -540,8 +544,8 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 				listenSpecified = true
 			}
 		})
-		if listenSpecified || *followTransfers || *allowUnauthenticated {
-			return usageError(stderr, flags.Name(), "--packs-only cannot be combined with --listen, --follow-transfers, or --allow-unauthenticated-client.")
+		if listenSpecified || *followTransfers || *allowUnauthenticated || *maxClients != 1 {
+			return usageError(stderr, flags.Name(), "--packs-only cannot be combined with --listen, --follow-transfers, --allow-unauthenticated-client, or --max-clients greater than 1.")
 		}
 	}
 	tokenSource, accountName, code := configureSessionAuth(*authMode, stderr, true)
@@ -660,6 +664,7 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 
 	tap := bedrock.NewDatagramCapture(recorder, *datagrams)
 	runner, err := proxy.New(proxy.Config{
+		MaxClients:                 *maxClients,
 		Datagrams:                  tap,
 		ListenAddress:              *listen,
 		PacksOnly:                  *packsOnly,

@@ -70,6 +70,7 @@ func eventFilterSuggestions(e capture.Event) []filterSuggestion {
 	add("channel", e.Channel)
 	add("stage", e.Stage)
 	add("severity", string(e.Severity))
+	add("session", e.SessionID)
 	add("connection", e.ConnectionID)
 	if e.Packet != nil {
 		add("name", e.Packet.Name)

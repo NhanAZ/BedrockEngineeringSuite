@@ -15,6 +15,11 @@ import (
 )
 
 type Config struct {
+	// MaxClients bounds simultaneous downstream sessions. Zero selects one.
+	MaxClients                 int
+	clientNetwork              minecraft.Network
+	clientSessionID            string
+	clientListener             *sessionListener
 	Datagrams                  *bedrock.DatagramCapture
 	ListenAddress              string
 	PacksOnly                  bool
@@ -33,6 +38,15 @@ type Config struct {
 }
 
 func (c *Config) normalize() error {
+	if c.MaxClients == 0 {
+		c.MaxClients = 1
+	}
+	if c.MaxClients < 1 || c.MaxClients > 16 {
+		return errors.New("maximum clients must be between 1 and 16")
+	}
+	if c.PacksOnly && c.MaxClients != 1 {
+		return errors.New("maximum clients cannot be changed in packs-only mode")
+	}
 	if c.Recorder == nil {
 		return errors.New("capture recorder is required")
 	}

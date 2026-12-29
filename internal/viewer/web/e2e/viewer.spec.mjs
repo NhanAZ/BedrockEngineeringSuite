@@ -1,6 +1,20 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
+test("filters a selected client session without mixing connections", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto("/playwright-test/");
+  await expect(page.locator("[data-sequence]")).toHaveCount(2);
+  await page.locator('[data-sequence="1"]').click();
+  await page.getByText("Apply event metadata as filter").click();
+  await page.getByRole("button", { name: "session = fixture-1" }).click();
+  await expect(page.locator("[data-sequence]")).toHaveCount(1);
+  await expect(page.locator("[data-sequence]")).toHaveAttribute("data-sequence", "1");
+  expect(errors).toEqual([]);
+});
+
 const viewports = [
   { name: "small phone", width: 320, height: 720 },
   { name: "phone", width: 390, height: 844 },

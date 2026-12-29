@@ -63,6 +63,7 @@ type Viewer struct {
 
 type eventIndex struct {
 	Row
+	session             string
 	connection          string
 	source, destination *capture.Endpoint
 	offset              int64
@@ -513,7 +514,7 @@ func (f *eventFilter) matches(row *eventIndex, data *capture.Event) bool {
 		e := capture.Event{
 			Sequence: row.Sequence, Packet: row.Packet, Direction: row.Direction,
 			Hop: row.Hop, Kind: row.Kind, Severity: row.Severity, Stage: row.Stage,
-			ConnectionID: row.connection, Channel: row.Channel,
+			SessionID: row.session, ConnectionID: row.connection, Channel: row.Channel,
 			Source: row.source, Destination: row.destination,
 		}
 		if row.Blob != nil {
@@ -917,7 +918,7 @@ func makeRow(event capture.Event) eventIndex {
 	if event.Error != nil {
 		searchParts = append(searchParts, event.Error.Operation, event.Error.Message, event.Error.Type)
 	}
-	return eventIndex{Row: row, connection: event.ConnectionID, source: event.Source, destination: event.Destination,
+	return eventIndex{Row: row, session: event.SessionID, connection: event.ConnectionID, source: event.Source, destination: event.Destination,
 		search: strings.ToLower(strings.Join(searchParts, " "))}
 }
 

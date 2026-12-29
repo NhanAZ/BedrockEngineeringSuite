@@ -9,6 +9,30 @@ import (
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
 
+func TestSessionFilterKeepsConcurrentClientsSeparate(t *testing.T) {
+	event := capture.Event{SessionID: "session-2", ConnectionID: "session-2/downstream-1", Kind: "session.spawned"}
+	filter, err := analysis.ParseDisplayFilter(`session == "session-2" and connection == "session-2/downstream-1"`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matcher := eventFilter{display: filter}
+	row := makeRow(event)
+	if !matcher.matches(&row, nil) {
+		t.Fatal("session filter did not match indexed event")
+	}
+	event.SessionID = "session-1"
+	row = makeRow(event)
+	if matcher.matches(&row, nil) {
+		t.Fatal("session filter matched another session")
+	}
+	for _, suggestion := range eventFilterSuggestions(event) {
+		if suggestion.Expression == `session == "session-1"` {
+			return
+		}
+	}
+	t.Fatal("missing session filter suggestion")
+}
+
 func TestFilterSuggestionsUseParserAndObservedValues(t *testing.T) {
 	values := filterValues{Kinds: []string{"packet.\"decoded"}, Packets: []string{"UpdateBlock"},
 		Directions: []string{"server_to_client", "unknown"}}

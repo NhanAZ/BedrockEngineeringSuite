@@ -24,6 +24,30 @@ type InstalledRuntime struct {
 	ManifestPath string
 }
 
+// RuntimeInventory describes verified installations and their profile selections.
+type RuntimeInventory struct {
+	Catalog  Catalog
+	Runtimes []InstalledRuntime
+	Previous map[string]string
+}
+
+func InspectInstalledRuntimes(root string, key ed25519.PublicKey) (RuntimeInventory, error) {
+	var inventory RuntimeInventory
+	records, err := ListRuntimes(root, key)
+	if err != nil {
+		return inventory, err
+	}
+	state, err := readRuntimeState(root)
+	if err != nil {
+		return inventory, err
+	}
+	catalog, _, err := catalogForState(records, state)
+	if err != nil {
+		return inventory, err
+	}
+	return RuntimeInventory{Catalog: catalog, Runtimes: records, Previous: state.Previous}, nil
+}
+
 type runtimeState struct {
 	Schema   string            `json:"schema"`
 	Active   map[string]string `json:"active"`

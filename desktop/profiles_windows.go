@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/ed25519"
 	"fmt"
 	goruntime "runtime"
 
@@ -16,8 +17,19 @@ type BedrockProfile struct {
 
 type BedrockProfileList struct {
 	Profiles    []BedrockProfile
+	Runtimes    []BedrockRuntime
 	CanDownload bool
 	Warning     string
+}
+
+type BedrockRuntime struct {
+	ID, SourceRevision string
+	Profiles           []BedrockRuntimeProfile
+}
+
+type BedrockRuntimeProfile struct {
+	ID                           string
+	Active, Previous, Selectable bool
 }
 
 func profileView(p bedrockprofile.Profile, installed, bundled bool) BedrockProfile {
@@ -41,17 +53,41 @@ func (d *Desktop) BedrockProfiles() BedrockProfileList {
 		list.Warning = err.Error()
 		return list
 	}
-	catalog, _, err := bedrockprofile.InstalledCatalog(root, key)
+	inventory, err := bedrockprofile.InspectInstalledRuntimes(root, key)
 	if err != nil {
 		list.Warning = err.Error()
 		return list
 	}
-	for _, p := range catalog.Profiles {
-		if p.ID != bundled.ID {
+	active := map[string]string{}
+	for _, p := range inventory.Catalog.Profiles {
+		active[p.ID] = p.RuntimeID
+		if p.ID == bundled.ID {
+			list.Profiles[0] = profileView(p, true, false)
+		} else {
 			list.Profiles = append(list.Profiles, profileView(p, true, false))
 		}
 	}
+	for _, record := range inventory.Runtimes {
+		m := record.Manifest
+		r := BedrockRuntime{ID: m.Runtime.ID, SourceRevision: m.SourceRevision}
+		for _, p := range m.Profiles {
+			r.Profiles = append(r.Profiles, BedrockRuntimeProfile{
+				ID: p.ID, Active: active[p.ID] == r.ID, Previous: inventory.Previous[p.ID] == r.ID,
+				Selectable: p.Support != bedrockprofile.Archived,
+			})
+		}
+		list.Runtimes = append(list.Runtimes, r)
+	}
 	return list
+}
+
+func runtimeManager() (string, ed25519.PublicKey, error) {
+	key, err := bedrockprofile.PublisherKey()
+	if err != nil {
+		return "", nil, err
+	}
+	root, err := bedrockprofile.RuntimeRoot()
+	return root, key, err
 }
 
 // InspectBedrockManifest verifies metadata without downloading an executable.
@@ -87,4 +123,37 @@ func (d *Desktop) InstallBedrockProfile(address, selection string) error {
 	}
 	_, err = bedrockprofile.Install(context.Background(), root, address, selection, key, nil)
 	return err
+}
+
+func (d *Desktop) UpdateBedrockProfile(address, selection string) error {
+	root, key, err := runtimeManager()
+	if err != nil {
+		return err
+	}
+	_, err = bedrockprofile.UpdateRuntime(context.Background(), root, address, selection, key, nil)
+	return err
+}
+
+func (d *Desktop) ActivateBedrockRuntime(profile, runtime string) error {
+	root, key, err := runtimeManager()
+	if err != nil {
+		return err
+	}
+	return bedrockprofile.ActivateRuntime(root, profile, runtime, key)
+}
+
+func (d *Desktop) RollbackBedrockProfile(profile string) error {
+	root, key, err := runtimeManager()
+	if err != nil {
+		return err
+	}
+	return bedrockprofile.RollbackRuntime(root, profile, key)
+}
+
+func (d *Desktop) RemoveBedrockRuntime(runtime string) error {
+	root, key, err := runtimeManager()
+	if err != nil {
+		return err
+	}
+	return bedrockprofile.RemoveRuntime(root, runtime, key)
 }

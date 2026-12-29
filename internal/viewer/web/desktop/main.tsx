@@ -216,6 +216,7 @@ function Workspace() {
   const [manifestAddress, setManifestAddress] = useState("");
   const [remoteProfiles, setRemoteProfiles] = useState<BedrockProfile[]>([]);
   const [profileBusy, setProfileBusy] = useState(false);
+  const [removeRuntime, setRemoveRuntime] = useState("");
   const [servers, targets] = useState<Target[]>(() => stored("targets", []));
   const [server, edit] = useState<Target>({ name: "", address: "" });
   const [editing, index] = useState(-1);
@@ -229,6 +230,15 @@ function Workspace() {
   const [palette, command] = useState(false);
   const [find, filter] = useState("");
   const fail = useCallback((e: unknown) => report(e instanceof Error ? e.message : String(e)), []);
+  async function manageRuntime(action: () => Promise<void>) {
+    setProfileBusy(true);
+    report("");
+    try {
+      await action();
+      setBedrockProfiles(await bridge.BedrockProfiles());
+      setRemoveRuntime("");
+    } catch (e) { fail(e); } finally { setProfileBusy(false); }
+  }
   const refresh = useCallback(async () => {
     if (!library) return;
     const id = ++request.current;
@@ -972,26 +982,46 @@ function Workspace() {
               })()}
             >Check signed manifest</Button>
           </div>
-          {profileBusy && <p>Verifying runtime metadata or installing the selected profile…</p>}
+          {profileBusy && <p>Verifying or managing runtime profiles…</p>}
           {remoteProfiles.map((p) => {
-            const installed = bedrockProfiles?.Profiles.some((i) => i.ID === p.ID && i.Installed);
+            const installed = bedrockProfiles?.Runtimes?.some((r) => r.ID === p.RuntimeID) ||
+              bedrockProfiles?.Profiles.some((i) => i.ID === p.ID && i.RuntimeID === p.RuntimeID && i.Installed);
+            const update = bedrockProfiles?.Profiles.some((i) => i.ID === p.ID && i.Installed && !i.Bundled);
             return (
               <div className="actions" key={p.ID}>
                 <span>{p.GameVersion} · {p.Channel} · protocol {p.Protocol} · {p.Support}</span>
                 <Button
                   variant="outline"
                   disabled={profileBusy || installed || p.Support === "archived"}
-                  onClick={() => void (async () => {
-                    setProfileBusy(true);
-                    try {
-                      await bridge.InstallBedrockProfile(manifestAddress.trim(), p.ID);
-                      setBedrockProfiles(await bridge.BedrockProfiles());
-                    } catch (e) { fail(e); } finally { setProfileBusy(false); }
-                  })()}
-                >{installed ? "Installed" : "Verify and install"}</Button>
+                  onClick={() => void manageRuntime(() => update
+                    ? bridge.UpdateBedrockProfile(manifestAddress.trim(), p.ID)
+                    : bridge.InstallBedrockProfile(manifestAddress.trim(), p.ID))}
+                >{installed ? "Installed" : update ? "Verify and update" : "Verify and install"}</Button>
               </div>
             );
           })}
+          {!!bedrockProfiles?.Runtimes?.length && <div className="runtime-list">
+            <h3>Installed runtimes</h3>
+            {bedrockProfiles.Runtimes.map((r) => <div className="runtime-entry" key={r.ID}>
+              <strong>{r.ID}</strong>
+              <small>Source revision {r.SourceRevision}</small>
+              {r.Profiles.map((p) => <div className="actions" key={p.ID}>
+                <span>{p.ID}{p.Active ? " · active" : ""}</span>
+                {!p.Active && p.Selectable && <Button variant="outline" disabled={profileBusy}
+                  onClick={() => void manageRuntime(() => bridge.ActivateBedrockRuntime(p.ID, r.ID))}>Activate</Button>}
+                {p.Previous && <Button variant="outline" disabled={profileBusy}
+                  onClick={() => void manageRuntime(() => bridge.RollbackBedrockProfile(p.ID))}>Roll back</Button>}
+              </div>)}
+              <div className="actions">
+                {removeRuntime === r.ID ? <>
+                  <span>Remove this runtime and its files?</span>
+                  <Button variant="destructive" disabled={profileBusy}
+                    onClick={() => void manageRuntime(() => bridge.RemoveBedrockRuntime(r.ID))}>Confirm removal</Button>
+                  <Button variant="outline" disabled={profileBusy} onClick={() => setRemoveRuntime("")}>Cancel</Button>
+                </> : <Button variant="outline" disabled={profileBusy} onClick={() => setRemoveRuntime(r.ID)}>Remove runtime</Button>}
+              </div>
+            </div>)}
+          </div>}
         </section>
         <section className="panel">
           <h2>Appearance</h2>

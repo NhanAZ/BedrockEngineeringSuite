@@ -47,6 +47,10 @@ async function setup(page) {
       Support: "supported", RuntimeID: "suite-2193", Installed: false, Bundled: false,
     };
     let installed = false;
+    let active = older.RuntimeID;
+    let previous = "";
+    let updated = false;
+    const next = { ...older, RuntimeID: "suite-2193-next" };
     window.go = {
       main: {
         Desktop: {
@@ -72,11 +76,28 @@ async function setup(page) {
           }),
           Accounts: async () => [],
           BedrockProfiles: async () => ({
-            Profiles: installed ? [bundled, { ...older, Installed: true }] : [bundled],
+            Profiles: installed ? [bundled, { ...older, RuntimeID: active, Installed: true }] : [bundled],
+            Runtimes: installed ? [older.RuntimeID, ...(updated ? [next.RuntimeID] : [])].map((id) => ({
+              ID: id, SourceRevision: "a".repeat(40),
+              Profiles: [{ ID: older.ID, Active: id === active, Previous: id === previous, Selectable: true }],
+            })) : [],
             CanDownload: true, Warning: "",
           }),
-          InspectBedrockManifest: async () => [older],
+          InspectBedrockManifest: async (address) => [address.endsWith("/runtime.json") ? older : next],
           InstallBedrockProfile: async () => { installed = true; },
+          UpdateBedrockProfile: async (address) => {
+            if (address.endsWith("/fail")) throw new Error("Runtime signature verification failed");
+            updated = true;
+            previous = active;
+            active = next.RuntimeID;
+          },
+          ActivateBedrockRuntime: async (_profile, id) => { previous = active; active = id; },
+          RollbackBedrockProfile: async () => { [active, previous] = [previous, active]; },
+          RemoveBedrockRuntime: async (id) => {
+            if (id === active) throw new Error("Activate another build before removal");
+            updated = false;
+            if (previous === id) previous = "";
+          },
           Status: async () => job,
           Start: async (q) => {
             window.runs.push(q);
@@ -120,6 +141,36 @@ test("desktop navigation and packet inspector use the same viewer API", async ({
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
+  expect(errors).toEqual([]);
+});
+
+test("runtime updates, rollback and removal preserve the active profile on failure", async ({ page }) => {
+  const errors = await setup(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const address = page.getByLabel("Signed runtime manifest URL");
+  await address.fill("https://example.test/runtime.json");
+  await page.getByRole("button", { name: "Check signed manifest" }).click();
+  await page.getByRole("button", { name: "Verify and install" }).click();
+  await page.getByLabel("Bedrock version profile").selectOption("stable-1.26.50");
+  await address.fill("https://example.test/fail");
+  await page.getByRole("button", { name: "Check signed manifest" }).click();
+  await page.getByRole("button", { name: "Verify and update" }).click();
+  await expect(page.getByRole("alert")).toContainText("signature verification failed");
+  await expect(page.locator(".runtime-entry").filter({ hasText: "suite-2193" })).toContainText("active");
+  await address.fill("https://example.test/next");
+  await page.getByRole("button", { name: "Check signed manifest" }).click();
+  await page.getByRole("button", { name: "Verify and update" }).click();
+  const old = page.locator(".runtime-entry").filter({ hasText: /^suite-2193Source/ });
+  const next = page.locator(".runtime-entry").filter({ hasText: "suite-2193-next" });
+  await expect(next).toContainText("active");
+  await old.getByRole("button", { name: "Roll back" }).click();
+  await expect(old).toContainText("active");
+  await next.getByRole("button", { name: "Remove runtime" }).click();
+  await next.getByRole("button", { name: "Cancel" }).click();
+  await next.getByRole("button", { name: "Remove runtime" }).click();
+  await next.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(next).toHaveCount(0);
+  await expect(page.getByLabel("Bedrock version profile")).toHaveValue("stable-1.26.50");
   expect(errors).toEqual([]);
 });
 

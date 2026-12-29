@@ -53,6 +53,8 @@ Removal requires an explicit runtime ID. If any active profile has another insta
 
 In **Settings**, select a bundled or installed profile. To discover a downloadable runtime, enter its HTTPS manifest URL and choose **Check signed manifest**. The check verifies the publisher signature and displays the available profiles without downloading the executable. **Verify and install** downloads the selected platform build. Select the installed profile explicitly afterward.
 
+When a signed manifest supplies a newer build for an installed profile, **Verify and update** activates that build for the selected profile after verification. The installed runtime list shows active and previous builds. Use **Activate** to select another installed build, **Roll back** to return to the previous build, or **Remove runtime** and confirm to delete a build. An error leaves the active selection unchanged. A build still used by a profile with an alternative must be switched before removal.
+
 Builds without a configured publisher key can use the bundled profile only. Supply the independently established Ed25519 public key to both CLI and desktop builds with `-ProfilePublisherKey` or the `BES_PROFILE_PUBLISHER_KEY` environment variable. The key is public and must be obtained through the publisher's trusted release process. The build scripts do not generate a publisher key.
 
 The CLI verifies an installed runtime and checks its local version output before launching it for the command. The worker must identify the exact profile, channel and protocol. An unavailable or damaged installation is reported before a session starts. The desktop stores the selected profile ID locally and will not silently replace a missing selection.

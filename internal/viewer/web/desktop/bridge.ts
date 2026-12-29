@@ -10,7 +10,17 @@ export type BedrockProfile = {
   Installed: boolean;
   Bundled: boolean;
 };
-export type BedrockProfileList = { Profiles: BedrockProfile[]; CanDownload: boolean; Warning: string };
+export type BedrockRuntime = {
+  ID: string;
+  SourceRevision: string;
+  Profiles: { ID: string; Active: boolean; Previous: boolean; Selectable: boolean }[];
+};
+export type BedrockProfileList = {
+  Profiles: BedrockProfile[];
+  Runtimes: BedrockRuntime[] | null;
+  CanDownload: boolean;
+  Warning: string;
+};
 export type Session = {
   Path: string;
   Name: string;
@@ -55,6 +65,10 @@ type Bridge = {
   BedrockProfiles(): Promise<BedrockProfileList>;
   InspectBedrockManifest(address: string): Promise<BedrockProfile[]>;
   InstallBedrockProfile(address: string, selection: string): Promise<void>;
+  UpdateBedrockProfile(address: string, selection: string): Promise<void>;
+  ActivateBedrockRuntime(profile: string, runtime: string): Promise<void>;
+  RollbackBedrockProfile(profile: string): Promise<void>;
+  RemoveBedrockRuntime(runtime: string): Promise<void>;
   Sessions(root: string): Promise<{ Sessions: Session[]; Skipped: number }>;
   Pick(mode: Picker, name: string): Promise<string>;
   OpenCapture(path: string, live: boolean): Promise<void>;

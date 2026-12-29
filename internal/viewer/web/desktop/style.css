@@ -468,6 +468,17 @@
 .desk .panel > * + * {
   margin-top: 15px;
 }
+.runtime-list,
+.runtime-entry {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.runtime-entry {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
 .desk summary {
   display: flex;
   justify-content: space-between;

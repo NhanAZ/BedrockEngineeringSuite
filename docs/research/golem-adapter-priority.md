@@ -23,7 +23,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | 15 | P2-A17 · PumpkinMC | 2259, work in progress | [Pinned WASM adapter verified on the released server](../audits/AUDIT-0405-pumpkin-adapter.md); existing online players only. |
 | 16 | P2-A06 · Chorus | 2259 | [Pinned Bevy adapter](../audits/AUDIT-0406-chorus-adapter.md) verified with synthetic player entities. |
 | 17 | P2-A11 · JSPrismarine | 2259 | [Node embedding adapter](../audits/AUDIT-0407-jsprismarine-adapter.md) tested with a disposable package export workaround. |
-| 18 | P2-A18 · Serenity | 2193 | TypeScript plugin API exists. Older protocol limits current-client compatibility. |
+| 18 | P2-A18 · Serenity | 2193 | [Pinned plugin pipeline](../audits/AUDIT-0408-serenity-adapter.md) verified without a network listener. |
 | 19 | P2-A19 · Vedrock | 2259 dependency | V modules and configuration are visible. A supported simulated-player hook remains unverified. |
 
 The first two entries have local plugin-load evidence. All other test routes remain proposals. A plugin load proves lifecycle access only. Each adapter still needs its own supported simulated-player actions and P1-B03 conformance evidence. If investigation finds no supported extension point, follow the P2-A blocked-item rule and record the best supported network workflow separately. The existing PocketMine-MP and Axolotl-PM companion remains under P1-E04. Falcon is discovery only.

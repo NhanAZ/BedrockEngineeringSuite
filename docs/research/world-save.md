@@ -28,3 +28,10 @@ describe padded storage words and little-endian palette counts and NBT.
 These sources do not establish the registry for an arbitrary external world.
 Preserve named states and mark custom or unknown names unresolved. Do not infer
 custom dimension bounds or assign runtime IDs from names alone.
+
+The [Microsoft actor storage guide](https://learn.microsoft.com/en-us/minecraft/creator/documents/actorstorage?view=minecraft-bedrock-stable)
+describes legacy per-chunk actor streams and modern individual actor keys with
+chunk digests. The pinned [Dragonfly database reader](https://github.com/df-mc/dragonfly/blob/0c07324ab0b81a36fd4db54c55d3ed72ebc403cb/server/world/mcdb/db.go)
+reads each digest as consecutive little-endian 64-bit IDs and reads block
+entities as consecutive little-endian NBT compounds. Retain the original NBT
+for unknown tags and report missing or ambiguous references.

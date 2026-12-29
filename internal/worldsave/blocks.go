@@ -42,18 +42,18 @@ type Dimension struct {
 	MaxYExclusive *int32 `json:"max_y_exclusive,omitempty"`
 }
 
-type BlockIssue struct {
+type RecordIssue struct {
 	Reason    string `json:"reason"`
 	KeySHA256 string `json:"key_sha256,omitempty"`
 }
 
 type BlockReport struct {
-	Read             ReadReport   `json:"read"`
-	Dimensions       []Dimension  `json:"dimensions"`
-	Sections         uint64       `json:"sections"`
-	UnresolvedStates uint64       `json:"unresolved_states"`
-	Issues           []BlockIssue `json:"issues"`
-	OmittedIssues    uint64       `json:"omitted_issues"`
+	Read             ReadReport    `json:"read"`
+	Dimensions       []Dimension   `json:"dimensions"`
+	Sections         uint64        `json:"sections"`
+	UnresolvedStates uint64        `json:"unresolved_states"`
+	Issues           []RecordIssue `json:"issues"`
+	OmittedIssues    uint64        `json:"omitted_issues"`
 }
 
 func dimensionBounds(id int32) Dimension {
@@ -76,14 +76,14 @@ func dimensionBounds(id int32) Dimension {
 // MapBlocks decodes supported disk subchunks. Unknown dimensions and malformed
 // sections are reported without fabricating blocks or discarding the raw source.
 func MapBlocks(ctx context.Context, source string, visit func(BlockSection) error) (report BlockReport, err error) {
-	report = BlockReport{Dimensions: []Dimension{}, Issues: []BlockIssue{}}
+	report = BlockReport{Dimensions: []Dimension{}, Issues: []RecordIssue{}}
 	dims := map[int32]Dimension{}
 	issue := func(reason string, key []byte) {
 		if len(report.Issues) >= 256 {
 			report.OmittedIssues++
 			return
 		}
-		i := BlockIssue{Reason: reason}
+		i := RecordIssue{Reason: reason}
 		if key != nil {
 			sum := sha256.Sum256(key)
 			i.KeySHA256 = hex.EncodeToString(sum[:])

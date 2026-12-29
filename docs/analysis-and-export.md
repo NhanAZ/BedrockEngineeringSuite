@@ -298,6 +298,15 @@ unknown bounds, and malformed or out-of-bounds sections appear in the report.
 Use `world-records` to recover the original bytes for those sections. Output
 can contain private world data. Discard incomplete streams without the report.
 
+`inspect --format world-actors "<WORLD_PATH>"` emits private JSON Lines for
+entities and block entities, followed by `world.actor_report`. Each row retains
+the original NBT compound, source ID, key digest and ordinal. Modern entities
+are linked through their chunk actor digests. Missing, duplicate, malformed or
+unreferenced records are reported. Unknown NBT tags remain in the raw compound.
+Positions and identifiers are projected when present with the expected types.
+The output may include inventories and other private data. Use `world-records`
+for raw records that could not be decoded and discard streams without a report.
+
 ### Bedrock world save
 
 Use the palette from [Block states and block entities](#block-states-and-block-entities). First inspect the JSON Lines view and its issues. In PowerShell 7.4 or later use binary redirection to a **new private path outside the capture**. Shell redirection can truncate an existing file even if export fails.

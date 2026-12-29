@@ -211,7 +211,7 @@ func (o inspectOptions) validate() error {
 		return errors.New("--texture-pack and --world-dimension require --format world-png")
 	}
 	switch o.format {
-	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save", "world-records", "world-blocks":
+	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world", "world-save", "world-records", "world-blocks", "world-actors":
 	case "mcworld":
 		if o.palette == "" {
 			return errors.New("--format mcworld requires --block-palette")
@@ -366,7 +366,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 	if err := o.validate(); err != nil {
 		return usageError(stderr, flags.Name(), err.Error())
 	}
-	if o.format == "world-save" || o.format == "world-records" || o.format == "world-blocks" {
+	if o.format == "world-save" || o.format == "world-records" || o.format == "world-blocks" || o.format == "world-actors" {
 		var other string
 		flags.Visit(func(f *flag.Flag) {
 			if f.Name != "format" {
@@ -382,6 +382,9 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 	}
 	if o.format == "world-blocks" {
 		return runWorldBlocks(flags.Arg(0), stdout, stderr)
+	}
+	if o.format == "world-actors" {
+		return runWorldActors(flags.Arg(0), stdout, stderr)
 	}
 	if err := o.inspect(flags.Arg(0), stdout, stderr, flags.Args()[1:]...); err != nil {
 		var limit *bedrock.WorldLimitError
@@ -459,6 +462,36 @@ func runWorldBlocks(source string, stdout, stderr io.Writer) int {
 	}
 	if err != nil {
 		terminal.Log(stderr, "ERROR", "Map world blocks - %v", err)
+		return 1
+	}
+	return 0
+}
+
+func runWorldActors(source string, stdout, stderr io.Writer) int {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	enc := json.NewEncoder(stdout)
+	report, err := worldsave.MapActors(ctx, source, func(a worldsave.Actor) error {
+		return enc.Encode(struct {
+			Kind  string          `json:"kind"`
+			Actor worldsave.Actor `json:"actor"`
+		}{"world.actor", a})
+	})
+	if errors.Is(err, worldsave.ErrUnsupported) {
+		_ = json.NewEncoder(stderr).Encode(struct {
+			Kind   string                `json:"kind"`
+			Report worldsave.ActorReport `json:"report"`
+		}{"world.actor_report", report})
+		return 1
+	}
+	if err == nil {
+		err = enc.Encode(struct {
+			Kind   string                `json:"kind"`
+			Report worldsave.ActorReport `json:"report"`
+		}{"world.actor_report", report})
+	}
+	if err != nil {
+		terminal.Log(stderr, "ERROR", "Map world actors - %v", err)
 		return 1
 	}
 	return 0

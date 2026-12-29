@@ -136,6 +136,7 @@ Pass the directory containing `manifest.json` as `DIR`. Keep diagnostics on stde
 | [`world-save`](analysis-and-export.md#inspect-an-external-world-save) | JSON metadata and database key counts from a selected world folder or `.mcworld`. Capture filters do not apply. |
 | [`world-records`](analysis-and-export.md#inspect-an-external-world-save) | Private JSON Lines with source metadata and exact database record bytes. Validates supported versions first. |
 | [`world-blocks`](analysis-and-export.md#inspect-an-external-world-save) | JSON Lines of source-addressed external block layers and a dimension and issue report. |
+| [`world-actors`](analysis-and-export.md#inspect-an-external-world-save) | Private JSON Lines of external entities and block entities with original NBT and provenance. |
 | [`map-art`](analysis-and-export.md#item-frame-map-art) | JSON of observed map tiles joined through item-frame positions and facing. Requires `--block-palette FILE`. |
 | [`mcworld`](analysis-and-export.md#bedrock-world-save) | Binary Bedrock save. Supply a matching palette and one flow per source. Only this format accepts up to 32 capture directories in argument order. |
 | [`raw`](analysis-and-export.md#binary-output) | One blob selected by `--sequence N`. |

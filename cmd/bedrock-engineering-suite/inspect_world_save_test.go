@@ -76,4 +76,12 @@ func TestInspectWorldSave(t *testing.T) {
 	if err := json.NewDecoder(&output).Decode(&row); err != nil || row.Kind != "world.block_report" {
 		t.Fatalf("blocks report %+v: %v", row, err)
 	}
+	output.Reset()
+	diagnostics.Reset()
+	if code := run([]string{"inspect", "--format", "world-actors", dir}, &output, &diagnostics); code != 0 {
+		t.Fatalf("actors exit %d: %s", code, diagnostics.String())
+	}
+	if err := json.NewDecoder(&output).Decode(&row); err != nil || row.Kind != "world.actor_report" {
+		t.Fatalf("actors report %+v: %v", row, err)
+	}
 }

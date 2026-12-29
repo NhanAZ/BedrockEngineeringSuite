@@ -294,6 +294,31 @@ The [save policy](decisions/0024-world-save.md) produces a new creative snapshot
 
 The archive contains no player profiles, behavior packs, scripts or original seed. Commands, command blocks, LAN and multiplayer are disabled in the generated settings. Imported data can contain private inventories and text. Use only trusted, authorized material. Independent Dragonfly checks exercise metadata, chunk loading, mobile and block entity NBT, custom states and overlays. Retail gameplay has not been verified.
 
+### Top-down world images
+
+Use a matching [block palette](#block-states-and-block-entities) and a verified
+capture. The default dimension is 0. Select a single connection and hop if
+the capture contains multiple flows. Output is one pixel per block column.
+
+```powershell
+bedrock-engineering-suite inspect --format world-png --channel upstream --hop 1 --block-palette $palette --world-dimension 0 --texture-pack "<LOCAL_PACK>" "<CAPTURE>" > observed.png
+```
+
+Supply up to 16 existing resource-pack directories in highest-priority-first
+order. A local world or a directory beside it can be supplied when it contains
+the pack's `blocks.json` and `textures/terrain_texture.json`. No packs are
+downloaded or installed. Omit `--texture-pack` to show unresolved textures.
+The renderer uses the top face or the default face, averages PNG colors and
+leaves variants, overlays, unsupported formats and missing textures unresolved.
+Block-state-specific geometry and biome tinting are not applied.
+
+Dark checks mark columns with no observed cells, light blue marks observed air
+and magenta marks unresolved blocks or textures. The highest observed block
+may have unobserved terrain above it. The `world.render` JSON record on stderr
+reports bounds and pixel counts. Images are limited to 4096 pixels per axis.
+Texture processing is bounded and the report indicates when its limit is
+reached. Discard partial output after a failure.
+
 ### Observed map textures
 
 `inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time.

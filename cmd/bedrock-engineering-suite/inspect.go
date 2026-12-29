@@ -25,6 +25,8 @@ import (
 
 type inspectOptions struct {
 	palette                           string
+	texturePacks                      []string
+	worldDimension                    *int32
 	kind, name, direction, channel    string
 	connection, stage, status, format string
 	excluded                          map[string]bool
@@ -151,7 +153,23 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
-	f.StringVar(&o.palette, "block-palette", "", "network NBT `file` for world or mcworld (vanilla with raw StartGame or combined)")
+	f.StringVar(&o.palette, "block-palette", "", "network NBT `file` for world, world-png or mcworld")
+	f.Func("texture-pack", "local resource pack `directory` for world-png, highest priority first (repeatable)", func(path string) error {
+		if path == "" || len(o.texturePacks) >= 16 {
+			return errors.New("provide up to 16 nonempty texture pack directories")
+		}
+		o.texturePacks = append(o.texturePacks, path)
+		return nil
+	})
+	f.Func("world-dimension", "dimension `ID` for world-png (default 0)", func(value string) error {
+		id, err := strconv.ParseInt(value, 10, 32)
+		if err != nil {
+			return errors.New("expected a signed 32-bit dimension ID")
+		}
+		n := int32(id)
+		o.worldDimension = &n
+		return nil
+	})
 	f.StringVar(&o.format, "format", "jsonl", "output `format` from the list above")
 	f.Func("interval", "positive `duration` per stats bucket, for example 1s", func(value string) error {
 		d, err := time.ParseDuration(value)
@@ -185,14 +203,21 @@ func (o inspectOptions) validate() error {
 	if o.interval != 0 && o.format != "stats" {
 		return errors.New("--interval requires --format stats")
 	}
-	if o.palette != "" && o.format != "world" && o.format != "mcworld" {
-		return errors.New("--block-palette requires --format world or mcworld")
+	if o.palette != "" && o.format != "world" && o.format != "mcworld" && o.format != "world-png" {
+		return errors.New("--block-palette requires --format world, world-png or mcworld")
+	}
+	if (len(o.texturePacks) != 0 || o.worldDimension != nil) && o.format != "world-png" {
+		return errors.New("--texture-pack and --world-dimension require --format world-png")
 	}
 	switch o.format {
 	case "jsonl", "summary", "text", "csv", "stats", "maps", "fields", "frames", "world":
 	case "mcworld":
 		if o.palette == "" {
 			return errors.New("--format mcworld requires --block-palette")
+		}
+	case "world-png":
+		if o.palette == "" {
+			return errors.New("--format world-png requires --block-palette")
 		}
 	case "raw":
 		if o.sequence == 0 {
@@ -215,10 +240,10 @@ func (o inspectOptions) matches(e capture.Event) bool {
 	if o.format == "frames" && e.Kind != "transport.datagram" {
 		return false
 	}
-	if o.format == "mcworld" && e.Direction == capture.DirectionClientToServer {
+	if (o.format == "mcworld" || o.format == "world-png") && e.Direction == capture.DirectionClientToServer {
 		return false
 	}
-	if (o.format == "world" || o.format == "mcworld") && !bedrock.IsWorldEvent(e) {
+	if (o.format == "world" || o.format == "mcworld" || o.format == "world-png") && !bedrock.IsWorldEvent(e) {
 		return false
 	}
 	if o.format == "maps" && !bedrock.IsMapUpdate(e) {
@@ -351,12 +376,12 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 
 func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...string) (result error) {
 	ctx := context.Background()
-	if o.format == "mcworld" {
+	if o.format == "mcworld" || o.format == "world-png" {
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
 	}
-	binaryOutput := o.format == "mcworld" || o.format == "pcapng" || o.format == "raw"
+	binaryOutput := o.format == "mcworld" || o.format == "world-png" || o.format == "pcapng" || o.format == "raw"
 	if binaryOutput {
 		if file, ok := out.(*os.File); ok {
 			info, err := file.Stat()
@@ -391,13 +416,16 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 		defer func() { _ = cursor.Close() }()
 		buffer = make([]byte, (128<<10)+max(0, len(o.needle)-1))
 	}
-	output := inspectionOutput{ctx: ctx, manifest: verification.Manifest, format: o.format, w: out, cursor: cursor, buffer: buffer}
-	if o.format == "world" || o.format == "mcworld" {
+	output := inspectionOutput{ctx: ctx, manifest: verification.Manifest, format: o.format, w: out, cursor: cursor, buffer: buffer, texturePacks: o.texturePacks}
+	if o.worldDimension != nil {
+		output.worldDimension = *o.worldDimension
+	}
+	if o.format == "world" || o.format == "mcworld" || o.format == "world-png" {
 		output.world, err = bedrock.NewWorld(verification.Manifest)
 		if err != nil {
 			return err
 		}
-		if o.format == "mcworld" {
+		if o.format == "mcworld" || o.format == "world-png" {
 			if err = output.world.EnablePaging(); err != nil {
 				return err
 			}
@@ -430,7 +458,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 	if err != nil {
 		return err
 	}
-	if o.format == "mcworld" {
+	if o.format == "mcworld" || o.format == "world-png" {
 		if err := output.world.FinishSourceContext(ctx, cursor); err != nil {
 			return err
 		}

@@ -18,19 +18,21 @@ import (
 )
 
 type inspectionOutput struct {
-	ctx      context.Context
-	console  terminal.Console
-	manifest capture.Manifest
-	format   string
-	w        io.Writer
-	cursor   *capture.Cursor
-	buffer   []byte
-	csv      *csv.Writer
-	json     *json.Encoder
-	stats    *analysis.Traffic
-	maps     *bedrock.MapTextures
-	world    *bedrock.World
-	frames   *bedrock.FrameReport
+	ctx            context.Context
+	console        terminal.Console
+	manifest       capture.Manifest
+	format         string
+	w              io.Writer
+	cursor         *capture.Cursor
+	buffer         []byte
+	csv            *csv.Writer
+	json           *json.Encoder
+	stats          *analysis.Traffic
+	maps           *bedrock.MapTextures
+	world          *bedrock.World
+	worldDimension int32
+	texturePacks   []string
+	frames         *bedrock.FrameReport
 }
 
 func (o *inspectionOutput) start(interval time.Duration) error {
@@ -78,7 +80,7 @@ func (o *inspectionOutput) event(e capture.Event) error {
 		return o.stats.Add(e)
 	case "frames":
 		return o.frames.Add(e, o.cursor)
-	case "world", "mcworld":
+	case "world", "mcworld", "world-png":
 		return o.world.Add(e, o.cursor)
 	case "maps":
 		return o.maps.Add(e, o.cursor)
@@ -157,6 +159,15 @@ func (o *inspectionOutput) finish(captureID string, stderr io.Writer) error {
 		return o.world.WriteMCWorldContext(ctx, o.w, stderr)
 	case "world":
 		return o.world.Write(o.w)
+	case "world-png":
+		report, err := o.world.RenderWorldPNG(o.ctx, o.w, o.worldDimension, o.texturePacks)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(stderr).Encode(struct {
+			Kind string `json:"kind"`
+			bedrock.WorldRenderReport
+		}{Kind: "world.render", WorldRenderReport: report})
 	case "maps":
 		if err := o.maps.EncodeImages(); err != nil {
 			return err

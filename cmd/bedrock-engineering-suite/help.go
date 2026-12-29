@@ -148,6 +148,7 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 		c.Row("stats, fields", "Traffic counts or wire fields with nested offsets")
 		c.Row("frames, maps", "Reassembled RakNet messages or map updates with PNG coverage")
 		c.Row("world, mcworld", "Observed blocks, biomes, NBT and custom states or a Bedrock ZIP save. Use --block-palette for mcworld.")
+		c.Row("world-png", "Top-down observed blocks as PNG. Requires --block-palette. Optionally supply local --texture-pack directories.")
 		c.Row("raw", "Blob bytes for one --sequence")
 		c.Row("pcapng", "Set --kind to packet.raw, transport.payload or transport.datagram")
 		c.Section("Reconstruction")

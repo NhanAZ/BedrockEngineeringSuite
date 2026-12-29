@@ -8,6 +8,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -595,12 +596,11 @@ func runProxy(args []string, stdout, stderr io.Writer) int {
 		"allow_unauthenticated_client": strconv.FormatBool(*allowUnauthenticated),
 		"follow_transfers":             strconv.FormatBool(*followTransfers),
 		"upstream_dial_timeout":        connectTimeout.String(),
-		"protocol_id":                  strconv.FormatInt(int64(protocol.CurrentProtocol), 10),
-		"game_version":                 protocol.CurrentVersion,
 		"decrypt_resource_packs":       strconv.FormatBool(*decryptResourcePacks),
 		"web_viewer":                   strconv.FormatBool(*webViewer),
 		"automatic_artifacts":          artifacts.Schema,
 	}
+	maps.Copy(captureValues, currentProfileProvenance().CaptureValues())
 	if *packsOnly {
 		captureValues["operation_mode"] = "packs_only"
 		captureValues["client_metadata_source"] = "gophertunnel_default"

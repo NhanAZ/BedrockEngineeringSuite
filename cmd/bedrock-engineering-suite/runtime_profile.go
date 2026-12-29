@@ -2,21 +2,80 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/terminal"
 )
 
 const runtimeWorkerEnv = "BES_RUNTIME_WORKER"
+
+const (
+	workerProfileEnv = "BES_RUNTIME_PROFILE_ID"
+	workerIDEnv      = "BES_RUNTIME_ID"
+	workerDecoderEnv = "BES_RUNTIME_DECODER_REVISION"
+)
+
+func currentProfileProvenance() bedrockprofile.Provenance {
+	p := bedrockprofile.BundledProfile()
+	result := bedrockprofile.Provenance{
+		ProfileID: p.ID, GameVersion: p.GameVersion, Protocol: p.Protocol,
+		RuntimeID: p.RuntimeID, DecoderRevision: buildRevision(),
+	}
+	if os.Getenv(runtimeWorkerEnv) == "1" {
+		// The host supplies the verified installed runtime identity. Older
+		// hosts may omit it, in which case the identity remains unknown.
+		result.RuntimeID = ""
+		result.DecoderRevision = ""
+		if os.Getenv(workerProfileEnv) == p.ID && os.Getenv(workerIDEnv) != "" {
+			result.RuntimeID = os.Getenv(workerIDEnv)
+			if validBuildRevision(os.Getenv(workerDecoderEnv)) {
+				result.DecoderRevision = os.Getenv(workerDecoderEnv)
+			}
+		}
+	}
+	return result
+}
+
+func validBuildRevision(revision string) bool {
+	if len(revision) != 40 && len(revision) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(revision)
+	return err == nil && revision == strings.ToLower(revision)
+}
+
+func buildRevision() string {
+	if validBuildRevision(buildinfo.Commit) {
+		return buildinfo.Commit
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		var revision, modified string
+		for _, setting := range info.Settings {
+			switch setting.Key {
+			case "vcs.revision":
+				revision = setting.Value
+			case "vcs.modified":
+				modified = setting.Value
+			}
+		}
+		if modified == "false" && validBuildRevision(revision) {
+			return revision
+		}
+	}
+	return ""
+}
 
 func runInstalledIfPreferred(selection string, args []string, stdout, stderr io.Writer) (int, bool) {
 	if os.Getenv(runtimeWorkerEnv) == "1" {
@@ -79,7 +138,9 @@ func runVerifiedRuntime(resolved bedrockprofile.Resolved, args []string, stdout,
 	}
 	// The worker must recognize the exact profile ID, including its channel.
 	workerArgs := append([]string{"--bedrock-version=" + resolved.Profile.ID}, args...)
-	return runRuntime(resolved.Executable, workerArgs, stdout, stderr)
+	return runRuntime(resolved.Executable, workerArgs, stdout, stderr,
+		workerProfileEnv+"="+resolved.Profile.ID, workerIDEnv+"="+resolved.Runtime.ID,
+		workerDecoderEnv+"="+resolved.Runtime.DecoderRevision)
 }
 
 // Check the verified worker's compiled profile before it can open a session.
@@ -106,10 +167,11 @@ func runtimeProfileDescription(p bedrockprofile.Profile) string {
 
 // runRuntime starts one verified worker for the entire command. Console
 // interrupts remain available to the worker so it can close its capture.
-func runRuntime(executable string, args []string, stdout, stderr io.Writer) int {
+func runRuntime(executable string, args []string, stdout, stderr io.Writer, identity ...string) int {
 	// #nosec G204,G702 -- The caller verifies the signed suite executable; arguments are passed without a shell.
 	cmd := exec.CommandContext(context.Background(), executable, args...)
 	cmd.Env = append(os.Environ(), runtimeWorkerEnv+"=1")
+	cmd.Env = append(cmd.Env, identity...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, stdout, stderr
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt, syscall.SIGTERM)

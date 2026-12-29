@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golemnet"
 	"github.com/sandertv/gophertunnel/minecraft"
@@ -106,6 +107,10 @@ func TestGolemNetworkWritesCanonicalCapture(t *testing.T) {
 	if err != nil || len(verification.Issues) != 0 || !slices.Contains(verification.Manifest.Options.RawLayers, "raknet_udp_payload") {
 		t.Fatalf("verify %v %v", err, verification.Issues)
 	}
+	profile, ok := bedrockprofile.ProvenanceFromValues(verification.Manifest.Options.Values)
+	if !ok || profile.ProfileID != bedrockprofile.BundledProfile().ID || profile.RuntimeID != "bundled" {
+		t.Fatalf("live client profile provenance: %+v", profile)
+	}
 	for _, dir := range []string{"client_to_server", "server_to_client"} {
 		data := inspectOutput(t, captureRoot, 0, "--kind", "transport.datagram", "--direction", dir, "--field", `/class="data"`)
 		if !bytes.Contains(data, []byte("datagram_sequence")) || !bytes.Contains(data, []byte("upstream-1")) {
@@ -146,6 +151,9 @@ func TestGolemCaptureWritesCanonicalEvidence(t *testing.T) {
 		Commit:        "0123456789abcdef0123456789abcdef01234567",
 		RawLayers:     []string{"bedrock_packet_payload"},
 		Values: map[string]string{
+			"bedrock_profile_id":     "stable-1.26.71",
+			"suite_runtime_id":       "suite-fixture",
+			"decoder_revision":       "0123456789abcdef0123456789abcdef01234567",
 			"protocol_id":            "2259",
 			"game_version":           protocol.CurrentVersion,
 			"decrypt_resource_packs": "true",
@@ -212,6 +220,22 @@ func TestGolemCaptureWritesCanonicalEvidence(t *testing.T) {
 	if got := verification.Manifest.Options.Values["protocol_id"]; got != "2259" {
 		t.Fatalf("protocol_id = %q, want 2259", got)
 	}
+	if err := capture.ScanEvents(root, func(event capture.Event) error {
+		if event.Kind == "golem.start" {
+			var data struct {
+				Profile bedrockprofile.Provenance `json:"bedrock_profile"`
+			}
+			if err := json.Unmarshal(event.Data, &data); err != nil {
+				return err
+			}
+			if data.Profile.ProfileID != "stable-1.26.71" || data.Profile.RuntimeID != "suite-fixture" || data.Profile.DecoderRevision == "" {
+				t.Errorf("golem profile provenance = %+v", data.Profile)
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 	summary, err := analysis.Analyze(root)
 	if err != nil {
 		t.Fatal(err)
@@ -221,5 +245,48 @@ func TestGolemCaptureWritesCanonicalEvidence(t *testing.T) {
 	}
 	if summary.Session.RawPacketEvents != 1 || summary.Session.DecodedPacketEvents != 1 || summary.Session.ErrorEvents != 0 {
 		t.Fatalf("packet evidence = %+v", summary.Session)
+	}
+}
+
+func TestUnknownProfileDoesNotDiscardRawEvidence(t *testing.T) {
+	for _, values := range []map[string]string{nil, {"bedrock_profile_id": "unknown", "protocol_id": "999999"}} {
+		root := t.TempDir()
+		recorder, err := capture.New(root, capture.Options{Values: values})
+		if err != nil {
+			t.Fatal(err)
+		}
+		evidence := newGolemCapture(recorder, "synthetic", false)
+		if err := evidence.onStart(); err != nil {
+			t.Fatal(err)
+		}
+		raw := []byte{0xff, 0x01, 0x00, 0x80}
+		if err := evidence.record(context.Background(), capture.Event{Kind: "packet.raw"}, raw, "application/octet-stream", "bedrock_packet_payload"); err != nil {
+			t.Fatal(err)
+		}
+		if err := recorder.Close("closed", nil); err != nil {
+			t.Fatal(err)
+		}
+		verified, err := capture.Verify(root)
+		if err != nil || len(verified.Issues) != 0 {
+			t.Fatalf("verify: %v, %v", err, verified.Issues)
+		}
+		var found bool
+		if err := capture.ScanEvents(root, func(event capture.Event) error {
+			if event.Kind != "packet.raw" || event.Blob == nil {
+				return nil
+			}
+			// #nosec G304 -- The verified synthetic blob is inside the test capture.
+			data, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(event.Blob.Path)))
+			if err != nil {
+				return err
+			}
+			found = bytes.Equal(data, raw)
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if !found {
+			t.Fatal("raw evidence was lost")
+		}
 	}
 }

@@ -24,6 +24,10 @@ Schema v1 requires `events_path` to be `events.jsonl` and `blob_root` to be `blo
 
 Authenticated `run` sessions record the selected local label in `options.values.account_name`. The label is operator supplied and does not establish the Minecraft identity. Direct Golem sessions can use the same account without recording this option. Do not infer authentication from a missing label.
 
+Live suite sessions record the configured profile in `options.values` using `bedrock_profile_id`, `game_version`, `protocol_id`, `suite_runtime_id` and, when known, `decoder_revision`. The `proxy.start` or `golem.start` event also carries a `bedrock_profile` object with the corresponding profile ID, game version, protocol, runtime ID and decoder revision. These describe the selected local decoder, and do not establish the version negotiated with the server. Negotiated versions remain separate session observations.
+
+The bundled build uses its immutable build revision to identify the decoder tree when available. An installed worker receives the runtime and decoder identity from its verified manifest. Unstamped builds or older hosts may omit identity fields. Older captures and imports remain readable without profile metadata, and readers must not infer a profile from the protocol number alone. Unknown or unsupported metadata never prevents raw evidence from being retained. These additions use the existing v1 options map and event data fields, without changing the capture envelope or rewriting existing captures.
+
 ## Event stream
 
 `events.jsonl` contains one JSON object per newline-terminated line. Sequence numbers start at one and define the canonical order. Each event also has UTC wall time, Unix nanoseconds, and elapsed monotonic nanoseconds from capture start. Nanosecond fields are decimal JSON strings so JavaScript and other limited-number readers do not lose precision.

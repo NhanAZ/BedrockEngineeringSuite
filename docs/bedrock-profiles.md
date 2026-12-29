@@ -58,3 +58,5 @@ When a signed manifest supplies a newer build for an installed profile, **Verify
 Builds without a configured publisher key can use the bundled profile only. Supply the independently established Ed25519 public key to both CLI and desktop builds with `-ProfilePublisherKey` or the `BES_PROFILE_PUBLISHER_KEY` environment variable. The key is public and must be obtained through the publisher's trusted release process. The build scripts do not generate a publisher key.
 
 The CLI verifies an installed runtime and checks its local version output before launching it for the command. The worker must identify the exact profile, channel and protocol. An unavailable or damaged installation is reported before a session starts. The desktop stores the selected profile ID locally and will not silently replace a missing selection.
+
+Live proxy and Golem captures record the selected profile and available runtime and decoder identities in the manifest and session start event. See the [capture format](capture-format.md#manifest) for the distinction between configured and negotiated versions and for older captures.

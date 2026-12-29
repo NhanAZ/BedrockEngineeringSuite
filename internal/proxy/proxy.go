@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/packetview"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/urlpackcache"
@@ -313,7 +314,7 @@ func (r *Runner) Run(ctx context.Context) error {
 		},
 	}
 
-	if err := r.record("proxy.start", capture.SeverityInfo, map[string]any{
+	if err := r.record("proxy.start", capture.SeverityInfo, r.startProfile(map[string]any{
 		"mode":                         "proxy",
 		"listen_address":               r.config.ListenAddress,
 		"upstream_address":             r.config.UpstreamAddress,
@@ -321,7 +322,7 @@ func (r *Runner) Run(ctx context.Context) error {
 		"follow_transfers":             r.config.FollowTransfers,
 		"protocol_id":                  minecraft.DefaultProtocol.ID(),
 		"game_version":                 minecraft.DefaultProtocol.Ver(),
-	}); err != nil {
+	})); err != nil {
 		return err
 	}
 
@@ -678,13 +679,13 @@ func (r *Runner) RunPacksOnly(ctx context.Context) (runErr error) {
 	observer := bedrock.NewObserver(r.config.Recorder, failures, sessionID, 1, live.RawPacket)
 	logger := slog.New(bedrock.NewCaptureLogHandler(r.config.Recorder, failures, sessionID, connectionID, "upstream", live.LibraryLog))
 	live.SetHop(1)
-	if err := r.record("proxy.start", capture.SeverityInfo, map[string]any{
+	if err := r.record("proxy.start", capture.SeverityInfo, r.startProfile(map[string]any{
 		"mode":                   "packs_only",
 		"upstream_address":       r.config.UpstreamAddress,
 		"protocol_id":            minecraft.DefaultProtocol.ID(),
 		"game_version":           minecraft.DefaultProtocol.Ver(),
 		"client_metadata_source": "gophertunnel_default",
-	}); err != nil {
+	})); err != nil {
 		return err
 	}
 	live.Info("Fetching upstream resource packs without a listener or world spawn.")
@@ -1624,6 +1625,13 @@ func unknownPacketFromRawRead(read *minecraft.PacketRead) *packet.Unknown {
 
 func (r *Runner) record(kind string, severity capture.Severity, value any) error {
 	return r.recordAtHop(kind, severity, value, 1)
+}
+
+func (r *Runner) startProfile(data map[string]any) map[string]any {
+	if p, ok := bedrockprofile.ProvenanceFromValues(r.config.Recorder.Manifest().Options.Values); ok {
+		data["bedrock_profile"] = p
+	}
+	return data
 }
 
 func (r *Runner) recordAtHop(kind string, severity capture.Severity, value any, hop int) error {

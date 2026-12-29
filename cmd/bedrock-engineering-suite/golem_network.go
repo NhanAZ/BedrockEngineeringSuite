@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"os"
 	"os/exec"
@@ -239,25 +240,25 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 			layers = append(layers, bedrock.DatagramLayer)
 			limits = append(limits, bedrock.DatagramBoundary)
 		}
+		values := map[string]string{
+			"operation_mode":         "golem_network",
+			"upstream_selector":      target.Selector,
+			"upstream_name":          target.Name,
+			"upstream_address":       target.Address,
+			"upstream_transport":     target.Transport,
+			"decrypt_resource_packs": strconv.FormatBool(opts.decryptResourcePacks),
+			"automatic_artifacts":    artifacts.Schema,
+			"follow_transfers":       strconv.FormatBool(opts.followTransfers),
+			"direct_client":          "true",
+		}
+		maps.Copy(values, currentProfileProvenance().CaptureValues())
 		recorder, err = capture.New(capturePath, capture.Options{
 			GeneratorName: "bedrock-engineering-suite-golem",
 			Version:       buildinfo.Version,
 			Commit:        buildinfo.Commit,
 			RawLayers:     layers,
-			Values: map[string]string{
-				"operation_mode":         "golem_network",
-				"upstream_selector":      target.Selector,
-				"upstream_name":          target.Name,
-				"upstream_address":       target.Address,
-				"upstream_transport":     target.Transport,
-				"protocol_id":            strconv.FormatInt(int64(protocol.CurrentProtocol), 10),
-				"game_version":           protocol.CurrentVersion,
-				"decrypt_resource_packs": strconv.FormatBool(opts.decryptResourcePacks),
-				"automatic_artifacts":    artifacts.Schema,
-				"follow_transfers":       strconv.FormatBool(opts.followTransfers),
-				"direct_client":          "true",
-			},
-			Limitations: limits,
+			Values:        values,
+			Limitations:   limits,
 		})
 		if err != nil {
 			_ = target.Close()

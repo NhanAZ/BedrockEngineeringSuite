@@ -89,6 +89,11 @@ func TestRunPacksOnlyCapturesUpstreamWithoutListener(t *testing.T) {
 	recorder, err := capture.New(root, capture.Options{Values: map[string]string{
 		"operation_mode":         "packs_only",
 		"client_metadata_source": "gophertunnel_default",
+		"bedrock_profile_id":     "stable-1.26.71",
+		"game_version":           "1.26.71",
+		"protocol_id":            "2259",
+		"suite_runtime_id":       "suite-fixture",
+		"decoder_revision":       "0123456789abcdef0123456789abcdef01234567",
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -171,12 +176,20 @@ spawnPacketsChecked:
 			var data struct {
 				GameVersion string `json:"game_version"`
 				ProtocolID  int    `json:"protocol_id"`
+				Profile     struct {
+					ProfileID       string `json:"profile_id"`
+					RuntimeID       string `json:"runtime_id"`
+					DecoderRevision string `json:"decoder_revision"`
+				} `json:"bedrock_profile"`
 			}
 			if err := json.Unmarshal(event.Data, &data); err != nil {
 				return err
 			}
 			if data.GameVersion != "1.26.71" || data.ProtocolID != 2259 {
 				t.Errorf("proxy metadata = %+v, want 1.26.71 / 2259", data)
+			}
+			if data.Profile.ProfileID != "stable-1.26.71" || data.Profile.RuntimeID != "suite-fixture" || data.Profile.DecoderRevision != "0123456789abcdef0123456789abcdef01234567" {
+				t.Errorf("profile provenance = %+v", data.Profile)
 			}
 			startMetadata = true
 		case "resource_pack.fetch_complete":

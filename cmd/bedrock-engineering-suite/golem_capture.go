@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/packetview"
 	"github.com/sandertv/gophertunnel/minecraft"
@@ -75,10 +76,16 @@ func (g *golemCapture) recordJSON(ctx context.Context, kind string, severity cap
 }
 
 func (g *golemCapture) onStart() error {
-	return g.recordJSON(context.Background(), "golem.start", capture.SeverityInfo, capture.DirectionInternal, "golem", "lifecycle", 1, map[string]any{
+	data := map[string]any{
 		"client":       "go-network-client",
 		"capture_mode": "direct_upstream",
-	})
+	}
+	if g != nil && g.recorder != nil {
+		if p, ok := bedrockprofile.ProvenanceFromValues(g.recorder.Manifest().Options.Values); ok {
+			data["bedrock_profile"] = p
+		}
+	}
+	return g.recordJSON(context.Background(), "golem.start", capture.SeverityInfo, capture.DirectionInternal, "golem", "lifecycle", 1, data)
 }
 
 func (g *golemCapture) onConnection(conn *minecraft.Conn, hop int) {

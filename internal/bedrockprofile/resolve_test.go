@@ -35,6 +35,7 @@ func TestResolveInstalledRejectsUnsupportedSelections(t *testing.T) {
 	}
 	c.Profiles[1].GameVersion = c.Profiles[0].GameVersion
 	c.Profiles[1].Channel = Preview
+	c.Profiles[1].ID = "preview-" + c.Profiles[1].GameVersion
 	if _, err := ResolveInstalled(c, c.Profiles[0].GameVersion, nil, nil); !errors.Is(err, ErrUnsupportedVersion) {
 		t.Fatalf("ambiguous version: %v", err)
 	}

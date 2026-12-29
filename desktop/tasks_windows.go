@@ -24,6 +24,7 @@ type Request struct {
 	Args             []string
 	Output           string
 	ExternalVerifier bool
+	BedrockVersion   string
 }
 type Status struct {
 	Command, Log, Path, Output, Failure, ScanError     string
@@ -78,6 +79,12 @@ func (d *Desktop) command(q Request) (*exec.Cmd, error) {
 		}
 	}
 	args := append(strings.Fields(q.Command), q.Args...)
+	if q.BedrockVersion != "" {
+		if archive {
+			return nil, errors.New("archive commands do not select a Bedrock runtime")
+		}
+		args = append([]string{"--bedrock-version=" + q.BedrockVersion}, args...)
+	}
 	// #nosec G204 -- Only the two bundled executables can run. No shell parses arguments.
 	cmd := exec.CommandContext(context.Background(), d.binary(archive), args...)
 	cmd.Dir = d.dir

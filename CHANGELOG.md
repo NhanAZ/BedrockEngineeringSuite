@@ -10,6 +10,7 @@ Release entries keep the product name used for that version.
 ### Added
 
 - Select the bundled Bedrock profile with the CLI's global `--bedrock-version` option. The version output shows its profile ID, channel and protocol.
+- Select installed Bedrock profiles in desktop Settings. Configured builds can inspect signed runtime manifests and install the selected platform build.
 
 ## [0.10.0] - 2026-12-28
 

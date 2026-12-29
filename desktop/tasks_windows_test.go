@@ -34,6 +34,13 @@ func TestCommandBoundary(t *testing.T) {
 	if err != nil || len(cmd.Args) != 4 || cmd.Args[3] != arg || cmd.Path != d.binary(false) {
 		t.Fatalf("argument handling %v %v", cmd, err)
 	}
+	cmd, err = d.command(Request{Command: "run", BedrockVersion: "stable-1.26.71", Args: []string{"--upstream=localhost"}})
+	if err != nil || len(cmd.Args) != 4 || cmd.Args[1] != "--bedrock-version=stable-1.26.71" || cmd.Args[2] != "run" {
+		t.Fatalf("profile selection %v %v", cmd, err)
+	}
+	if _, err = d.command(Request{Command: "archive", BedrockVersion: "stable-1.26.71"}); err == nil {
+		t.Fatal("archive accepted a runtime selection")
+	}
 	tmp, dest := filepath.Join(d.dir, "tmp"), filepath.Join(d.dir, "existing")
 	for _, path := range []string{tmp, dest} {
 		if err := os.WriteFile(path, []byte(path), 0600); err != nil {

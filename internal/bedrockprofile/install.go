@@ -31,6 +31,96 @@ func Install(ctx context.Context, root, manifestURL, selection string, key ed255
 	if len(key) != ed25519.PublicKeySize {
 		return result, fmt.Errorf("invalid publisher public key")
 	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	source, err := fetchManifest(ctx, manifestURL, key, client)
+	if err != nil {
+		return result, err
+	}
+	u, httpClient, name, m := source.url, source.client, source.name, source.manifest
+	catalog := Catalog{Schema: Schema, Profiles: m.Profiles, Runtimes: []Runtime{m.Runtime}}
+	profile, err := selectProfile(catalog, selection)
+	if err != nil {
+		return result, err
+	}
+	artifact, err := platformArtifact(m.Runtime)
+	if err != nil {
+		return result, err
+	}
+	root, err = filepath.Abs(root)
+	if err != nil {
+		return result, err
+	}
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return result, err
+	}
+	info, err := os.Lstat(root)
+	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return result, fmt.Errorf("runtime root must be a directory")
+	}
+	stage, err := os.MkdirTemp(root, ".stage-")
+	if err != nil {
+		return result, err
+	}
+	defer func() { _ = os.RemoveAll(stage) }()
+	manifestPath := filepath.Join(stage, name)
+	if err := os.WriteFile(manifestPath, source.data, 0o600); err != nil {
+		return result, err
+	}
+	if err := os.WriteFile(manifestPath+".sig", source.signature, 0o600); err != nil {
+		return result, err
+	}
+	dest := filepath.Join(root, m.Runtime.ID)
+	if existing, err := os.Lstat(dest); err == nil {
+		if !existing.IsDir() || existing.Mode()&os.ModeSymlink != 0 {
+			return result, fmt.Errorf("runtime destination is not a directory")
+		}
+		return ResolveInstalled(catalog, profile.ID, map[string]string{m.Runtime.ID: filepath.Join(dest, name)}, key)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return result, err
+	}
+	artifactURL := u.ResolveReference(&url.URL{Path: artifact.File})
+	executable := filepath.Join(stage, artifact.File)
+	if err := downloadArtifact(ctx, httpClient, artifactURL.String(), executable, artifact.Size); err != nil {
+		return result, fmt.Errorf("download runtime artifact: %w", err)
+	}
+	if err := verifyArtifact(executable, artifact, m.SourceRevision); err != nil {
+		return result, fmt.Errorf("verify runtime artifact: %w", err)
+	}
+	// #nosec G302 -- Only the owner may execute the verified suite binary.
+	if err := os.Chmod(executable, 0o700); err != nil {
+		return result, err
+	}
+	if err := ctx.Err(); err != nil {
+		return result, err
+	}
+	if err := os.Rename(stage, dest); err != nil {
+		return result, fmt.Errorf("publish runtime installation: %w", err)
+	}
+	return Resolved{Profile: profile, Runtime: m.Runtime, Artifact: artifact, Executable: filepath.Join(dest, artifact.File)}, nil
+}
+
+type manifestSource struct {
+	url             *url.URL
+	client          *http.Client
+	name            string
+	data, signature []byte
+	manifest        Manifest
+}
+
+// InspectRemote verifies metadata without downloading or installing a binary.
+func InspectRemote(ctx context.Context, manifestURL string, key ed25519.PublicKey, client *http.Client) (Manifest, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	source, err := fetchManifest(ctx, manifestURL, key, client)
+	return source.manifest, err
+}
+
+func fetchManifest(ctx context.Context, manifestURL string, key ed25519.PublicKey, client *http.Client) (manifestSource, error) {
+	var result manifestSource
+	if len(key) != ed25519.PublicKeySize {
+		return result, fmt.Errorf("invalid publisher public key")
+	}
 	u, err := url.Parse(manifestURL)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return result, fmt.Errorf("manifest URL must be an HTTPS URL without credentials, query or fragment")
@@ -53,8 +143,6 @@ func Install(ctx context.Context, root, manifestURL, selection string, key ed255
 		}
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	defer cancel()
 	manifest, err := getSmall(ctx, &httpClient, u.String(), 1<<20)
 	if err != nil {
 		return result, fmt.Errorf("download runtime manifest: %w", err)
@@ -66,73 +154,11 @@ func Install(ctx context.Context, root, manifestURL, selection string, key ed255
 	if err != nil {
 		return result, fmt.Errorf("download runtime signature: %w", err)
 	}
-	root, err = filepath.Abs(root)
-	if err != nil {
-		return result, err
-	}
-	if err := os.MkdirAll(root, 0o700); err != nil {
-		return result, err
-	}
-	info, err := os.Lstat(root)
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return result, fmt.Errorf("runtime root must be a directory")
-	}
-	stage, err := os.MkdirTemp(root, ".stage-")
-	if err != nil {
-		return result, err
-	}
-	defer func() { _ = os.RemoveAll(stage) }()
-	manifestPath := filepath.Join(stage, name)
-	if err := os.WriteFile(manifestPath, manifest, 0o600); err != nil {
-		return result, err
-	}
-	if err := os.WriteFile(manifestPath+".sig", signature, 0o600); err != nil {
-		return result, err
-	}
-	m, err := verifyManifestMetadata(manifestPath, key)
+	m, err := parseManifest(manifest, signature, name, key)
 	if err != nil {
 		return result, fmt.Errorf("verify runtime manifest: %w", err)
 	}
-	catalog := Catalog{Schema: Schema, Profiles: m.Profiles, Runtimes: []Runtime{m.Runtime}}
-	profile, err := selectProfile(catalog, selection)
-	if err != nil {
-		return result, err
-	}
-	artifact, err := platformArtifact(m.Runtime)
-	if err != nil {
-		return result, err
-	}
-	if artifact.Size > maxRuntimeBytes {
-		return result, fmt.Errorf("runtime artifact exceeds %d bytes", maxRuntimeBytes)
-	}
-	dest := filepath.Join(root, m.Runtime.ID)
-	if existing, err := os.Lstat(dest); err == nil {
-		if !existing.IsDir() || existing.Mode()&os.ModeSymlink != 0 {
-			return result, fmt.Errorf("runtime destination is not a directory")
-		}
-		return ResolveInstalled(catalog, profile.ID, map[string]string{m.Runtime.ID: filepath.Join(dest, name)}, key)
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return result, err
-	}
-	artifactURL := u.ResolveReference(&url.URL{Path: artifact.File})
-	executable := filepath.Join(stage, artifact.File)
-	if err := downloadArtifact(ctx, &httpClient, artifactURL.String(), executable, artifact.Size); err != nil {
-		return result, fmt.Errorf("download runtime artifact: %w", err)
-	}
-	if err := verifyArtifact(executable, artifact, m.SourceRevision); err != nil {
-		return result, fmt.Errorf("verify runtime artifact: %w", err)
-	}
-	// #nosec G302 -- Only the owner may execute the verified suite binary.
-	if err := os.Chmod(executable, 0o700); err != nil {
-		return result, err
-	}
-	if err := ctx.Err(); err != nil {
-		return result, err
-	}
-	if err := os.Rename(stage, dest); err != nil {
-		return result, fmt.Errorf("publish runtime installation: %w", err)
-	}
-	return Resolved{Profile: profile, Runtime: m.Runtime, Artifact: artifact, Executable: filepath.Join(dest, artifact.File)}, nil
+	return manifestSource{url: u, client: &httpClient, name: name, data: manifest, signature: signature, manifest: m}, nil
 }
 
 func getSmall(ctx context.Context, client *http.Client, address string, limit int64) ([]byte, error) {

@@ -18,6 +18,8 @@ Expand-Archive -LiteralPath $zip -DestinationPath BedrockEngineeringSuite
 
 The upper-right buttons minimize, maximize or restore, and close the window in both the workspace and packet viewer. Drag an empty part of the header to move the window. Double-click it to toggle maximization. A running task prevents closing until the task finishes or you stop it.
 
+**Settings** includes the [Bedrock version profile selector](bedrock-profiles.md#desktop-selection). Downloading a runtime requires a build configured with the trusted publisher public key.
+
 ## Build and open
 
 Use PowerShell 7.4 or later, the Go toolchain from [desktop/go.mod](../desktop/go.mod), Node.js 24 with npm and the installed Microsoft Edge WebView2 Runtime. Run these commands at the repository root.

@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$Version = "dev",
-    [string]$Output = ""
+    [string]$Output = "",
+    [string]$ProfilePublisherKey = $env:BES_PROFILE_PUBLISHER_KEY
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,6 +13,9 @@ Push-Location $projectRoot
 try {
     if ($Version -notmatch '^[0-9A-Za-z._+-]+$') {
         throw "Version may contain only letters, numbers, dots, underscores, plus signs, and hyphens."
+    }
+    if ($ProfilePublisherKey -and $ProfilePublisherKey -notmatch '^[0-9a-fA-F]{64}$') {
+        throw "The profile publisher key must be a 32-byte hexadecimal Ed25519 public key."
     }
     $changes = @(& git status --porcelain --untracked-files=normal)
     if ($LASTEXITCODE -ne 0) {
@@ -40,6 +44,9 @@ try {
     $outputDirectory = Split-Path -Parent $outputPath
     [System.IO.Directory]::CreateDirectory($outputDirectory) | Out-Null
     $ldflags = "-X github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo.Version=$Version -X github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo.Commit=$commit"
+    if ($ProfilePublisherKey) {
+        $ldflags += " -X github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile.PublisherKeyHex=$ProfilePublisherKey"
+    }
     & go build -trimpath "-ldflags=$ldflags" -o $outputPath ./cmd/bedrock-engineering-suite
     if ($LASTEXITCODE -ne 0) {
         throw "Validation build failed with exit code $LASTEXITCODE."

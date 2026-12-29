@@ -38,6 +38,15 @@ async function setup(page) {
       Quit: () => window.actions.push("quit"),
     };
     let job = { Running: false };
+    const bundled = {
+      ID: "stable-1.26.71", GameVersion: "1.26.71", Channel: "stable", Protocol: 2259,
+      Support: "supported", RuntimeID: "bundled", Installed: true, Bundled: true,
+    };
+    const older = {
+      ID: "stable-1.26.50", GameVersion: "1.26.50", Channel: "stable", Protocol: 2193,
+      Support: "supported", RuntimeID: "suite-2193", Installed: false, Bundled: false,
+    };
+    let installed = false;
     window.go = {
       main: {
         Desktop: {
@@ -62,6 +71,12 @@ async function setup(page) {
             Skipped: 0,
           }),
           Accounts: async () => [],
+          BedrockProfiles: async () => ({
+            Profiles: installed ? [bundled, { ...older, Installed: true }] : [bundled],
+            CanDownload: true, Warning: "",
+          }),
+          InspectBedrockManifest: async () => [older],
+          InstallBedrockProfile: async () => { installed = true; },
           Status: async () => job,
           Start: async (q) => {
             window.runs.push(q);
@@ -105,6 +120,31 @@ test("desktop navigation and packet inspector use the same viewer API", async ({
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
+  expect(errors).toEqual([]);
+});
+
+test("verified Bedrock profile selection persists and reaches the CLI", async ({ page }) => {
+  const errors = await setup(page);
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("Signed runtime manifest URL").fill("https://example.test/runtime.json");
+  await page.getByRole("button", { name: "Check signed manifest" }).click();
+  await expect(page.getByText("1.26.50 · stable · protocol 2193 · supported")).toBeVisible();
+  await page.getByRole("button", { name: "Verify and install" }).click();
+  await expect(page.getByRole("button", { name: "Installed", exact: true })).toBeDisabled();
+  await page.getByLabel("Bedrock version profile").selectOption("stable-1.26.50");
+  await page.reload();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  // The mock resets on reload, so an unavailable selection must remain visible.
+  await expect(page.getByLabel("Bedrock version profile")).toHaveValue("stable-1.26.50");
+  await page.getByLabel("Signed runtime manifest URL").fill("https://example.test/runtime.json");
+  await page.getByRole("button", { name: "Check signed manifest" }).click();
+  await page.getByRole("button", { name: "Verify and install" }).click();
+  await expect(page.getByRole("button", { name: "Installed", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("button", { name: "Start proxy" }).click();
+  await page.getByLabel("Upstream server").fill("127.0.0.1:19149");
+  await page.getByRole("button", { name: "Start proxy" }).click();
+  await expect.poll(() => page.evaluate(() => window.runs[0]?.BedrockVersion)).toBe("stable-1.26.50");
   expect(errors).toEqual([]);
 });
 test("form options and ordered world overlays preserve arguments", async ({ page }) => {

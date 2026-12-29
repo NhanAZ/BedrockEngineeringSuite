@@ -119,6 +119,19 @@ func TestGenerateCatalogFromVerifiedBuild(t *testing.T) {
 	if downloads.Load() != 1 {
 		t.Fatalf("expected one selected artifact download, got %d", downloads.Load())
 	}
+	installedCatalog, paths, err := InstalledCatalog(installRoot, pub)
+	if err != nil || len(installedCatalog.Profiles) != 2 || len(paths) != 1 {
+		t.Fatalf("installed catalog: %+v, %v, %v", installedCatalog, paths, err)
+	}
+	if got, err := ResolveFromRoot(installRoot, m.Profiles[0].ID, pub); err != nil || got.Runtime.ID != m.Runtime.ID {
+		t.Fatalf("resolve installed root: %+v, %v", got, err)
+	}
+	if remote, err := InspectRemote(ctx, server.URL+"/runtime.json", pub, server.Client()); err != nil || remote.Runtime.ID != m.Runtime.ID {
+		t.Fatalf("inspect signed manifest: %+v, %v", remote, err)
+	}
+	if downloads.Load() != 1 {
+		t.Fatal("manifest inspection downloaded a binary")
+	}
 	installedBinary := filepath.Join(installRoot, m.Runtime.ID, m.Runtime.Artifacts[0].File)
 	write(installedBinary, []byte("modified installation"))
 	if _, err := Install(ctx, installRoot, server.URL+"/runtime.json", m.Profiles[0].ID, pub, server.Client()); err == nil {

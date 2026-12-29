@@ -1,5 +1,16 @@
 export type Setup = { Library: string; Proxy: string; Archive: string; Version: string; Protocol: number };
 export type Profile = { Name: string; State: string; Expiry: string; Default: boolean };
+export type BedrockProfile = {
+  ID: string;
+  GameVersion: string;
+  Channel: string;
+  Support: string;
+  RuntimeID: string;
+  Protocol: number;
+  Installed: boolean;
+  Bundled: boolean;
+};
+export type BedrockProfileList = { Profiles: BedrockProfile[]; CanDownload: boolean; Warning: string };
 export type Session = {
   Path: string;
   Name: string;
@@ -30,11 +41,20 @@ export type Status = {
   Exit: number;
   Clipped: boolean;
 };
-export type Request = { Command: string; Args: string[]; Output: string; ExternalVerifier?: boolean };
+export type Request = {
+  Command: string;
+  Args: string[];
+  Output: string;
+  ExternalVerifier?: boolean;
+  BedrockVersion?: string;
+};
 export type Picker = "dir" | "save" | "file";
 type Bridge = {
   Setup(): Promise<Setup>;
   Accounts(): Promise<Profile[]>;
+  BedrockProfiles(): Promise<BedrockProfileList>;
+  InspectBedrockManifest(address: string): Promise<BedrockProfile[]>;
+  InstallBedrockProfile(address: string, selection: string): Promise<void>;
   Sessions(root: string): Promise<{ Sessions: Session[]; Skipped: number }>;
   Pick(mode: Picker, name: string): Promise<string>;
   OpenCapture(path: string, live: boolean): Promise<void>;

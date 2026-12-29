@@ -4,7 +4,7 @@ The [profile catalog schema](../internal/bedrockprofile/profile.go) describes ex
 
 ## Catalog
 
-The JSON schema identifier is `bedrock-engineering-suite.profiles.v1`. A profile has a stable ID, exact game version, release channel, protocol number, runtime ID, feature identifiers and support state. Game versions use three or four numeric components. The protocol number is metadata and is not a user selection. Multiple profiles may reference one runtime after wire compatibility has been verified.
+The JSON schema identifier is `bedrock-engineering-suite.profiles.v1`. A profile has an ID in the form `<channel>-<game-version>`, an exact game version, release channel, protocol number, runtime ID, feature identifiers and support state. Game versions use three or four numeric components. The protocol number is metadata and is not a user selection. Multiple profiles may reference one runtime after wire compatibility has been verified.
 
 A runtime identifies its protocol and immutable decoder revision. Each platform artifact records the operating system, architecture, file name, byte size, SHA-256 and the names of its signed manifest and signature. Names are relative file names. The manifest must bind the runtime identity, decoder revision, platform and artifact digest before the artifact can be trusted.
 
@@ -42,3 +42,11 @@ For an installed runtime, the resolver selects an exact profile ID or game versi
 The shared installer accepts an explicit profile, an HTTPS manifest URL, a separately trusted publisher key and a local runtime directory. It verifies the signed manifest before downloading only the current platform's artifact. It checks the digest and Go build provenance before publishing the staged directory with a rename. Downloads are bounded and cancellable.
 
 An existing installation is verified and reused when it matches. An invalid or conflicting installation is left untouched. Installation does not change the active profile. Publisher key distribution and the source of downloadable manifests must be configured before a desktop download can be offered. The installer has no built-in publisher key or default remote endpoint.
+
+## Desktop selection
+
+In **Settings**, select a bundled or installed profile. To discover a downloadable runtime, enter its HTTPS manifest URL and choose **Check signed manifest**. The check verifies the publisher signature and displays the available profiles without downloading the executable. **Verify and install** downloads the selected platform build. Select the installed profile explicitly afterward.
+
+Builds without a configured publisher key can use the bundled profile only. Supply the independently established Ed25519 public key to both CLI and desktop builds with `-ProfilePublisherKey` or the `BES_PROFILE_PUBLISHER_KEY` environment variable. The key is public and must be obtained through the publisher's trusted release process. The build scripts do not generate a publisher key.
+
+The CLI verifies an installed runtime and checks its local version output before launching it for the command. The worker must identify the exact profile, channel and protocol. An unavailable or damaged installation is reported before a session starts. The desktop stores the selected profile ID locally and will not silently replace a missing selection.

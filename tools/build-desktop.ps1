@@ -1,10 +1,21 @@
 [CmdletBinding()]
-param([string]$Output = "bin/desktop", [switch]$Race, [string]$Version = "dev")
+param(
+    [string]$Output = "bin/desktop",
+    [switch]$Race,
+    [string]$Version = "dev",
+    [string]$ProfilePublisherKey = $env:BES_PROFILE_PUBLISHER_KEY
+)
 
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
 Set-StrictMode -Version Latest
 if (-not $IsWindows) { throw "The desktop workspace targets Windows." }
+if ($ProfilePublisherKey -and $ProfilePublisherKey -notmatch '^[0-9a-fA-F]{64}$') {
+    throw "The profile publisher key must be a 32-byte hexadecimal Ed25519 public key."
+}
+$profileLdflags = if ($ProfilePublisherKey) {
+    "-X github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile.PublisherKeyHex=$ProfilePublisherKey"
+} else { "" }
 $project = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $previous = $env:BDP_DESKTOP_BIN
 Push-Location $project
@@ -21,9 +32,9 @@ try {
     if (git status --porcelain --untracked-files=normal) {
         if ($Version -ne "dev") { throw "Release builds require a clean checkout." }
         Write-Host "Building an unstamped CLI from a modified checkout."
-        go build -trimpath -o $proxy ./cmd/bedrock-engineering-suite
+        go build -trimpath "-ldflags=$profileLdflags" -o $proxy ./cmd/bedrock-engineering-suite
     } else {
-        & ./tools/build.ps1 -Version $Version -Output $proxy
+        & ./tools/build.ps1 -Version $Version -Output $proxy -ProfilePublisherKey $ProfilePublisherKey
     }
     go build -trimpath -o $archive ./cmd/bedrock-pack-archive
     # Golem resolves its report generator relative to the bundled CLI working directory.
@@ -45,7 +56,7 @@ try {
     if (Test-Path -LiteralPath $resourceFile) { throw "Unexpected resource file at $resourceFile." }
     try {
         if ($icon) { windres -i icon.rc -o $resourceFile -O coff }
-        go build -tags production -trimpath -ldflags "-H windowsgui" -o $gui .
+        go build -tags production -trimpath -ldflags "-H windowsgui $profileLdflags" -o $gui .
     } finally {
         if ($icon -and (Test-Path -LiteralPath $resourceFile)) { Remove-Item -LiteralPath $resourceFile }
     }

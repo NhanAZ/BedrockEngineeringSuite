@@ -130,6 +130,9 @@ func (c Catalog) Validate() error {
 			(p.Support != Supported && p.Support != SecurityOnly && p.Support != Archived) {
 			return fmt.Errorf("invalid profile metadata for %q", p.ID)
 		}
+		if p.ID != string(p.Channel)+"-"+p.GameVersion {
+			return fmt.Errorf("profile ID %q does not match its channel and game version", p.ID)
+		}
 		version := string(p.Channel) + "/" + p.GameVersion
 		if ids[p.ID] || versions[version] {
 			return fmt.Errorf("duplicate profile ID or game version %q", p.ID)

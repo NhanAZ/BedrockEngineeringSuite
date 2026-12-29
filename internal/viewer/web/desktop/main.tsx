@@ -46,7 +46,10 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { lazy, Suspense } from "react";
 const Viewer = lazy(() => import("@/App").then((mod) => ({ default: mod.App })));
-import { bridge, basename, size, clock, type Setup, type Session, type Profile, type Status } from "./bridge";
+import {
+  bridge, basename, size, clock, type Setup, type Session, type Profile, type Status,
+  type BedrockProfile, type BedrockProfileList,
+} from "./bridge";
 import { Fields, TaskPanel, CopyText, type Server as Target } from "./controls";
 import { groups, build, defaults, type Values } from "./forms";
 import { Landscape } from "./landscape";
@@ -208,6 +211,11 @@ function Workspace() {
   const request = useRef(0);
   const [skipped, skip] = useState(0);
   const [accounts, profiles] = useState<Profile[]>([]);
+  const [bedrockProfiles, setBedrockProfiles] = useState<BedrockProfileList>();
+  const [bedrockVersion, setBedrockVersion] = useState(() => stored("bedrock-profile", ""));
+  const [manifestAddress, setManifestAddress] = useState("");
+  const [remoteProfiles, setRemoteProfiles] = useState<BedrockProfile[]>([]);
+  const [profileBusy, setProfileBusy] = useState(false);
   const [servers, targets] = useState<Target[]>(() => stored("targets", []));
   const [server, edit] = useState<Target>({ name: "", address: "" });
   const [editing, index] = useState(-1);
@@ -253,6 +261,7 @@ function Workspace() {
       })
       .catch(fail);
     accountsRefresh();
+    void bridge.BedrockProfiles().then(setBedrockProfiles).catch(fail);
     void bridge.Status().then(setStatus).catch(fail);
   }, [fail, accountsRefresh]);
   useEffect(() => {
@@ -371,6 +380,11 @@ function Workspace() {
         if (!input[key]?.trim()) throw Error("Select a target for this access mode.");
       }
       const q = build(command, input, library);
+      if (bedrockVersion && !["archive", "fetch", "archive help", "fetch help"].includes(command)) {
+        if (!bedrockProfiles?.Profiles.some((p) => p.ID === bedrockVersion && p.Installed && p.Support !== "archived"))
+          throw Error("The selected Bedrock profile is unavailable. Choose an installed profile in Settings.");
+        q.BedrockVersion = bedrockVersion;
+      }
       if (command === "logout" && !window.confirm("Remove the cached sign-in for " + input.$account + "?"))
         return;
       if (
@@ -906,6 +920,79 @@ function Workspace() {
   function settings() {
     return (
       <>
+        <section className="panel">
+          <h2>Bedrock version profiles</h2>
+          <p>Select the exact profile used for CLI sessions in this workspace.</p>
+          <div className="field">
+            <label htmlFor="bedrock-profile">Bedrock version profile</label>
+            <select
+              id="bedrock-profile"
+              value={bedrockVersion}
+              onChange={(e) => {
+                setBedrockVersion(e.target.value);
+                save("bedrock-profile", e.target.value);
+              }}
+            >
+              <option value="">Bundled default</option>
+              {bedrockVersion && !bedrockProfiles?.Profiles.some((p) => p.ID === bedrockVersion) && (
+                <option value={bedrockVersion} disabled>Unavailable · {bedrockVersion}</option>
+              )}
+              {bedrockProfiles?.Profiles.map((p) => (
+                <option key={p.ID} value={p.ID} disabled={!p.Installed || p.Support === "archived"}>
+                  {p.GameVersion} · {p.Channel} · protocol {p.Protocol} · {p.Support} · {p.Bundled ? "bundled" : "installed"}
+                </option>
+              ))}
+            </select>
+          </div>
+          {bedrockProfiles?.Warning && <p>{bedrockProfiles.Warning}</p>}
+          <div className="field">
+            <label htmlFor="manifest-address">Signed runtime manifest URL</label>
+            <Input
+              id="manifest-address"
+              type="url"
+              placeholder="https://…/runtime.json"
+              value={manifestAddress}
+              disabled={profileBusy || !bedrockProfiles?.CanDownload}
+              onChange={(e) => {
+                setManifestAddress(e.target.value);
+                setRemoteProfiles([]);
+              }}
+            />
+          </div>
+          <div className="actions">
+            <Button
+              variant="outline"
+              disabled={profileBusy || !bedrockProfiles?.CanDownload || !manifestAddress.trim()}
+              onClick={() => void (async () => {
+                setProfileBusy(true);
+                setRemoteProfiles([]);
+                try {
+                  setRemoteProfiles(await bridge.InspectBedrockManifest(manifestAddress.trim()));
+                } catch (e) { fail(e); } finally { setProfileBusy(false); }
+              })()}
+            >Check signed manifest</Button>
+          </div>
+          {profileBusy && <p>Verifying runtime metadata or installing the selected profile…</p>}
+          {remoteProfiles.map((p) => {
+            const installed = bedrockProfiles?.Profiles.some((i) => i.ID === p.ID && i.Installed);
+            return (
+              <div className="actions" key={p.ID}>
+                <span>{p.GameVersion} · {p.Channel} · protocol {p.Protocol} · {p.Support}</span>
+                <Button
+                  variant="outline"
+                  disabled={profileBusy || installed || p.Support === "archived"}
+                  onClick={() => void (async () => {
+                    setProfileBusy(true);
+                    try {
+                      await bridge.InstallBedrockProfile(manifestAddress.trim(), p.ID);
+                      setBedrockProfiles(await bridge.BedrockProfiles());
+                    } catch (e) { fail(e); } finally { setProfileBusy(false); }
+                  })()}
+                >{installed ? "Installed" : "Verify and install"}</Button>
+              </div>
+            );
+          })}
+        </section>
         <section className="panel">
           <h2>Appearance</h2>
           <p>Shared with the packet viewer.</p>

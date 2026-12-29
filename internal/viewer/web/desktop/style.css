@@ -360,7 +360,7 @@
 .desk .field label {
   margin-bottom: 7px;
 }
-.desk :is(input, [data-slot="select-trigger"], textarea) {
+.desk :is(input, select, [data-slot="select-trigger"], textarea) {
   border-radius: 7px;
   padding: 7px 10px;
   width: 100%;

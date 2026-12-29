@@ -46,8 +46,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	profile, ok := bedrockprofile.ResolveBundled(selection)
 	if !ok {
-		terminal.Log(stderr, "ERROR", "%v: %q", bedrockprofile.ErrUnsupportedVersion, selection)
-		return 2
+		return runSelectedRuntime(selection, args, stdout, stderr)
 	}
 	if len(args) == 0 {
 		printUsage(stderr)

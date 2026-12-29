@@ -48,13 +48,7 @@ func VerifyManifest(path string, key ed25519.PublicKey) (Manifest, error) {
 // for other platforms to be installed locally.
 func verifyManifestMetadata(path string, key ed25519.PublicKey) (Manifest, error) {
 	var m Manifest
-	if len(key) != ed25519.PublicKeySize {
-		return m, fmt.Errorf("invalid publisher public key")
-	}
 	_, name := filepath.Split(path)
-	if !safeFileName(name) || !safeFileName(name+".sig") {
-		return m, fmt.Errorf("invalid manifest file name")
-	}
 	data, err := readSmallFile(path, 1<<20)
 	if err != nil {
 		return m, err
@@ -62,6 +56,17 @@ func verifyManifestMetadata(path string, key ed25519.PublicKey) (Manifest, error
 	sigText, err := readSmallFile(path+".sig", 256)
 	if err != nil {
 		return m, err
+	}
+	return parseManifest(data, sigText, name, key)
+}
+
+func parseManifest(data, sigText []byte, name string, key ed25519.PublicKey) (Manifest, error) {
+	var m Manifest
+	if len(key) != ed25519.PublicKeySize {
+		return m, fmt.Errorf("invalid publisher public key")
+	}
+	if !safeFileName(name) || !safeFileName(name+".sig") {
+		return m, fmt.Errorf("invalid manifest file name")
 	}
 	sig, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sigText)))
 	if err != nil || !ed25519.Verify(key, data, sig) {

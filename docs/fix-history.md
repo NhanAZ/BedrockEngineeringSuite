@@ -1657,6 +1657,13 @@ The transfer dial refreshes its route hint independently of the earlier probe. I
 - Evidence and validation: `README.md` still uses the theme-aware `<picture>` block. The GitHub Markdown rendering API strips inline style attributes, so rounding the PNG corners is required. The initial 18-pixel radius scaled to about 10 pixels and was difficult to see. The 36-pixel radius scales to about 20 pixels. Image inspection confirms zero RGB differences from the committed screenshots, unchanged interior alpha, and transparent antialiased corner pixels. `git diff --check` passes.
 - Status: documentation-only visual correction. Runtime behavior is unchanged.
 
+### FIX-0154 - Retry transient Windows mailbox sharing violations
+
+- Symptom: a Golem mailbox fixture occasionally failed to open a newly published request on Windows with a sharing violation.
+- Classification: local mailbox visibility race. A published filename can be visible while a Windows sharing handle remains open.
+- Implementation: retry the specific Windows sharing violation while waiting for a response or reading a fixture request. Other read failures remain errors. Request deadlines still bound the wait.
+- Validation: adapter conformance checks cover supported and unsupported actions, deadline, cancellation, disconnect, restart and ordered journal rows. Repeated Go mailbox tests exercise the polling path. See [AUDIT-0366](audits/AUDIT-0366-golem-conformance.md).
+
 ## Ordering safety contract
 
 The deferred-packet change is deliberately narrow. `expectedIDs` remains the only authority for what the current login state accepts. The queue scan selects the earliest packet that is currently expected, leaves packets for later states queued, and never mutates or reorders bytes on the wire. The regression tests cover canonical resource-pack order, featured early `ResourcePacksInfo`, a later-phase packet queued ahead of the current phase, and all six permutations of the three login packets.

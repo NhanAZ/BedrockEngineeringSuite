@@ -47,7 +47,11 @@ func TestAdapterHandshakeAndReplies(t *testing.T) {
 						return
 					}
 					if len(files) == 1 {
-						data, err := os.ReadFile(files[0])
+						data, err := readBounded(root, filepath.Join("requests", filepath.Base(files[0])))
+						if mailboxSharingViolation(err) {
+							time.Sleep(time.Millisecond)
+							continue
+						}
 						var request envelope
 						if err == nil {
 							err = json.Unmarshal(data, &request)

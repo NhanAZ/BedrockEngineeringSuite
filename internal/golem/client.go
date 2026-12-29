@@ -10,6 +10,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
+	"syscall"
 	"time"
 
 	"github.com/google/uuid"
@@ -105,7 +107,7 @@ func Call(ctx context.Context, directory string, request Request) (Response, err
 			}
 			return result, nil
 		}
-		if !errors.Is(err, os.ErrNotExist) {
+		if !errors.Is(err, os.ErrNotExist) && !mailboxSharingViolation(err) {
 			return result, fmt.Errorf("read response: %w", err)
 		}
 		select {
@@ -115,6 +117,12 @@ func Call(ctx context.Context, directory string, request Request) (Response, err
 		case <-ticker.C:
 		}
 	}
+}
+
+// A Windows rename can make a published file briefly visible before its
+// sharing handle is released. Retry only that specific operating system error.
+func mailboxSharingViolation(err error) bool {
+	return runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(32))
 }
 
 func readBounded(root *os.Root, path string) ([]byte, error) {

@@ -48,6 +48,10 @@ func TestCallRoundTripAndIdentity(t *testing.T) {
 					}
 					if len(files) != 0 {
 						data, err := readBounded(root, filepath.Join("requests", filepath.Base(files[0])))
+						if mailboxSharingViolation(err) {
+							time.Sleep(time.Millisecond)
+							continue
+						}
 						if err != nil {
 							done <- err
 							return

@@ -24,7 +24,7 @@ namespace {
 	use pocketmine\plugin\PluginBase;
 
 	$directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'golem-adapter-' . bin2hex(random_bytes(12)) . DIRECTORY_SEPARATOR;
-	if(!mkdir($directory . 'responses', 0700, true)){ throw new RuntimeException('Cannot create fixture directory'); }
+	if(!mkdir($directory . 'responses', 0700, true) || !mkdir($directory . 'requests', 0700)){ throw new RuntimeException('Cannot create fixture directory'); }
 	PluginBase::$directory = $directory;
 	try{
 		$agent = new Agent();
@@ -48,15 +48,50 @@ namespace {
 				throw new RuntimeException('Invalid typed failure');
 			}
 		}
+		$cases = [
+			['list', 'fixture-boot', 30000, false, null],
+			['unknown', 'fixture-boot', 30000, false, 'unsupported_action'],
+			['list', 'old-boot', 30000, false, 'identity_mismatch'],
+			['list', 'fixture-boot', -1000, false, 'deadline_exceeded'],
+			['list', 'fixture-boot', 30000, true, 'cancelled']
+		];
+		foreach($cases as $i => [$op, $boot, $budget, $cancelled, $failure]){
+			$id = sprintf('00000000-0000-4000-8000-%012d', $i + 1);
+			$envelope = ['schema' => Agent::ADAPTER_SCHEMA, 'adapter_id' => Agent::ADAPTER_ID,
+				'boot' => $boot, 'transport_id' => $id, 'deadline_unix_ms' => (int) floor(microtime(true) * 1000) + $budget,
+				'request' => ['id' => 'case-' . $i, 'op' => $op]];
+			file_put_contents($directory . "requests/$id.json", json_encode($envelope, JSON_THROW_ON_ERROR));
+			if($cancelled){ file_put_contents($directory . "requests/$id.cancel", 'cancelled'); }
+			$invoke('pump');
+			$reply = json_decode(file_get_contents($directory . "responses/$id.json"), true, 32, JSON_THROW_ON_ERROR);
+			if($reply['id'] !== 'case-' . $i || $reply['ok'] !== ($failure === null) || ($reply['failure']['code'] ?? null) !== $failure){
+				throw new RuntimeException("Invalid conformance reply for $op");
+			}
+			if(!is_file($directory . "requests/$id.json.claimed")){ throw new RuntimeException('Request was not claimed'); }
+		}
 		$events = file($directory . 'journal.jsonl', FILE_IGNORE_NEW_LINES);
+		$expectedKinds = ['response', 'response'];
+		foreach($cases as $_){ array_push($expectedKinds, 'request', 'response'); }
+		if(count($events) !== count($expectedKinds)){ throw new RuntimeException('Unexpected journal length'); }
+		$elapsed = -1;
 		foreach($events as $index => $line){
 			$event = json_decode($line, true, 32, JSON_THROW_ON_ERROR);
-			if($event['adapter_schema'] !== Agent::ADAPTER_SCHEMA || $event['adapter_id'] !== Agent::ADAPTER_ID || $event['sequence'] !== $index + 1){
+			if($event['adapter_schema'] !== Agent::ADAPTER_SCHEMA || $event['adapter_id'] !== Agent::ADAPTER_ID ||
+				$event['boot'] !== 'fixture-boot' || $event['sequence'] !== $index + 1 ||
+				$event['kind'] !== $expectedKinds[$index] || (int) $event['elapsed_nano'] < $elapsed){
 				throw new RuntimeException('Invalid journal envelope');
 			}
+			$elapsed = (int) $event['elapsed_nano'];
 		}
 	}finally{
 		foreach(['responses/0.json', 'responses/1.json', 'journal.jsonl'] as $file){ if(is_file($directory . $file)){ unlink($directory . $file); } }
+		foreach($cases ?? [] as $i => $_){
+			$id = sprintf('00000000-0000-4000-8000-%012d', $i + 1);
+			foreach(["requests/$id.json", "requests/$id.json.claimed", "requests/$id.cancel", "responses/$id.json"] as $file){
+				if(is_file($directory . $file)){ unlink($directory . $file); }
+			}
+		}
+		rmdir($directory . 'requests');
 		rmdir($directory . 'responses');
 		rmdir($directory);
 	}

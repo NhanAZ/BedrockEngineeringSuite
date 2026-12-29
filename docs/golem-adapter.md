@@ -57,3 +57,13 @@ the distinctions in the in-tree gophertunnel
 and [link](../third_party/gophertunnel/minecraft/protocol/entity_link.go)
 definitions. This schema describes simulation data and does not assert that
 the server exposes every wire field.
+
+## Conformance checks
+
+The Go mailbox fixtures exercise handshake negotiation, reply identity,
+unsupported operations, deadlines, disconnect and a reply from a restarted
+runtime. A disconnect without a reply expires at the caller's deadline.
+The PHP fixture exercises the real mailbox dispatch with a synthetic server
+stub and checks claimed requests, typed failures and ordered journal rows.
+These checks run in `tools/quality.ps1`. They do not establish compatibility
+with a running PMMP server. The server-specific check is tracked separately.

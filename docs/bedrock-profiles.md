@@ -33,7 +33,7 @@ bedrock-engineering-suite --bedrock-version 1.26.71 version
 bedrock-engineering-suite --bedrock-version stable-1.26.71 run --upstream "experience:The Hive"
 ```
 
-The `version` output includes the selected game version, protocol, profile ID and channel. At present the CLI exposes only the bundled profile. An unsupported selection exits with code 2 before starting the command or opening a connection.
+The `version` output includes the selected game version, protocol, profile ID and channel. An unsupported selection exits with code 2 before starting the command or opening a connection. An explicit selection uses the active installed build when available, including when it supplies the bundled profile. The empty selection always uses the bundled build.
 
 For an installed runtime, the resolver selects an exact profile ID or game version, checks platform availability and verifies the installed manifest and executable against the trusted key and catalog. Archived profiles and missing runtimes are rejected. Security-only profiles can be selected explicitly. If a game version identifies multiple channels, use the profile ID. Resolution performs no network requests.
 
@@ -42,6 +42,12 @@ For an installed runtime, the resolver selects an exact profile ID or game versi
 The shared installer accepts an explicit profile, an HTTPS manifest URL, a separately trusted publisher key and a local runtime directory. It verifies the signed manifest before downloading only the current platform's artifact. It checks the digest and Go build provenance before publishing the staged directory with a rename. Downloads are bounded and cancellable.
 
 An existing installation is verified and reused when it matches. An invalid or conflicting installation is left untouched. Installation does not change the active profile. Publisher key distribution and the source of downloadable manifests must be configured before a desktop download can be offered. The installer has no built-in publisher key or default remote endpoint.
+
+## Manage installed builds
+
+The shared profile manager keeps verified builds until explicitly removed. Updating installs and verifies the new build before activating it for the requested profile only. Other profiles keep their existing builds. A failed download or verification leaves the active selection unchanged. Rollback selects the previous installed build and makes the former active build available for another rollback.
+
+Removal requires an explicit runtime ID. If any active profile has another installed build, activate its replacement before removing the current build. A build that is the sole source of a profile may be removed explicitly. References to removed builds are cleared. Management operations use an operating-system file lock, which is released on process exit. Damaged installations are reported and are never executed.
 
 ## Desktop selection
 

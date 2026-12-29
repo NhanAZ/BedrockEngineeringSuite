@@ -48,6 +48,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return runSelectedRuntime(selection, args, stdout, stderr)
 	}
+	// An explicit selection may refer to an updated installation of the
+	// bundled profile. The default and the worker always use their own build.
+	if selection != "" {
+		if code, handled := runInstalledIfPreferred(selection, args, stdout, stderr); handled {
+			return code
+		}
+	}
 	if len(args) == 0 {
 		printUsage(stderr)
 		return 2

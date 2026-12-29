@@ -132,6 +132,66 @@ func TestGenerateCatalogFromVerifiedBuild(t *testing.T) {
 	if downloads.Load() != 1 {
 		t.Fatal("manifest inspection downloaded a binary")
 	}
+	// Updating one profile must preserve the other profile's active build.
+	next := m
+	next.Runtime.ID = "suite-next"
+	next.Profiles = append([]Profile(nil), m.Profiles...)
+	for i := range next.Profiles {
+		next.Profiles[i].RuntimeID = next.Runtime.ID
+	}
+	sign(next)
+	if _, err := UpdateRuntime(ctx, installRoot, server.URL+"/runtime.json", next.Profiles[0].ID, pub, server.Client()); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	for i, want := range []string{next.Runtime.ID, m.Runtime.ID} {
+		got, err := ResolveFromRoot(installRoot, m.Profiles[i].ID, pub)
+		if err != nil || got.Runtime.ID != want {
+			t.Fatalf("resolve profile %d after update: %+v, %v", i, got, err)
+		}
+	}
+	if records, err := ListRuntimes(installRoot, pub); err != nil || len(records) != 2 {
+		t.Fatalf("list runtimes: %+v, %v", records, err)
+	}
+	if err := RemoveRuntime(installRoot, m.Runtime.ID, pub); err == nil {
+		t.Fatal("removed an active build with an available alternative")
+	}
+	if err := RollbackRuntime(installRoot, m.Profiles[0].ID, pub); err != nil {
+		t.Fatalf("rollback: %v", err)
+	}
+	if got, err := ResolveFromRoot(installRoot, m.Profiles[0].ID, pub); err != nil || got.Runtime.ID != m.Runtime.ID {
+		t.Fatalf("resolve after rollback: %+v, %v", got, err)
+	}
+	if err := RemoveRuntime(installRoot, next.Runtime.ID, pub); err != nil {
+		t.Fatalf("remove inactive build: %v", err)
+	}
+	if err := RollbackRuntime(installRoot, m.Profiles[0].ID, pub); err == nil {
+		t.Fatal("rollback to removed build accepted")
+	}
+	bad := next
+	bad.Runtime.ID = "suite-bad"
+	bad.Profiles = append([]Profile(nil), next.Profiles...)
+	for i := range bad.Profiles {
+		bad.Profiles[i].RuntimeID = bad.Runtime.ID
+	}
+	bad.Runtime.Artifacts = append([]Artifact(nil), next.Runtime.Artifacts...)
+	bad.Runtime.Artifacts[0].SHA256 = strings.Repeat("0", 64)
+	sign(bad)
+	if _, err := UpdateRuntime(ctx, installRoot, server.URL+"/runtime.json", bad.Profiles[0].ID, pub, server.Client()); err == nil {
+		t.Fatal("invalid update accepted")
+	}
+	if got, err := ResolveFromRoot(installRoot, m.Profiles[0].ID, pub); err != nil || got.Runtime.ID != m.Runtime.ID {
+		t.Fatalf("failed update changed selection: %+v, %v", got, err)
+	}
+	unlock, err := lockRuntimeRoot(installRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if secondUnlock, err := lockRuntimeRoot(installRoot); err == nil {
+		secondUnlock()
+		t.Fatal("concurrent runtime manager acquired the lock")
+	}
+	unlock()
+	sign(m)
 	installedBinary := filepath.Join(installRoot, m.Runtime.ID, m.Runtime.Artifacts[0].File)
 	write(installedBinary, []byte("modified installation"))
 	if _, err := Install(ctx, installRoot, server.URL+"/runtime.json", m.Profiles[0].ID, pub, server.Client()); err == nil {
@@ -158,7 +218,7 @@ func TestGenerateCatalogFromVerifiedBuild(t *testing.T) {
 		t.Fatal("tampered download accepted")
 	}
 	entries, err := os.ReadDir(failedRoot)
-	if err != nil || len(entries) != 0 {
+	if err != nil || len(entries) != 1 || entries[0].Name() != ".lock" {
 		t.Fatalf("failed installation left files: %v, %v", entries, err)
 	}
 	write(binary, data)

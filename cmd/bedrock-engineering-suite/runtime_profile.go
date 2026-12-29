@@ -18,6 +18,30 @@ import (
 
 const runtimeWorkerEnv = "BES_RUNTIME_WORKER"
 
+func runInstalledIfPreferred(selection string, args []string, stdout, stderr io.Writer) (int, bool) {
+	if os.Getenv(runtimeWorkerEnv) == "1" {
+		return 0, false
+	}
+	key, err := bedrockprofile.PublisherKey()
+	if err != nil {
+		return 0, false
+	}
+	root, err := bedrockprofile.RuntimeRoot()
+	if err != nil {
+		terminal.Log(stderr, "ERROR", "Locate installed runtimes - %v", err)
+		return 1, true
+	}
+	resolved, err := bedrockprofile.ResolveFromRoot(root, selection, key)
+	if errors.Is(err, bedrockprofile.ErrUnsupportedVersion) {
+		return 0, false
+	}
+	if err != nil {
+		terminal.Log(stderr, "ERROR", "Verify installed runtime - %v", err)
+		return 1, true
+	}
+	return runVerifiedRuntime(resolved, args, stdout, stderr), true
+}
+
 func runSelectedRuntime(selection string, args []string, stdout, stderr io.Writer) int {
 	unsupported := func() int {
 		terminal.Log(stderr, "ERROR", "%v: %q", bedrockprofile.ErrUnsupportedVersion, selection)
@@ -45,6 +69,10 @@ func runSelectedRuntime(selection string, args []string, stdout, stderr io.Write
 		terminal.Log(stderr, "ERROR", "Verify installed runtime - %v", err)
 		return 1
 	}
+	return runVerifiedRuntime(resolved, args, stdout, stderr)
+}
+
+func runVerifiedRuntime(resolved bedrockprofile.Resolved, args []string, stdout, stderr io.Writer) int {
 	if err := checkRuntimeProfile(resolved); err != nil {
 		terminal.Log(stderr, "ERROR", "Check installed runtime profile - %v", err)
 		return 1

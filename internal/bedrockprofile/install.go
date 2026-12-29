@@ -58,6 +58,11 @@ func Install(ctx context.Context, root, manifestURL, selection string, key ed255
 	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 		return result, fmt.Errorf("runtime root must be a directory")
 	}
+	unlock, err := lockRuntimeRoot(root)
+	if err != nil {
+		return result, err
+	}
+	defer unlock()
 	stage, err := os.MkdirTemp(root, ".stage-")
 	if err != nil {
 		return result, err
@@ -93,6 +98,9 @@ func Install(ctx context.Context, root, manifestURL, selection string, key ed255
 	}
 	if err := ctx.Err(); err != nil {
 		return result, err
+	}
+	if err := preserveSelections(root, key); err != nil {
+		return result, fmt.Errorf("preserve active profiles: %w", err)
 	}
 	if err := os.Rename(stage, dest); err != nil {
 		return result, fmt.Errorf("publish runtime installation: %w", err)

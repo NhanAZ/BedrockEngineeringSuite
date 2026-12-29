@@ -185,6 +185,14 @@ MCP until reset or server shutdown. Simulation evidence stays in the mailbox.
 
 ## Limits and validation
 
+The compatibility tests negotiate MCP 2024-11-05 and 2025-11-25 with the
+Go SDK over the actual line transport. They exercise capture queries,
+simulation and network sessions using synthetic inputs. Existing calls
+without a profile ID remain accepted. Current clients may select an exact
+profile ID and inspect the v1 contract metadata. Clients should read
+structured results when available and can use the JSON text content for
+older hosts. An unversioned capture has no inferred profile identity.
+
 The SDK limits inbound lines to 2 MiB. Structured tool results are limited
 to 2 MiB before MCP framing. The reader accepts a 1 MiB manifest, 64 MiB
 event lines, 512 KiB decoded data and 256 KiB raw blobs per detail request.

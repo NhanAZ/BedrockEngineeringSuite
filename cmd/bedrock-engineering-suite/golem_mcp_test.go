@@ -37,6 +37,11 @@ func TestGolemMCPUsage(t *testing.T) {
 // Exercise real line framing, initialization, tool discovery and EOF.
 func startMCPTest(t *testing.T, args ...string) *mcp.ClientSession {
 	t.Helper()
+	return startMCPTestVersion(t, "", args...)
+}
+
+func startMCPTestVersion(t *testing.T, protocol string, args ...string) *mcp.ClientSession {
+	t.Helper()
 	reader, input := io.Pipe()
 	output, writer := io.Pipe()
 	done := make(chan int, 1)
@@ -45,7 +50,8 @@ func startMCPTest(t *testing.T, args ...string) *mcp.ClientSession {
 	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 	t.Cleanup(cancel)
 	client := mcp.NewClient(&mcp.Implementation{Name: "synthetic", Version: "1"}, nil)
-	session, err := client.Connect(ctx, &mcp.IOTransport{Reader: output, Writer: input}, nil)
+	session, err := client.Connect(ctx, &mcp.IOTransport{Reader: output, Writer: input},
+		&mcp.ClientSessionOptions{ProtocolVersion: protocol})
 	if err != nil {
 		_ = input.Close()
 		t.Fatal(err)

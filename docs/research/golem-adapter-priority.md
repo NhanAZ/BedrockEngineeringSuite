@@ -12,7 +12,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | 4 | P2-A08 · Cloudburst Nukkit | 2259 | The pinned Java adapter passed disposable conformance. |
 | 5 | P2-A15 · Nukkit-MOT | 2259 | The pinned Java adapter passed its own disposable conformance run. |
 | 6 | P2-A14 · Nukkit PetteriM1 Edition | 2259 | The pinned Java 17 adapter passed its own disposable conformance run. |
-| 7 | P2-A07 · Cloudburst | 2259 | Current codec and Java plugin API. Java 25 and a separate server distribution increase setup work. |
+| 7 | P2-A07 · Cloudburst | 2259 | The pinned Java 25 adapter passed disposable headless conformance. |
 | 8 | P2-A01 · Allay | 2225 | Documented JVM API and Java 21 route. Older default codec needs a compatibility check. |
 | 9 | P2-A10 · Endstone | 2259 via BDS 1.26.71 | Python and C++ plugins on BDS. A matching BDS installation adds a separate lifecycle and platform dependency. |
 | 10 | P2-A05 · BetterAltay | 2259 | PHP plugin ecosystem, with API 3 requiring a distinct compatibility assessment. |

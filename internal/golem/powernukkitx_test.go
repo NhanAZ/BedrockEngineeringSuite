@@ -60,6 +60,14 @@ func TestPinnedNukkitPetteriConformance(t *testing.T) {
 	})
 }
 
+func TestPinnedCloudburstConformance(t *testing.T) {
+	testPinnedJavaAdapter(t, javaAdapterTest{
+		env: "BDP_GOLEM_TEST_CLOUDBURST", id: "cloudburst", serverName: "Cloudburst", pluginName: "GolemAgentCloudburst",
+		configFile: "server.properties", eventPackage: "org.cloudburstmc.api.event.player",
+		revision: "1bc9832ab37c1172a9a4faf25c0cfe4fdd962ed9",
+	})
+}
+
 func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 	t.Helper()
 	server, plugin := os.Getenv(cfg.env+"_SERVER"), os.Getenv(cfg.env+"_PLUGIN")
@@ -126,7 +134,11 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 			}
 		}
 	}
-	data := filepath.Join(root, "plugins", cfg.pluginName, "mailbox")
+	dataName := cfg.pluginName
+	if cfg.id == "cloudburst" {
+		dataName = "golem-agent"
+	}
+	data := filepath.Join(root, "plugins", dataName, "mailbox")
 	start := func() (Ready, func()) {
 		t.Helper()
 		log, err := os.CreateTemp(root, "server-*.log")
@@ -134,8 +146,16 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 			t.Fatal(err)
 		}
 		args := append([]string{"-Xmx1g"}, cfg.javaOptions...)
-		args = append(args, "-jar", server)
-		args = append(args, cfg.serverOptions...)
+		if cfg.id == "cloudburst" {
+			launcher, err := filepath.Abs("../../integrations/golemagent-cloudburst/src/test/java/Headless.java")
+			if err != nil {
+				t.Fatal(err)
+			}
+			args = append(args, "--class-path", server, launcher, root)
+		} else {
+			args = append(args, "-jar", server)
+			args = append(args, cfg.serverOptions...)
+		}
 		// #nosec G204 G702 -- explicit operator-supplied local test inputs
 		cmd := exec.CommandContext(t.Context(), java, args...)
 		cmd.Dir, cmd.Stdout, cmd.Stderr = root, log, log
@@ -152,7 +172,11 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 		var once sync.Once
 		stop := func() {
 			once.Do(func() {
-				_, _ = fmt.Fprintln(stdin, "stop")
+				if cfg.id == "cloudburst" {
+					_ = stdin.Close()
+				} else {
+					_, _ = fmt.Fprintln(stdin, "stop")
+				}
 				select {
 				case <-done:
 					if exitErr != nil {
@@ -232,6 +256,14 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 		!strings.HasSuffix(observed.Events[0].Class, "PlayerJoinEvent") || !strings.HasSuffix(observed.Events[1].Class, "PlayerChatEvent") ||
 		observed.Events[0].Sequence >= observed.Events[1].Sequence {
 		t.Fatalf("events: %+v, %v", observed, err)
+	}
+	if cfg.id == "cloudburst" {
+		// These names have the same Java hash code. Their sessions must stay independent.
+		ok("spawn", "", map[string]any{"name": "Aa"})
+		ok("spawn", "", map[string]any{"name": "BB"})
+		ok("quit", "Aa", nil)
+		ok("state", "BB", nil)
+		ok("quit", "BB", nil)
 	}
 	for _, tc := range []struct{ op, code string }{{"missing", "unsupported_action"}, {"spawn", "invalid_argument"}} {
 		reply := call(tc.op, "", nil)

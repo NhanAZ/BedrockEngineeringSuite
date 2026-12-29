@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot', 'nukkit-petteri')][string]$Target,
+    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot', 'nukkit-petteri', 'cloudburst')][string]$Target,
     [Parameter(Mandatory)][string]$ServerJar,
     [Parameter(Mandatory)][string]$JdkHome,
     [Parameter(Mandatory)][string]$OutputJar
@@ -19,6 +19,7 @@ $targets = @{
     nukkit = @{ Revision = 'b8ab2390cd3864957acabdadbe5894ca76d25290'; Release = '17'; Name = 'GolemAgentNukkit' }
     'nukkit-mot' = @{ Revision = '9dcdc9a1aaa8eb4b74a424810ef4c77c85bab7f2'; Release = '17'; Name = 'GolemAgentNukkitMOT' }
     'nukkit-petteri' = @{ Revision = 'c8fce8753547291e6084352d12739a0719551b4a'; Release = '17'; Name = 'GolemAgentNukkitPetteri' }
+    cloudburst = @{ Revision = '1bc9832ab37c1172a9a4faf25c0cfe4fdd962ed9'; Release = '25'; Name = 'GolemAgentCloudburst' }
 }
 $targetInfo = $targets[$Target]
 
@@ -53,7 +54,9 @@ try {
     if ($files.Count -eq 0) { throw 'No Java sources found' }
     & (Join-Path $jdk 'bin/javac.exe') --release $targetInfo.Release -proc:none -encoding UTF-8 -classpath $server -d $classes @files
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed' }
-    Copy-Item -LiteralPath (Join-Path $source 'resources/plugin.yml') -Destination $classes
+    if ($Target -ne 'cloudburst') {
+        Copy-Item -LiteralPath (Join-Path $source 'resources/plugin.yml') -Destination $classes
+    }
     $built = Join-Path $stage ($targetInfo.Name + '.jar')
     & (Join-Path $jdk 'bin/jar.exe') --create --no-manifest --date=2020-01-01T00:00:00Z --file $built -C $classes .
     if ($LASTEXITCODE -ne 0) { throw 'JAR packaging failed' }

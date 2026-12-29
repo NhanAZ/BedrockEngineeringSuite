@@ -81,3 +81,7 @@ revision aligned when upgrading. The [agent API](agent-api.md) offers a separate
 executable-based interface for hosts that cannot use these Go replacements.
 
 The [Go listener API](go-listener-api.md) uses the same dependency setup.
+
+Run the self-contained [loopback example](../examples/go-session/main.go) with
+`go run ./examples/go-session` from the suite checkout. It creates an offline
+listener and client, starts a minimal world and observes a server text packet.

@@ -51,7 +51,7 @@ import {
   type BedrockProfile, type BedrockProfileList,
 } from "./bridge";
 import { Fields, TaskPanel, CopyText, type Server as Target } from "./controls";
-import { groups, build, defaults, type Values } from "./forms";
+import { groups, build, defaults, withBedrockProfile, mcpHostConfiguration, type Values } from "./forms";
 import { Landscape } from "./landscape";
 import { BDSPanel } from "./bds";
 import "./style.css";
@@ -391,12 +391,9 @@ function Workspace() {
         const key = input.$mode === "Server" ? "server" : input.$mode === "Simulation" ? "data" : "capture";
         if (!input[key]?.trim()) throw Error("Select a target for this access mode.");
       }
-      const q = build(command, input, library);
-      if (bedrockVersion && !["archive", "fetch", "archive help", "fetch help"].includes(command)) {
-        if (!bedrockProfiles?.Profiles.some((p) => p.ID === bedrockVersion && p.Installed && p.Support !== "archived"))
-          throw Error("The selected Bedrock profile is unavailable. Choose an installed profile in Settings.");
-        q.BedrockVersion = bedrockVersion;
-      }
+      let q = build(command, input, library);
+      if (!["archive", "fetch", "archive help", "fetch help"].includes(command))
+        q = withBedrockProfile(q, bedrockVersion, bedrockProfiles);
       if (command === "logout" && !window.confirm("Remove the cached sign-in for " + input.$account + "?"))
         return;
       if (
@@ -849,25 +846,15 @@ function Workspace() {
         : isWorld
           ? "Reconstruct only observed data. Additional captures overlay in order. Minecraft saves require a network NBT palette."
           : guidance[cmd];
-    const mcp =
-      cmd === "golem mcp" &&
-      setup &&
+    let mcp = "";
+    let mcpError = "";
+    if (cmd === "golem mcp" && setup &&
       values[
         values.$mode === "Server" ? "server" : values.$mode === "Simulation" ? "data" : values.$mode === "BDS" ? "bds-root" : "capture"
-      ]?.trim()
-        ? JSON.stringify(
-            {
-              mcpServers: {
-                bedrock: {
-                  command: setup.Proxy,
-                  args: ["golem", "mcp", ...build(cmd, values, library).Args],
-                },
-              },
-            },
-            null,
-            2,
-          )
-        : "";
+      ]?.trim()) {
+      try { mcp = mcpHostConfiguration(setup.Proxy, values, library, bedrockVersion, bedrockProfiles); }
+      catch (e) { mcpError = e instanceof Error ? e.message : String(e); }
+    }
     return (
       <>
         {sections}
@@ -895,6 +882,7 @@ function Workspace() {
             />
           </details>
         ))}
+        {mcpError && <p role="alert">{mcpError}</p>}
         {mcp && (
           <section className="panel">
             <div className="sectionhead">

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { groups, build, defaults, formats } from "./forms.ts";
+import { groups, build, defaults, formats, mcpHostConfiguration, withBedrockProfile } from "./forms.ts";
 
 const directory = process.env.BDP_DESKTOP_BIN;
 function help(command, archive = false) {
@@ -80,4 +80,16 @@ test("hidden options do not leak between modes", () => {
     format: "world-merge", $source: "first", $more: "second", "merge-offset": "0,0,0\n1,0,0", precedence: "last",
   }, "").Args, ["--format=world-merge", "--merge-offset=0,0,0", "--merge-offset=1,0,0", "--precedence=last", "first", "second"]);
   assert.throws(() => build("inspect", { format: "world-merge", $source: "first", $more: "second", "merge-offset": "0,0,0", precedence: "last" }, ""));
+});
+
+test("MCP host configuration preserves the installed profile before the command", () => {
+  const profiles = { Profiles: [{ ID: "stable-test", Installed: true, Support: "supported" },
+    { ID: "old", Installed: true, Support: "archived" }] };
+  const values = { $mode: "Capture", capture: "C:/capture" };
+  const config = (id) => JSON.parse(mcpHostConfiguration("/suite", values, "", id, profiles)).mcpServers.bedrock;
+  assert.deepEqual(config("").args, ["golem", "mcp", "--capture=C:/capture"]);
+  assert.deepEqual(config("stable-test").args, ["--bedrock-version=stable-test", "golem", "mcp", "--capture=C:/capture"]);
+  assert.throws(() => config("old"), /unavailable/);
+  assert.throws(() => config("missing"), /unavailable/);
+  assert.throws(() => withBedrockProfile({ Command: "run", Args: [], Output: "" }, "missing"), /unavailable/);
 });

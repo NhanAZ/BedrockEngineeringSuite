@@ -16,10 +16,10 @@ execution status is recorded in the [platform guide](desktop-platforms.md).
 | Pack `fetch` and `archive` | Resource packs | Available |
 | `golem` mailbox requests and scenarios | Golem simulation and task input | Available |
 | `golem network` scenarios, reports and interactive JSON Lines | Golem network client and task input | Available |
-| `golem mcp` capture, server, simulation and BDS modes | MCP form, host configuration and interactive JSON-RPC | Available, with profile omission in copied configuration |
+| `golem mcp` capture, server, simulation and BDS modes | MCP form, host configuration and interactive JSON-RPC | Available, including the selected installed profile in copied configuration |
 | MCP packet queries, network tools and BDS tools | Send JSON-RPC through task input or use a trusted MCP host | Available through the protocol |
 | Managed BDS instances | BDS instances, using an existing trusted build root | Available |
-| Exact Bedrock profile selection and runtime management | Settings | Available for workspace tasks; copied MCP configuration needs the selected profile |
+| Exact Bedrock profile selection and runtime management | Settings | Available for workspace tasks and copied MCP configuration |
 | `version`, command help | Settings and CLI help | Available |
 | Go and TypeScript SDKs | Host application code | Developer libraries, no desktop control required |
 | Go listener and session APIs | Host application code | Developer libraries, no desktop control required |
@@ -27,6 +27,5 @@ execution status is recorded in the [platform guide](desktop-platforms.md).
 The desktop runs the same bundled executables and preserves their output limits
 and authentication rules. A BDS build is installed through the existing
 [installation workflow](bds-test-instances.md#installation). MCP does not
-initiate interactive sign-in. Select an installed profile before generating
-host configuration. The outstanding configuration issue is tracked in
-P3-A08a.
+initiate interactive sign-in. Select an installed profile before generating host
+configuration. The profile option precedes the command in the generated arguments.

@@ -1,4 +1,4 @@
-import type { Request } from "./bridge";
+import type { BedrockProfileList, Request } from "./bridge";
 export type Values = Record<string, string>;
 export type Field = { key: string; label: string; kind: string; hint?: string; choices?: string[] };
 export type Group = [string, Field[]];
@@ -326,6 +326,25 @@ export function defaults(cmd: string): Values {
   return {};
 }
 const lines = (s: string) => (s || "").split(/\r?\n/).filter(Boolean);
+export function withBedrockProfile(q: Request, id: string, profiles?: BedrockProfileList): Request {
+  if (!id) return q;
+  if (!profiles?.Profiles.some((p) => p.ID === id && p.Installed && p.Support !== "archived"))
+    throw Error("The selected Bedrock profile is unavailable. Choose an installed profile in Settings.");
+  return { ...q, BedrockVersion: id };
+}
+
+export function mcpHostConfiguration(proxy: string, values: Values, library: string, id: string, profiles?: BedrockProfileList) {
+  const q = withBedrockProfile(build("golem mcp", values, library), id, profiles);
+  return JSON.stringify({
+    mcpServers: {
+      bedrock: {
+        command: proxy,
+        args: [...(q.BedrockVersion ? ["--bedrock-version=" + q.BedrockVersion] : []), "golem", "mcp", ...q.Args],
+      },
+    },
+  }, null, 2);
+}
+
 export function build(cmd: string, v: Values, library: string): Request {
   const args: string[] = [];
   if (cmd === "golem" && v.request && v.input) throw Error("Use either a scenario file or a single request.");

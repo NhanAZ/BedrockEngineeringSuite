@@ -219,6 +219,9 @@ test("verified Bedrock profile selection persists and reaches the CLI", async ({
   await page.getByLabel("Upstream server").fill("127.0.0.1:19149");
   await page.getByRole("button", { name: "Start proxy" }).click();
   await expect.poll(() => page.evaluate(() => window.runs[0]?.BedrockVersion)).toBe("stable-1.26.50");
+  await page.getByRole("button", { name: "MCP", exact: true }).click();
+  await page.getByLabel("Capture directory", { exact: true }).fill("sample");
+  await expect(page.locator(".panel pre")).toContainText("--bedrock-version=stable-1.26.50");
   expect(errors).toEqual([]);
 });
 test("BDS controls select a build and manage an instance", async ({ page }) => {

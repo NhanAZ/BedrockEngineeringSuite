@@ -31,6 +31,7 @@ func TestPinnedServerConformance(t *testing.T) {
 	identities := map[string]identity{
 		"pmmp":    {"6a7cc02e9dff59b69241aa0bcffdb9903ce86beb", "PocketMine-MP", "5.44.4+dev.9999"},
 		"axolotl": {"31a62bd1ae75f2a41dc98f2b18da5fe367bf4f21", "Axolotl-PM", "5.53.1+dev.9999"},
+		"amber":   {"df98fda7fd3c0138897dbc5ecfa51bb99abc9bdb", "AmberPM", "1.8.0+dev.9999"},
 	}
 	want, ok := identities[target]
 	if !ok {

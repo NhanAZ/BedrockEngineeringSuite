@@ -25,7 +25,7 @@ final class Agent extends PluginBase{
 	public const ADAPTER_SCHEMA = 'bedrockdebugproxy.golem.v2';
 	public const ADAPTER_ID = 'golemagent';
 	public const ACTION_SCHEMA = 'urn:bedrock-engineering-suite:golem:actions:1';
-	public const RUNTIME = 'achedon12/golem@18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31+bdp-runtime-compat-2';
+	public const RUNTIME = 'achedon12/golem@18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31+bdp-runtime-compat-3';
 	private const SESSION_ACTIONS = ['capabilities' => [], 'spawn' => ['name', 'profile', 'seed', 'traits'], 'list' => [], 'reset' => [], 'wait' => ['ticks'], 'subscribe' => ['class'], 'events' => ['after'], 'assert' => ['path', 'equals', 'contains'], 'waitFor' => ['path', 'equals', 'contains', 'ticks'], 'script' => ['file', 'params']];
 	private const MAX_BYTES = 1048576;
 	private const MAX_JOURNAL = 268435456;

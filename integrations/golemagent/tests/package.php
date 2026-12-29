@@ -36,7 +36,7 @@ $manifest = json_decode($phar['runtime-lock.json']->getContent(), true, 32, JSON
 if($phar['action-schema.json']->getContent() !== readGolemSource(dirname(__DIR__, 3) . '/internal/golem/action-schema.json')){
 	throw new RuntimeException('The adapter PHAR contains a different action schema.');
 }
-if (($manifest['revision'] ?? null) !== '18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31' || ($manifest['patch'] ?? null) !== 'bdp-runtime-compat-2') {
+if (($manifest['revision'] ?? null) !== '18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31' || ($manifest['patch'] ?? null) !== 'bdp-runtime-compat-3') {
 	fwrite(STDERR, "The adapter PHAR has an unexpected Golem runtime lock.\n");
 	exit(1);
 }

@@ -15,7 +15,7 @@ This is an administrative development tool. Use a disposable server and world. T
 
 ## Installation
 
-Choose a test server that can load both plugins. The instructions below describe the Golem runtime patch for PocketMine-MP and Axolotl-PM. Check the plugin versions and run `capabilities` before relying on a particular action.
+Choose a test server that can load both plugins. The instructions below describe the Golem runtime patch for PocketMine-MP, Axolotl-PM and Amber. Check the plugin versions and run `capabilities` before relying on a particular action.
 
 Build the pinned Golem runtime and the in-tree GolemAgent adapter from the suite root. The helper checks out the reviewed runtime revision, verifies and applies the compatibility patch, checks every runtime source hash and builds both PHAR files. It reuses an existing checkout only when it is clean and at the pinned revision. It stops if the checkout has local changes or uses another revision. Existing output files are preserved and cause the script to stop.
 
@@ -23,7 +23,7 @@ Build the pinned Golem runtime and the in-tree GolemAgent adapter from the suite
 ./tools/build-golemagent.ps1
 ```
 
-Copy `bin/golemagent/Golem.phar` and `bin/golemagent/GolemAgent.phar` into the disposable server's plugins directory and start it. GolemAgent verifies the runtime source against `integrations/golemagent/runtime-lock.json` again at plugin startup. A mismatch disables the companion with an error. The patch supports the current Axolotl resource-pack response enum and the legacy PocketMine constant. It affects only simulation, not network pack negotiation.
+Copy `bin/golemagent/Golem.phar` and `bin/golemagent/GolemAgent.phar` into the disposable server's plugins directory and start it. GolemAgent verifies the runtime source against `integrations/golemagent/runtime-lock.json` again at plugin startup. A mismatch disables the companion with an error. The patch supports the current Axolotl resource-pack response enum, the legacy PocketMine constant and Amber protocol-aware packet broadcasting and encoding. It affects only simulation, not network pack negotiation.
 
 Find GolemAgent's data directory. With current server defaults it is `SERVER_DATA/plugin_data/GolemAgent`. Servers configured for legacy plugin data may use `PLUGINS/GolemAgent`. Successful startup creates `ready.json`, `requests`, `responses`, and `scripts` there. Use that directory for `--data`.
 

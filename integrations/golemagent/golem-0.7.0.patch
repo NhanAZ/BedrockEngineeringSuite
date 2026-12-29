@@ -1,10 +1,29 @@
 diff --git a/src/Runtime/Network/GolemSession.php b/src/Runtime/Network/GolemSession.php
-index c8e5f8a..7a3a39d 100644
+index c8e5f8a..a0ac005 100644
 --- a/src/Runtime/Network/GolemSession.php
 +++ b/src/Runtime/Network/GolemSession.php
-@@ -121 +121 @@ final class GolemSession extends NetworkSession
+@@ -46,0 +47,2 @@ final class GolemSession extends NetworkSession
++    private readonly bool $protocolAware;
++
+@@ -67,0 +70 @@ final class GolemSession extends NetworkSession
++        $this->protocolAware = method_exists($server, 'getPacketBroadcaster');
+@@ -71 +74,5 @@ final class GolemSession extends NetworkSession
+-        $broadcaster = self::$broadcaster ??= new RecordingBroadcaster(new StandardPacketBroadcaster($server));
++        $broadcaster = self::$broadcaster ??= new RecordingBroadcaster(
++            method_exists($server, 'getPacketBroadcaster')
++                ? $server->getPacketBroadcaster(\pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL)
++                : new StandardPacketBroadcaster($server),
++        );
+@@ -121 +128 @@ final class GolemSession extends NetworkSession
 -                ResourcePackClientResponsePacket::create(ResourcePackClientResponsePacket::STATUS_COMPLETED, []),
 +                ResourcePackClientResponsePacket::create(class_exists(\pocketmine\network\mcpe\protocol\types\ResourcePackClientResponseStatus::class) ? \pocketmine\network\mcpe\protocol\types\ResourcePackClientResponseStatus::COMPLETED : ResourcePackClientResponsePacket::STATUS_COMPLETED, []),
+@@ -146 +153,5 @@ final class GolemSession extends NetworkSession
+-            $packet->encode($writer);
++            if ($this->protocolAware) {
++                $packet->encode($writer, \pocketmine\network\mcpe\protocol\ProtocolInfo::CURRENT_PROTOCOL);
++            } else {
++                $packet->encode($writer);
++            }
 diff --git a/src/Runtime/Network/Hud.php b/src/Runtime/Network/Hud.php
 index 81c153f..35a4870 100644
 --- a/src/Runtime/Network/Hud.php

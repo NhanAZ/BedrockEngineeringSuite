@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "endstone-golem-agent"
+version = "0.1.0"
+description = "Private server-local Golem adapter for Endstone"
+requires-python = ">=3.11"
+dependencies = ["endstone==0.11.18"]
+
+[project.entry-points.endstone]
+golem-agent = "endstone_golem_agent:GolemAgent"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/endstone_golem_agent"]

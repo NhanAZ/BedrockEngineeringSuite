@@ -14,7 +14,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | 6 | P2-A14 · Nukkit PetteriM1 Edition | 2259 | The pinned Java 17 adapter passed its own disposable conformance run. |
 | 7 | P2-A07 · Cloudburst | 2259 | The pinned Java 25 adapter passed disposable headless conformance. |
 | 8 | P2-A01 · Allay | 2225 | The pinned Java 21 adapter passed disposable player-entity conformance. |
-| 9 | P2-A10 · Endstone | 2259 via BDS 1.26.71 | Python and C++ plugins on BDS. A matching BDS installation adds a separate lifecycle and platform dependency. |
+| 9 | P2-A10 · Endstone | 2259 via BDS 1.26.71 | The Python adapter passed disposable BDS mailbox conformance and synthetic player-action tests. Live player actions remain unverified. |
 | 10 | P2-A05 · BetterAltay | 2259 | PHP plugin ecosystem, with API 3 requiring a distinct compatibility assessment. |
 | 11 | P2-A13 · Lumi | 2225 | Java PluginBase and runnable JAR, with an older current protocol. |
 | 12 | P2-A04 · BasaltBE | 2259 | C# plugin surface and .NET server source. A simulated-player implementation and repeatable build remain unverified. |

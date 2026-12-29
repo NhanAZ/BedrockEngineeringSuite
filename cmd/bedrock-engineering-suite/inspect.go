@@ -153,7 +153,7 @@ func inspectFlags(w io.Writer, o *inspectOptions) *flag.FlagSet {
 		o.fields = append(o.fields, field)
 		return nil
 	})
-	f.StringVar(&o.palette, "block-palette", "", "network NBT `file` for world, world-png or mcworld")
+	f.StringVar(&o.palette, "block-palette", "", "network NBT `file` for world, world-png, map-art or mcworld")
 	f.Func("texture-pack", "local resource pack `directory` for world-png, highest priority first (repeatable)", func(path string) error {
 		if path == "" || len(o.texturePacks) >= 16 {
 			return errors.New("provide up to 16 nonempty texture pack directories")
@@ -203,8 +203,8 @@ func (o inspectOptions) validate() error {
 	if o.interval != 0 && o.format != "stats" {
 		return errors.New("--interval requires --format stats")
 	}
-	if o.palette != "" && o.format != "world" && o.format != "mcworld" && o.format != "world-png" {
-		return errors.New("--block-palette requires --format world, world-png or mcworld")
+	if o.palette != "" && o.format != "world" && o.format != "mcworld" && o.format != "world-png" && o.format != "map-art" {
+		return errors.New("--block-palette requires --format world, world-png, map-art or mcworld")
 	}
 	if (len(o.texturePacks) != 0 || o.worldDimension != nil) && o.format != "world-png" {
 		return errors.New("--texture-pack and --world-dimension require --format world-png")
@@ -218,6 +218,10 @@ func (o inspectOptions) validate() error {
 	case "world-png":
 		if o.palette == "" {
 			return errors.New("--format world-png requires --block-palette")
+		}
+	case "map-art":
+		if o.palette == "" {
+			return errors.New("--format map-art requires --block-palette")
 		}
 	case "raw":
 		if o.sequence == 0 {
@@ -234,6 +238,9 @@ func (o inspectOptions) validate() error {
 }
 
 func (o inspectOptions) matches(e capture.Event) bool {
+	if o.format == "map-art" && !bedrock.IsWorldEvent(e) && !bedrock.IsMapUpdate(e) {
+		return false
+	}
 	if o.format == "fields" && e.Kind != "packet.raw" && e.Kind != "transport.datagram" && e.Kind != "import.frame" {
 		return false
 	}
@@ -376,7 +383,7 @@ func runInspect(args []string, stdout, stderr io.Writer) int {
 
 func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...string) (result error) {
 	ctx := context.Background()
-	if o.format == "mcworld" || o.format == "world-png" {
+	if o.format == "mcworld" || o.format == "world-png" || o.format == "map-art" {
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		defer stop()
@@ -405,7 +412,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 	}
 	var cursor *capture.Cursor
 	var buffer []byte
-	if binaryOutput || len(o.needle) > 0 || o.format == "maps" || o.format == "fields" || o.format == "world" || o.format == "frames" {
+	if binaryOutput || len(o.needle) > 0 || o.format == "maps" || o.format == "map-art" || o.format == "fields" || o.format == "world" || o.format == "frames" {
 		if len(verification.Issues) > 0 || (verification.Manifest.Status != "closed" && verification.Manifest.Status != "failed") {
 			return errors.New("blob search, fields, frames, maps, world and binary output require a verified capture with status closed or failed")
 		}
@@ -420,7 +427,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 	if o.worldDimension != nil {
 		output.worldDimension = *o.worldDimension
 	}
-	if o.format == "world" || o.format == "mcworld" || o.format == "world-png" {
+	if o.format == "world" || o.format == "mcworld" || o.format == "world-png" || o.format == "map-art" {
 		output.world, err = bedrock.NewWorld(verification.Manifest)
 		if err != nil {
 			return err
@@ -445,7 +452,7 @@ func (o inspectOptions) inspect(root string, out, stderr io.Writer, extra ...str
 			}
 		}
 	}
-	if o.format == "maps" {
+	if o.format == "maps" || o.format == "map-art" {
 		output.maps, err = bedrock.NewMapTextures(verification.Manifest)
 		if err != nil {
 			return err
@@ -574,7 +581,7 @@ func (o inspectOptions) scanSelection(root string, output *inspectionOutput, ver
 				return nil
 			}
 		}
-		if importedMaps {
+		if importedMaps && (o.format == "maps" || bedrock.IsMapUpdate(e)) {
 			if err := output.maps.AddDecoded(e, decoded, output.cursor); err != nil {
 				return err
 			}

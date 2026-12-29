@@ -319,6 +319,25 @@ reports bounds and pixel counts. Images are limited to 4096 pixels per axis.
 Texture processing is bounded and the report indicates when its limit is
 reached. Discard partial output after a failure.
 
+### Item-frame map art
+
+Run `inspect --format map-art --block-palette FILE CAPTURE` with a matching
+palette and one selected flow. The report contains map tiles, connected frame
+groups, unplaced frames and tiles, and rejected updates. Group images and
+coverage masks are base64 PNGs. A mask pixel is white only when observed.
+
+Frames require an observed item-frame block, its facing, position, a filled
+map UUID and a matching map update in the same flow and dimension. Frames
+with missing data or unsupported rotation remain unplaced. Repeated map IDs
+may appear at multiple observed frame positions. Groups join edge-adjacent
+frames on the same plane. Horizontal faces use north as the image top.
+Only rotations in multiples of 90 degrees are supported. This coordinate
+convention does not establish the exact in-game rendering of every frame.
+
+Images are limited to 32 tiles per axis and 1024 tile positions in total.
+Frames in an oversized group remain unplaced. The world view's existing
+limits also apply. No map position is inferred from map origin or map ID.
+
 ### Observed map textures
 
 `inspect --format maps` reads a finalized, verified native proxy or Golem capture at the current protocol (2259). It selects server-to-client `packet.raw` ClientBoundMapItemData bodies before applying the other filters and limit. It never requests maps or writes to the capture. A filtered report describes only the selected updates. Use an upper sequence bound to see state at a point in time.

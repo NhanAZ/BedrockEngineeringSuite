@@ -82,6 +82,11 @@ func (o *inspectionOutput) event(e capture.Event) error {
 		return o.frames.Add(e, o.cursor)
 	case "world", "mcworld", "world-png":
 		return o.world.Add(e, o.cursor)
+	case "map-art":
+		if bedrock.IsMapUpdate(e) {
+			return o.maps.Add(e, o.cursor)
+		}
+		return o.world.Add(e, o.cursor)
 	case "maps":
 		return o.maps.Add(e, o.cursor)
 	case "raw", "pcapng":
@@ -168,6 +173,12 @@ func (o *inspectionOutput) finish(captureID string, stderr io.Writer) error {
 			Kind string `json:"kind"`
 			bedrock.WorldRenderReport
 		}{Kind: "world.render", WorldRenderReport: report})
+	case "map-art":
+		report, err := o.world.StitchMapArt(o.ctx, o.maps)
+		if err != nil {
+			return err
+		}
+		return writeJSON(o.w, report)
 	case "maps":
 		if err := o.maps.EncodeImages(); err != nil {
 			return err

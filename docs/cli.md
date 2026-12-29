@@ -133,6 +133,7 @@ Pass the directory containing `manifest.json` as `DIR`. Keep diagnostics on stde
 | [`maps`](analysis-and-export.md#observed-map-textures) | JSON report with encoded PNG data and coverage for observed map updates. |
 | [`world`](analysis-and-export.md#observed-block-layers) | JSON Lines of observed world state and issues. Add `--block-palette FILE` to resolve runtime IDs. |
 | [`world-png`](analysis-and-export.md#top-down-world-images) | Binary top-down PNG of observed blocks. Requires `--block-palette FILE`. Select `--world-dimension ID` and repeat `--texture-pack DIR` in priority order. |
+| [`map-art`](analysis-and-export.md#item-frame-map-art) | JSON of observed map tiles joined through item-frame positions and facing. Requires `--block-palette FILE`. |
 | [`mcworld`](analysis-and-export.md#bedrock-world-save) | Binary Bedrock save. Supply a matching palette and one flow per source. Only this format accepts up to 32 capture directories in argument order. |
 | [`raw`](analysis-and-export.md#binary-output) | One blob selected by `--sequence N`. |
 | [`pcapng`](analysis-and-export.md#binary-output) | Wireshark Upper PDUs. Choose one `--kind` from `packet.raw`, `transport.payload` and `transport.datagram`. |

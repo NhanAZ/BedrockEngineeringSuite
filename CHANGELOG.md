@@ -7,6 +7,10 @@ Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
+### Added
+
+- Select the bundled Bedrock profile with the CLI's global `--bedrock-version` option. The version output shows its profile ID, channel and protocol.
+
 ## [0.10.0] - 2026-12-28
 
 ### Added

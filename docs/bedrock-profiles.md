@@ -26,4 +26,13 @@ The tool verifies the signature, artifact bytes, Go command identity, platform a
 
 The bundled runtime resolves the current exact game version or its profile ID. An empty selection explicitly means the bundled default. Other values never fall back to it.
 
+The CLI accepts the global option before the command.
+
+```powershell
+bedrock-engineering-suite --bedrock-version 1.26.71 version
+bedrock-engineering-suite --bedrock-version stable-1.26.71 run --upstream "experience:The Hive"
+```
+
+The `version` output includes the selected game version, protocol, profile ID and channel. At present the CLI exposes only the bundled profile. An unsupported selection exits with code 2 before starting the command or opening a connection.
+
 For an installed runtime, the resolver selects an exact profile ID or game version, checks platform availability and verifies the installed manifest and executable against the trusted key and catalog. Archived profiles and missing runtimes are rejected. Security-only profiles can be selected explicitly. If a game version identifies multiple channels, use the profile ID. Resolution performs no network requests.

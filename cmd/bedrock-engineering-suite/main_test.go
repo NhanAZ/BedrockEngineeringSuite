@@ -8,12 +8,46 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 )
+
+func TestBedrockVersionSelection(t *testing.T) {
+	p := bedrockprofile.BundledProfile()
+	for _, args := range [][]string{
+		{"version"},
+		{"--bedrock-version", p.GameVersion, "version"},
+		{"--bedrock-version=" + p.ID, "version"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if code := run(args, &stdout, &stderr); code != 0 || stderr.Len() != 0 {
+			t.Fatalf("%v: code %d, stderr %q", args, code, stderr.String())
+		}
+		for _, want := range []string{p.GameVersion, p.ID, "protocol " + strconv.Itoa(int(p.Protocol))} {
+			if !strings.Contains(stdout.String(), want) {
+				t.Errorf("%v: output %q missing %q", args, stdout.String(), want)
+			}
+		}
+	}
+	for _, args := range [][]string{
+		{"--bedrock-version"},
+		{"--bedrock-version=", "version"},
+		{"--bedrock-version", "--help"},
+		{"--bedrock-version", p.ID, "--bedrock-version", p.ID, "version"},
+		{"--bedrock-version", "2259", "run", "--upstream", "invalid"},
+		{"--bedrock-version", "1.26.70", "golem", "network"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if code := run(args, &stdout, &stderr); code != 2 || stderr.Len() == 0 {
+			t.Errorf("%v: code %d, stderr %q", args, code, stderr.String())
+		}
+	}
+}
 
 func TestVerifyCommand(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "capture")

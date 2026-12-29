@@ -13,7 +13,8 @@ import (
 func printUsage(w io.Writer) {
 	c := terminal.New(w)
 	c.Title("Bedrock Engineering Suite", "Minecraft Bedrock "+protocol.CurrentVersion+" traffic capture and analysis")
-	c.Usage("bedrock-engineering-suite COMMAND [arguments]")
+	c.Usage("bedrock-engineering-suite [--bedrock-version VERSION_OR_PROFILE] COMMAND [arguments]")
+	c.Text("Select the exact Bedrock game version or profile ID before the command. The default is the bundled version.")
 	c.Section("Proxy and automation")
 	c.Row("run", "Start the observation proxy or capture packs only")
 	c.Row("golem", "Simulate players on a disposable server")

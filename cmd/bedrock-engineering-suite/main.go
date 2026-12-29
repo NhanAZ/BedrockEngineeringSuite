@@ -21,6 +21,7 @@ import (
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/artifacts"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/authcache"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capturearchive"
@@ -38,6 +39,16 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	args, selection, err := parseBedrockSelection(args)
+	if err != nil {
+		terminal.Log(stderr, "ERROR", "%v", err)
+		return 2
+	}
+	profile, ok := bedrockprofile.ResolveBundled(selection)
+	if !ok {
+		terminal.Log(stderr, "ERROR", "%v: %q", bedrockprofile.ErrUnsupportedVersion, selection)
+		return 2
+	}
 	if len(args) == 0 {
 		printUsage(stderr)
 		return 2
@@ -83,7 +94,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if buildinfo.Commit != "" {
 			_, _ = fmt.Fprintf(stdout, " (%s)", buildinfo.Commit)
 		}
-		_, _ = fmt.Fprintf(stdout, " - Bedrock %s protocol %d\n", protocol.CurrentVersion, protocol.CurrentProtocol)
+		_, _ = fmt.Fprintf(stdout, " - Bedrock %s protocol %d, profile %s (%s)\n",
+			profile.GameVersion, profile.Protocol, profile.ID, profile.Channel)
 		return 0
 	case "help":
 		return runHelp(args[1:], stdout, stderr)
@@ -94,6 +106,34 @@ func run(args []string, stdout, stderr io.Writer) int {
 		printUsage(stderr)
 		return 2
 	}
+}
+
+// The profile option precedes the command so every command shares one
+// selection and command-specific flags remain untouched.
+func parseBedrockSelection(args []string) ([]string, string, error) {
+	var selection string
+	for len(args) > 0 {
+		var value string
+		switch {
+		case args[0] == "--bedrock-version":
+			if len(args) < 2 || args[1] == "" || strings.HasPrefix(args[1], "-") {
+				return nil, "", errors.New("--bedrock-version requires an exact game version or profile ID")
+			}
+			value, args = args[1], args[2:]
+		case strings.HasPrefix(args[0], "--bedrock-version="):
+			value, args = strings.TrimPrefix(args[0], "--bedrock-version="), args[1:]
+			if value == "" {
+				return nil, "", errors.New("--bedrock-version requires an exact game version or profile ID")
+			}
+		default:
+			return args, selection, nil
+		}
+		if selection != "" {
+			return nil, "", errors.New("--bedrock-version may be specified only once")
+		}
+		selection = value
+	}
+	return args, selection, nil
 }
 
 func runLogout(args []string, stdout, stderr io.Writer) int {

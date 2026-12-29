@@ -170,7 +170,7 @@ func verifyArtifact(path string, a Artifact, revision string) error {
 	}
 	defer func() { _ = f.Close() }()
 	hash := sha256.New()
-	n, err := io.Copy(hash, f)
+	n, err := io.Copy(hash, io.LimitReader(f, a.Size+1))
 	if err != nil {
 		return err
 	}

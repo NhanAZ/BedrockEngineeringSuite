@@ -8,11 +8,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -87,6 +90,67 @@ func TestGenerateCatalogFromVerifiedBuild(t *testing.T) {
 	if len(c.Profiles) != 2 || len(c.Runtimes) != 1 {
 		t.Fatalf("unexpected catalog: %+v", c)
 	}
+	// A second platform is intentionally unavailable on the server.
+	m.Runtime.Artifacts = append(m.Runtime.Artifacts, Artifact{
+		OS: "other", Arch: "other", File: "other.exe", Size: 1, SHA256: strings.Repeat("a", 64),
+		ManifestFile: "runtime.json", SignatureFile: "runtime.json.sig",
+	})
+	sign(m)
+	var downloads atomic.Int32
+	files := http.FileServer(http.Dir(root))
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/suite.exe" {
+			downloads.Add(1)
+		}
+		if r.URL.Path == "/redirect.json" {
+			http.Redirect(w, r, "http://example.invalid/runtime.json", http.StatusFound)
+			return
+		}
+		files.ServeHTTP(w, r)
+	}))
+	defer server.Close()
+	installRoot := filepath.Join(root, "installed")
+	for range 2 {
+		got, err := Install(ctx, installRoot, server.URL+"/runtime.json", m.Profiles[0].ID, pub, server.Client())
+		if err != nil || got.Profile.ID != m.Profiles[0].ID {
+			t.Fatalf("install: %+v, %v", got, err)
+		}
+	}
+	if downloads.Load() != 1 {
+		t.Fatalf("expected one selected artifact download, got %d", downloads.Load())
+	}
+	installedBinary := filepath.Join(installRoot, m.Runtime.ID, m.Runtime.Artifacts[0].File)
+	write(installedBinary, []byte("modified installation"))
+	if _, err := Install(ctx, installRoot, server.URL+"/runtime.json", m.Profiles[0].ID, pub, server.Client()); err == nil {
+		t.Fatal("existing modified installation was overwritten")
+	}
+	write(installedBinary, data)
+	cancelled, stop := context.WithCancel(ctx)
+	stop()
+	if _, err := Install(cancelled, installRoot, server.URL+"/runtime.json", m.Profiles[0].ID, pub, server.Client()); err == nil {
+		t.Fatal("cancelled installation accepted")
+	}
+	if _, err := Install(ctx, installRoot, server.URL+"/runtime.json", "unknown", pub, server.Client()); !errors.Is(err, ErrUnsupportedVersion) {
+		t.Fatalf("unknown selection: %v", err)
+	}
+	if _, err := Install(ctx, installRoot, "http://example.invalid/runtime.json", m.Profiles[0].ID, pub, server.Client()); err == nil {
+		t.Fatal("insecure URL accepted")
+	}
+	if _, err := Install(ctx, installRoot, server.URL+"/redirect.json", m.Profiles[0].ID, pub, server.Client()); err == nil {
+		t.Fatal("insecure redirect accepted")
+	}
+	write(binary, []byte("modified download"))
+	failedRoot := filepath.Join(root, "failed")
+	if _, err := Install(ctx, failedRoot, server.URL+"/runtime.json", m.Profiles[0].ID, pub, server.Client()); err == nil {
+		t.Fatal("tampered download accepted")
+	}
+	entries, err := os.ReadDir(failedRoot)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("failed installation left files: %v, %v", entries, err)
+	}
+	write(binary, data)
+	m.Runtime.Artifacts = m.Runtime.Artifacts[:1]
+	sign(m)
 	installed := map[string]string{m.Runtime.ID: path}
 	for _, selection := range []string{c.Profiles[0].ID, c.Profiles[0].GameVersion, c.Profiles[1].ID} {
 		resolved, err := ResolveInstalled(c, selection, installed, pub)

@@ -114,7 +114,7 @@ func (c Catalog) Validate() error {
 				return fmt.Errorf("invalid or duplicate platform %q for runtime %q", platform, r.ID)
 			}
 			platforms[platform] = true
-			if a.Size <= 0 || !digestPattern.MatchString(a.SHA256) ||
+			if a.Size <= 0 || a.Size > maxRuntimeBytes || !digestPattern.MatchString(a.SHA256) ||
 				!safeFileName(a.File) || !safeFileName(a.ManifestFile) ||
 				!safeFileName(a.SignatureFile) || strings.EqualFold(a.File, a.ManifestFile) ||
 				strings.EqualFold(a.File, a.SignatureFile) || strings.EqualFold(a.ManifestFile, a.SignatureFile) {

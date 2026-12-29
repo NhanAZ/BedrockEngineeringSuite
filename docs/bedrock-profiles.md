@@ -36,3 +36,9 @@ bedrock-engineering-suite --bedrock-version stable-1.26.71 run --upstream "exper
 The `version` output includes the selected game version, protocol, profile ID and channel. At present the CLI exposes only the bundled profile. An unsupported selection exits with code 2 before starting the command or opening a connection.
 
 For an installed runtime, the resolver selects an exact profile ID or game version, checks platform availability and verifies the installed manifest and executable against the trusted key and catalog. Archived profiles and missing runtimes are rejected. Security-only profiles can be selected explicitly. If a game version identifies multiple channels, use the profile ID. Resolution performs no network requests.
+
+## Install a runtime
+
+The shared installer accepts an explicit profile, an HTTPS manifest URL, a separately trusted publisher key and a local runtime directory. It verifies the signed manifest before downloading only the current platform's artifact. It checks the digest and Go build provenance before publishing the staged directory with a rename. Downloads are bounded and cancellable.
+
+An existing installation is verified and reused when it matches. An invalid or conflicting installation is left untouched. Installation does not change the active profile. Publisher key distribution and the source of downloadable manifests must be configured before a desktop download can be offered. The installer has no built-in publisher key or default remote endpoint.

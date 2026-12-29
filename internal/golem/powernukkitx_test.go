@@ -68,6 +68,14 @@ func TestPinnedCloudburstConformance(t *testing.T) {
 	})
 }
 
+func TestPinnedAllayConformance(t *testing.T) {
+	testPinnedJavaAdapter(t, javaAdapterTest{
+		env: "BDP_GOLEM_TEST_ALLAY", id: "allay", serverName: "Allay", pluginName: "GolemAgentAllay",
+		configFile: "server-settings.yml", eventPackage: "org.allaymc.api.eventbus.event.entity",
+		revision: "54744934c6be419cdb379778ad7fd231ef9a0f2d",
+	})
+}
+
 func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 	t.Helper()
 	server, plugin := os.Getenv(cfg.env+"_SERVER"), os.Getenv(cfg.env+"_PLUGIN")
@@ -110,6 +118,9 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 	if cfg.configFile == "server.properties" {
 		config = fmt.Sprintf("server-ip=127.0.0.1\nserver-port=%d\nenable-query=false\nenable-rcon=false\nxbox-auth=true\nallow-nether=false\nallow-the-end=false\n", port)
 	}
+	if cfg.id == "allay" {
+		config = fmt.Sprintf("generic-settings:\n  enable-gui: false\n  max-compute-thread-count: 2\nnetwork-settings:\n  ip: 127.0.0.1\n  port: %d\n  enablev6: false\n  network-thread-number: 1\n  transport:\n    nethernet:\n      enable: false\nworld-settings:\n  tick-dimension-in-parallel: true\nbstats-settings:\n  enable: false\n", port)
+	}
 	if err := os.WriteFile(filepath.Join(root, cfg.configFile), []byte(config), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -146,8 +157,8 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 			t.Fatal(err)
 		}
 		args := append([]string{"-Xmx1g"}, cfg.javaOptions...)
-		if cfg.id == "cloudburst" {
-			launcher, err := filepath.Abs("../../integrations/golemagent-cloudburst/src/test/java/Headless.java")
+		if cfg.id == "cloudburst" || cfg.id == "allay" {
+			launcher, err := filepath.Abs("../../integrations/golemagent-" + cfg.id + "/src/test/java/Headless.java")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -231,29 +242,63 @@ func testPinnedJavaAdapter(t *testing.T, cfg javaAdapterTest) {
 		return reply.Result
 	}
 	ok("capabilities", "", nil)
-	ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".PlayerJoinEvent"})
-	ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".PlayerChatEvent"})
+	if cfg.id == "allay" {
+		ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".EntitySpawnEvent"})
+		ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".EntityTeleportEvent"})
+	} else {
+		ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".PlayerJoinEvent"})
+		ok("subscribe", "", map[string]any{"class": cfg.eventPackage + ".PlayerChatEvent"})
+	}
 	ok("spawn", "", map[string]any{"name": "ContractTest"})
 	var state struct {
-		Name   string `json:"name"`
-		Online bool   `json:"online"`
-		Alive  bool   `json:"alive"`
+		Name    string `json:"name"`
+		Online  bool   `json:"online"`
+		Alive   bool   `json:"alive"`
+		Spawned bool   `json:"spawned"`
 	}
-	if err := json.Unmarshal(ok("state", "ContractTest", nil), &state); err != nil || state.Name != "ContractTest" || !state.Online || !state.Alive {
+	if err := json.Unmarshal(ok("state", "ContractTest", nil), &state); err != nil || state.Name != "ContractTest" || state.Online != (cfg.id != "allay") || !state.Alive {
 		t.Fatalf("state: %+v, %v", state, err)
 	}
+	if cfg.id == "allay" && !state.Spawned {
+		t.Fatalf("Allay player entity was not spawned: %+v", state)
+	}
 	ok("position", "ContractTest", nil)
-	ok("chat", "ContractTest", map[string]any{"message": "local conformance"})
+	if cfg.id != "allay" {
+		ok("chat", "ContractTest", map[string]any{"message": "local conformance"})
+	}
 	ok("health", "ContractTest", map[string]any{"value": 15})
 	ok("teleport", "ContractTest", map[string]any{"x": 10, "y": 80, "z": 10})
+	if cfg.id == "allay" {
+		var health float64
+		if err := json.Unmarshal(ok("health", "ContractTest", nil), &health); err != nil || health != 15 {
+			t.Fatalf("health: %v, %v", health, err)
+		}
+		var pos struct {
+			X float64 `json:"x"`
+			Y float64 `json:"y"`
+			Z float64 `json:"z"`
+		}
+		// The world continues ticking after teleport, so gravity may lower Y.
+		if err := json.Unmarshal(ok("position", "ContractTest", nil), &pos); err != nil || pos.X != 10 || pos.Y < 79 || pos.Y > 80 || pos.Z != 10 {
+			t.Fatalf("position: %+v, %v", pos, err)
+		}
+		reply := call("chat", "ContractTest", map[string]any{"message": "local conformance"})
+		if reply.OK || reply.Failure == nil || reply.Failure.Code != "unsupported_action" {
+			t.Fatalf("unsupported chat: %+v", reply)
+		}
+	}
 	var observed struct {
 		Events []struct {
 			Class    string `json:"class"`
 			Sequence int    `json:"sequence"`
 		} `json:"events"`
 	}
+	firstEvent, secondEvent := "PlayerJoinEvent", "PlayerChatEvent"
+	if cfg.id == "allay" {
+		firstEvent, secondEvent = "EntitySpawnEvent", "EntityTeleportEvent"
+	}
 	if err := json.Unmarshal(ok("events", "", nil), &observed); err != nil || len(observed.Events) < 2 ||
-		!strings.HasSuffix(observed.Events[0].Class, "PlayerJoinEvent") || !strings.HasSuffix(observed.Events[1].Class, "PlayerChatEvent") ||
+		!strings.HasSuffix(observed.Events[0].Class, firstEvent) || !strings.HasSuffix(observed.Events[1].Class, secondEvent) ||
 		observed.Events[0].Sequence >= observed.Events[1].Sequence {
 		t.Fatalf("events: %+v, %v", observed, err)
 	}

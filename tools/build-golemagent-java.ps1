@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot', 'nukkit-petteri', 'cloudburst')][string]$Target,
+    [Parameter(Mandatory)][ValidateSet('pnx', 'nukkit', 'nukkit-mot', 'nukkit-petteri', 'cloudburst', 'allay')][string]$Target,
     [Parameter(Mandatory)][string]$ServerJar,
     [Parameter(Mandatory)][string]$JdkHome,
     [Parameter(Mandatory)][string]$OutputJar
@@ -20,6 +20,7 @@ $targets = @{
     'nukkit-mot' = @{ Revision = '9dcdc9a1aaa8eb4b74a424810ef4c77c85bab7f2'; Release = '17'; Name = 'GolemAgentNukkitMOT' }
     'nukkit-petteri' = @{ Revision = 'c8fce8753547291e6084352d12739a0719551b4a'; Release = '17'; Name = 'GolemAgentNukkitPetteri' }
     cloudburst = @{ Revision = '1bc9832ab37c1172a9a4faf25c0cfe4fdd962ed9'; Release = '25'; Name = 'GolemAgentCloudburst' }
+    allay = @{ Revision = '54744934c6be419cdb379778ad7fd231ef9a0f2d'; Release = '21'; Name = 'GolemAgentAllay' }
 }
 $targetInfo = $targets[$Target]
 
@@ -54,7 +55,9 @@ try {
     if ($files.Count -eq 0) { throw 'No Java sources found' }
     & (Join-Path $jdk 'bin/javac.exe') --release $targetInfo.Release -proc:none -encoding UTF-8 -classpath $server -d $classes @files
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed' }
-    if ($Target -ne 'cloudburst') {
+    if ($Target -eq 'allay') {
+        Copy-Item -LiteralPath (Join-Path $source 'resources/plugin.json') -Destination $classes
+    } elseif ($Target -ne 'cloudburst') {
         Copy-Item -LiteralPath (Join-Path $source 'resources/plugin.yml') -Destination $classes
     }
     $built = Join-Path $stage ($targetInfo.Name + '.jar')

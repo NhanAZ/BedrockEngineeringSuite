@@ -1,0 +1,8 @@
+{
+  "name": "GolemAgentAllay",
+  "entrance": "dev.bedrockengineering.golem.GolemAgent",
+  "authors": ["Bedrock Engineering Suite"],
+  "version": "0.1.0",
+  "api_version": "0.32.0",
+  "description": "Private server-local Golem simulation mailbox"
+}

@@ -1,0 +1,34 @@
+# BDS test instances
+
+Bedrock Dedicated Server builds are separate from suite client protocol
+profiles. A BDS version does not imply a compatible client profile. Record
+both when testing a connection.
+
+## Local build catalog
+
+`internal/bds` reads the versioned local catalog with `ReadCatalog` and
+selects an exact version, channel and platform with `Select`. Version spelling
+is preserved, including leading zeros. The schema is
+`bedrock-engineering-suite.bds-catalog.v1`. A catalog contains a nonempty
+`builds` array. Each build contains `version`, `channel` (`stable` or
+`preview`), `platform` (`linux` or `windows`), `download_url`,
+`source`, and `expected_size` in bytes. Optional `source_sha1` and
+`source_sha256` contain lowercase hexadecimal archive checksums supplied by
+the metadata source.
+
+The source has `kind`, `url` and `revision`. For `official_links`, use
+the official links endpoint and the lowercase SHA-256 of its exact response
+bytes. The current endpoint does not provide archive checksums. Obtain the
+expected size from the official download response. For `community_catalog`,
+use a pinned raw Bedrock-OSS record URL and its 40-character Git commit.
+The record's checksum and size remain community-reported. Review provenance
+and reuse rights before importing any metadata. See the
+[source review](research/bds-version-sources-2026-12-29.md).
+
+Validation rejects mismatched official download paths, duplicate selections,
+unknown fields, duplicate JSON keys, invalid checksums and excessive sizes.
+The catalog is limited to 1 MiB and each archive to 1 GiB. Structural
+validation does not fetch or authenticate source metadata. Verify the source
+response and revision independently before using a local catalog. Downloaded
+archives require their own integrity checks and a locally computed SHA-256.
+Keep catalogs and downloaded builds outside the source repository.

@@ -496,7 +496,7 @@ func parseEventFilter(r *http.Request) (eventFilter, error) {
 	return f, nil
 }
 
-func (f *eventFilter) matches(row *eventIndex) bool {
+func (f *eventFilter) matches(row *eventIndex, data *capture.Event) bool {
 	if f.display != nil {
 		e := capture.Event{
 			Sequence: row.Sequence, Packet: row.Packet, Direction: row.Direction,
@@ -505,6 +505,9 @@ func (f *eventFilter) matches(row *eventIndex) bool {
 		}
 		if row.Blob != nil {
 			e.Blob = &capture.BlobRef{Size: row.Blob.Size}
+		}
+		if data != nil {
+			e.Data = data.Data
 		}
 		if !f.display.Matches(&e) {
 			return false
@@ -538,6 +541,26 @@ func (f *eventFilter) matches(row *eventIndex) bool {
 		(!f.problems || row.Problem) && (f.query == "" || strings.Contains(row.search, f.query))
 }
 
+// openFilterData keeps one file open for a scan only when structured data is
+// needed. Indexed offsets refer to complete immutable event lines.
+func (v *Viewer) openFilterData(f *eventFilter) (*os.File, error) {
+	if !f.display.NeedsData() {
+		return nil, nil
+	}
+	return os.Open(v.eventsPath)
+}
+
+func (f *eventFilter) matchesIndexed(row *eventIndex, file *os.File) (bool, error) {
+	if file == nil {
+		return f.matches(row, nil), nil
+	}
+	event, err := readIndexedEvent(file, *row)
+	if err != nil {
+		return false, err
+	}
+	return f.matches(row, &event), nil
+}
+
 func (v *Viewer) serveEvents(writer http.ResponseWriter, request *http.Request) {
 	if err := v.Refresh(); err != nil {
 		writeAPIError(writer, http.StatusInternalServerError, err)
@@ -560,6 +583,14 @@ func (v *Viewer) serveEvents(writer http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		writeAPIError(writer, http.StatusBadRequest, err)
 		return
+	}
+	data, err := v.openFilterData(&filter)
+	if err != nil {
+		writeAPIError(writer, http.StatusInternalServerError, err)
+		return
+	}
+	if data != nil {
+		defer func() { _ = data.Close() }()
 	}
 	tail := request.URL.Query().Get("tail") == "true"
 
@@ -585,7 +616,12 @@ func (v *Viewer) serveEvents(writer http.ResponseWriter, request *http.Request) 
 				j = len(rows) - 1 - i
 			}
 			row := &rows[j]
-			if !filter.matches(row) {
+			matches, err := filter.matchesIndexed(row, data)
+			if err != nil {
+				writeAPIError(writer, http.StatusInternalServerError, err)
+				return
+			}
+			if !matches {
 				continue
 			}
 			if (tail || total >= offset) && len(matched) < limit {
@@ -778,11 +814,12 @@ func (v *Viewer) readEvent(index eventIndex) (capture.Event, error) {
 		return capture.Event{}, fmt.Errorf("open event stream: %w", err)
 	}
 	defer func() { _ = file.Close() }()
-	if _, err := file.Seek(index.offset, io.SeekStart); err != nil {
-		return capture.Event{}, fmt.Errorf("seek to event %d: %w", index.Sequence, err)
-	}
+	return readIndexedEvent(file, index)
+}
+
+func readIndexedEvent(file io.ReaderAt, index eventIndex) (capture.Event, error) {
 	line := make([]byte, index.length)
-	if _, err := io.ReadFull(file, line); err != nil {
+	if _, err := file.ReadAt(line, index.offset); err != nil {
 		return capture.Event{}, fmt.Errorf("read event %d: %w", index.Sequence, err)
 	}
 	var event capture.Event

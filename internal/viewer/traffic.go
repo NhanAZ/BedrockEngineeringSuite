@@ -73,6 +73,14 @@ func (v *Viewer) serveTraffic(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, err)
 		return
 	}
+	data, err := v.openFilterData(&filter)
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, err)
+		return
+	}
+	if data != nil {
+		defer func() { _ = data.Close() }()
+	}
 	v.mu.RLock()
 	rows := v.rows
 	v.mu.RUnlock()
@@ -101,7 +109,12 @@ func (v *Viewer) serveTraffic(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		row := &rows[i]
-		if !filter.matches(row) {
+		matches, err := filter.matchesIndexed(row, data)
+		if err != nil {
+			writeAPIError(w, http.StatusInternalServerError, err)
+			return
+		}
+		if !matches {
 			continue
 		}
 		result.Matched++

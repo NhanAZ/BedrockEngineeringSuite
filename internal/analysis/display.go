@@ -18,9 +18,10 @@ type DisplayFilter struct {
 	field, op, text string
 	number          uint64
 	left, right     *DisplayFilter
+	data            *dataPredicate
 }
 
-var displayToken = regexp.MustCompile(`^([A-Za-z0-9_.]+|"(?:[^"\\]|\\.)*"|==|!=|<=|>=|&&|\|\||[()!<>])`)
+var displayToken = regexp.MustCompile(`^("(?:[^"\\]|\\.)*"|==|!=|<=|>=|&&|\|\||[()!<>]|0[xX][0-9a-fA-F]+|-?[0-9]+(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-z0-9_.]+)`)
 
 type filterParser struct {
 	tokens []string
@@ -88,6 +89,8 @@ func (p *filterParser) expression(minimum int) (*DisplayFilter, error) {
 		node.left, err = p.expression(3)
 	case "sent", "received", "failed":
 		node = &DisplayFilter{field: token}
+	case "field", "exists", "missing", "length":
+		node, err = p.dataComparison(token)
 	default:
 		node, err = p.comparison(token)
 	}
@@ -151,13 +154,36 @@ func (p *filterParser) comparison(field string) (*DisplayFilter, error) {
 }
 
 func (f *DisplayFilter) Matches(e *capture.Event) bool {
+	return f.matches(e, &displayData{})
+}
+
+// NeedsData reports whether evaluating the filter may read the event's
+// structured data. Metadata-only filters can use an indexed row.
+func (f *DisplayFilter) NeedsData() bool {
+	return f != nil && (f.data != nil || f.left.NeedsData() || f.right.NeedsData())
+}
+
+type displayData struct {
+	loaded bool
+	valid  bool
+	value  any
+}
+
+func (f *DisplayFilter) matches(e *capture.Event, data *displayData) bool {
 	switch f.op {
 	case "and", "&&":
-		return f.left.Matches(e) && f.right.Matches(e)
+		return f.left.matches(e, data) && f.right.matches(e, data)
 	case "or", "||":
-		return f.left.Matches(e) || f.right.Matches(e)
+		return f.left.matches(e, data) || f.right.matches(e, data)
 	case "not":
-		return !f.left.Matches(e)
+		return !f.left.matches(e, data)
+	}
+	if f.data != nil {
+		if !data.loaded {
+			data.loaded = true
+			data.value, data.valid = decodeDisplayData(e.Data)
+		}
+		return data.valid && f.data.matches(data.value)
 	}
 	switch f.field {
 	case "received":

@@ -46,6 +46,7 @@ func TestBadDisplayPredicates(t *testing.T) {
 func FuzzDisplayPredicates(f *testing.F) {
 	f.Add(`name contains "Player" or (failed and not sent)`)
 	f.Add("id != 0 && frame.len > 100")
+	f.Add(`field("/fields/a~1b/0") == -1.25e2 or missing("/x")`)
 	f.Fuzz(func(t *testing.T, s string) {
 		if p, err := ParseDisplayFilter(s); err == nil {
 			p.Matches(&capture.Event{})

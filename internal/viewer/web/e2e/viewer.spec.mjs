@@ -345,3 +345,26 @@ test("discards stale exact fields when reopened during the exit animation", asyn
   await expect(rows).toHaveCount(1);
   await expect(rows).toHaveAttribute("data-sequence", "1");
 });
+
+test("filters typed event data and keeps the previous filter on invalid input", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.goto("/playwright-test/");
+  const rows = page.locator("[data-sequence]");
+  await expect(rows).toHaveCount(2);
+  await page.getByRole("button", { name: "Exact filters" }).click();
+  const dialog = page.getByRole("dialog", { name: "Exact filters" });
+  await dialog.getByLabel("Display filter").fill('field("/position/z") < 0');
+  await dialog.getByRole("button", { name: "Apply filters" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveAttribute("data-sequence", "1");
+  await page.getByRole("button", { name: "Exact filters" }).click();
+  await dialog.getByLabel("Display filter").fill('field("/position/z") > "invalid"');
+  await dialog.getByRole("button", { name: "Apply filters" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(rows).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

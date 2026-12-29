@@ -71,6 +71,9 @@ The input file and combined expanded packets each have a 16 GiB limit. The packe
 
 ## Event inspection
 
+The [display filter syntax](display-filters.md) supports metadata and typed
+nested event values in both the CLI and viewer.
+
 `inspect` streams event objects as JSON Lines by default. All filters apply together in capture order. Use `help inspect` for the full list.
 
 ```powershell

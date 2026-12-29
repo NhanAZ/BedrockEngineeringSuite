@@ -331,7 +331,7 @@ function ExactFilters({ values, onApply }: {
                   aria-label={label} aria-describedby={key === "display_filter" ? "display-help" : undefined}
                   placeholder={key === "display_filter" ? "failed or (received and frame.len > 1024)" : key === "packet_id" ? "Decimal or 0x hex" : key === "exclude_ids" ? "Example 0,9,0x13" : undefined} />
                 {key === "display_filter" && <span id="display-help" className="block font-normal text-muted-foreground">
-                  Use and, or, not and parentheses. Try id == 9 or name contains "Move".
+                  Use and, or, not and parentheses. Try field("/position/z") &lt; 0 or id == 9.
                 </span>}
               </label>
             );

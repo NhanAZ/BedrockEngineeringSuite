@@ -69,6 +69,11 @@ Each packet refers to sequence 1 as its source. A readable header produces a `pa
 
 The input file and combined expanded packets each have a 16 GiB limit. The packet count limit is 2000000. Each line, stored block and expanded packet is limited to 16 MiB. A limit violation is an error. The command prints a JSON result with the capture ID, source digest, packet, header error and adjusted clock counts. Exit codes are 0 for a verified conversion, 2 for incorrect usage and 1 for file, format, verification or write failure. If a write fails after the destination is reserved, inspect the incomplete directory and retry with a different name. See [ADR 0022](decisions/0022-offline-capture-import.md).
 
+The internal [frame record contract](audits/AUDIT-0410-frame-import-model.md)
+defines how future PCAP and PCAPNG readers retain link-layer bytes, source
+offsets, interface identity and source clock precision. These formats are not
+yet available through the import command.
+
 ## Event inspection
 
 The [display filter syntax](display-filters.md) supports metadata and typed

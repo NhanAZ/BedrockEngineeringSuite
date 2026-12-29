@@ -48,3 +48,18 @@ must be present at the archive root. The installer does not execute it.
 The optional `TestInstallOfficialBuild` reads an independently verified
 local catalog from `BES_BDS_TEST_CATALOG` and downloads its first build into
 a test temporary directory. Normal tests use synthetic archives.
+
+## Isolated instances
+
+`bds.CreateInstance` verifies the installed archive against its receipt,
+extracts it into a new instance directory and creates a separate world and
+logs directory. It preserves the distribution's other settings while setting
+the instance name, world name and two UDP ports in `server.properties`.
+Existing instance directories are never overwritten. Ports are checked while
+creating the instance and released after publication. Availability must be
+checked again before starting the server.
+
+The instance record contains the exact BDS build and archive SHA-256.
+The client profile is selected separately. Set `BES_BDS_TEST_INSTANCE=1`
+with the optional official installation test to exercise instance creation.
+Instance roots must be dedicated managed directories outside user worlds.

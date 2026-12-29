@@ -211,4 +211,11 @@ func TestInstallOfficialBuild(t *testing.T) {
 		t.Fatal("missing local SHA-256")
 	}
 	t.Logf("installed %s %s %s, SHA-256 %s", build.Version, build.Channel, build.Platform, installation.Receipt.SHA256)
+	if os.Getenv("BES_BDS_TEST_INSTANCE") == "1" {
+		instance, err := CreateInstance(t.Context(), t.TempDir(), "official", installation.Directory)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("created isolated instance with UDP ports %d and %d", instance.IPv4Port, instance.IPv6Port)
+	}
 }

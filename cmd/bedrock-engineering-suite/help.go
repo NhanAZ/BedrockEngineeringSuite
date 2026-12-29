@@ -183,6 +183,7 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 		usage("(proxypass|pcap2|pcap|pcapng) INPUT NEW_DIRECTORY")
 		c.Text("Read ProxyPass v1 JSON Lines, bedrocktool BTCP v4/v5, classic PCAP 2.4 or PCAPNG 1.0. The parent directory must exist.")
 		c.Text("The new capture preserves the entire private input and packet bodies or link-layer frames. Limits are 16 GiB per file and expanded packet total, 16 MiB per record and 2000000 packets.")
+		c.Text("To decode BTCP, place --bedrock-version=PROFILE_ID before import. The selected runtime must have a recorded decoder revision.")
 	case "analyze":
 		usage("CAPTURE_DIRECTORY")
 		c.Text("Write a JSON summary of packets, flows, errors, timing and limitations.")

@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
@@ -31,6 +32,16 @@ type Result struct {
 	Packets          int    `json:"packets"`
 	HeaderErrors     int    `json:"header_errors"`
 	ClockAdjustments int    `json:"clock_adjustments"`
+	Decoded          int    `json:"decoded,omitempty"`
+	Unknown          int    `json:"unknown,omitempty"`
+	DecodeErrors     int    `json:"decode_errors,omitempty"`
+}
+
+// DecodeOptions enables an explicitly selected local decoder. The caller
+// supplies the verified profile and the decoder from its matching runtime.
+type DecodeOptions struct {
+	Profile bedrockprofile.Provenance
+	Decode  func(capture.Event, []byte) capture.Event
 }
 
 type observation struct {
@@ -113,6 +124,18 @@ func validTime(t time.Time) bool {
 // Import preflights the entire container before reserving the destination.
 // The second parse only reads the preserved, digest-checked source.
 func Import(ctx context.Context, format, path, destination string) (Result, error) {
+	return importCapture(ctx, format, path, destination, nil)
+}
+
+func ImportWithDecoder(ctx context.Context, format, path, destination string, decoder DecodeOptions) (Result, error) {
+	if format != "pcap2" || decoder.Decode == nil || decoder.Profile.ProfileID == "" ||
+		decoder.Profile.GameVersion == "" || decoder.Profile.Protocol <= 0 || decoder.Profile.DecoderRevision == "" {
+		return Result{}, errors.New("BTCP decoding requires an explicit profile and decoder revision")
+	}
+	return importCapture(ctx, format, path, destination, &decoder)
+}
+
+func importCapture(ctx context.Context, format, path, destination string, decoder *DecodeOptions) (Result, error) {
 	var result Result
 	file, err := os.Open(path)
 	if err != nil {
@@ -148,6 +171,16 @@ func Import(ctx context.Context, format, path, destination string) (Result, erro
 	if meta.game != "" {
 		options["source_game_version"] = meta.game
 	}
+	limitations := []string{"Imported observations only. Source may omit packets. No session verification or resource-pack reconstruction."}
+	if decoder != nil {
+		for key, value := range decoder.Profile.CaptureValues() {
+			options[key] = value
+		}
+		options["decode_profile_override"] = decoder.Profile.ProfileID
+		limitations = append(limitations, "The operator selected the decoder profile. BTCP does not declare a Bedrock protocol. Item registry context is unavailable.")
+	} else {
+		limitations = append(limitations, "No local body decoding.")
+	}
 	rawLayers := []string{"import.source", "packet.raw"}
 	if format == "pcap" || format == "pcapng" {
 		rawLayers = []string{"import.source", "import.frame"}
@@ -156,12 +189,12 @@ func Import(ctx context.Context, format, path, destination string) (Result, erro
 		CaptureID: result.ID, GeneratorName: "bedrock-engineering-suite-import", Version: buildinfo.Version, Commit: buildinfo.Commit,
 		Now: func() time.Time { return now }, Values: options, WriterQueueCapacity: 1,
 		RawLayers:   rawLayers,
-		Limitations: []string{"Imported observations only. Source may omit packets. No local body decoding, session verification or resource-pack reconstruction."},
+		Limitations: limitations,
 	})
 	if err != nil {
 		return result, err
 	}
-	err = record(ctx, file, size, recorder, format, meta, &now, &result)
+	err = record(ctx, file, size, recorder, format, meta, &now, &result, decoder)
 	if err != nil {
 		return result, errors.Join(err, recorder.Close("failed", err))
 	}
@@ -185,7 +218,7 @@ func sourceVersion(meta source) string {
 	return fmt.Sprint(meta.version)
 }
 
-func record(ctx context.Context, file *os.File, size int64, r *capture.Recorder, format string, meta source, now *time.Time, result *Result) error {
+func record(ctx context.Context, file *os.File, size int64, r *capture.Recorder, format string, meta source, now *time.Time, result *Result, decoder *DecodeOptions) error {
 	details := map[string]any{"format": format, "version": meta.version, "packets": meta.count}
 	if meta.versionText != "" {
 		details["version"] = meta.versionText
@@ -259,11 +292,30 @@ func record(ctx context.Context, file *os.File, size int64, r *capture.Recorder,
 			event.Data = data
 		}
 		record.Event = event
-		_, err := r.Record(ctx, record)
-		if err == nil {
-			result.Packets++
+		saved, err := r.Record(ctx, record)
+		if err != nil {
+			return err
 		}
-		return err
+		result.Packets++
+		if decoder != nil && saved.Kind == "packet.raw" {
+			derived := decoder.Decode(saved, record.Raw)
+			derived.ParentSequence = &saved.Sequence
+			derived.Stage = "offline_profile_decode"
+			derived.Channel = saved.Channel
+			derived.Direction = saved.Direction
+			if _, err := r.Record(ctx, capture.Record{Event: derived}); err != nil {
+				return err
+			}
+			switch derived.Kind {
+			case "packet.decoded":
+				result.Decoded++
+			case "packet.unknown":
+				result.Unknown++
+			case "packet.decode_error":
+				result.DecodeErrors++
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return err

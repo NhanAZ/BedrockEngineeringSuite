@@ -85,7 +85,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "verify":
 		return runVerify(args[1:], stdout, stderr)
 	case "import":
-		return runImport(args[1:], stdout, stderr)
+		var decodeProfile *bedrockprofile.Provenance
+		if selection != "" {
+			p := currentProfileProvenance()
+			decodeProfile = &p
+		}
+		return runImport(args[1:], stdout, stderr, decodeProfile)
 	case "inspect":
 		return runInspect(args[1:], stdout, stderr)
 	case "view":
@@ -943,7 +948,7 @@ func runExplain(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func runImport(args []string, stdout, stderr io.Writer) int {
+func runImport(args []string, stdout, stderr io.Writer, profile *bedrockprofile.Provenance) int {
 	if len(args) != 3 || (args[0] != "proxypass" && args[0] != "pcap2" && args[0] != "pcap" && args[0] != "pcapng") {
 		commandGuide(stderr, "import", nil)
 		return 2
@@ -951,7 +956,18 @@ func runImport(args []string, stdout, stderr io.Writer) int {
 	terminal.Log(stderr, "WARN", "The new capture retains the full private input, including any identifiers, keys and embedded assets.")
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	result, err := captureimport.Import(ctx, args[0], args[1], args[2])
+	var result captureimport.Result
+	var err error
+	if profile != nil {
+		if args[0] != "pcap2" || !validBuildRevision(profile.DecoderRevision) {
+			return usageError(stderr, "import", "Profile decoding requires BTCP and a build with a recorded decoder revision.")
+		}
+		result, err = captureimport.ImportWithDecoder(ctx, args[0], args[1], args[2], captureimport.DecodeOptions{
+			Profile: *profile, Decode: bedrock.DecodeImportedPacket,
+		})
+	} else {
+		result, err = captureimport.Import(ctx, args[0], args[1], args[2])
+	}
 	if err != nil {
 		terminal.Log(stderr, "ERROR", "Import capture - %v", err)
 		return 1

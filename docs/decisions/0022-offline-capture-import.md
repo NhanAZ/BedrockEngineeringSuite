@@ -8,6 +8,12 @@ The [tooling review](../research/bedrock-tooling-2026-12.md) identified two form
 
 Add one offline import command and two independent container readers. Preflight a regular file, identify it by SHA-256, require a new destination and preserve the entire file as the first observation. Check that the source copy matches the preflight digest. Derive events from that copy. Use the existing recorder, v1 envelope, current packet header reader and verifier. Only the imported event data depends on the container. Do not decode a foreign protocol with the current packet pool.
 
+BTCP can additionally be decoded when the operator explicitly selects an
+exact local profile with a recorded decoder revision. BTCP does not declare a
+Bedrock protocol. Record the selection as an override and link each derived
+event to the original raw record. Missing item registry context stops decoding
+before item data is interpreted. Keep unknown and partial results visible.
+
 Keep imported sessions distinct from native proxy and Golem producers. They cannot certify gameplay or archive provenance. Preserve source order and original timestamps, making any backwards clock adjustment explicit. No inferred receive and send pairs. Retain the foreign pack cache as opaque source bytes without unpacking it. Never replay packets or open a network connection.
 
 Classic PCAP uses the same import path with source-preserving frame records.

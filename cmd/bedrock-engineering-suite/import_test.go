@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
@@ -11,8 +12,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/viewer"
+	"github.com/klauspost/compress/s2"
+	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
 
 const proxySample = `{"proxypass":1,"player":"PRIVATE","minecraftVersion":"example","protocolVersion":123,"start":"2026-01-02T00:00:00Z"}
@@ -154,6 +159,65 @@ func TestInspectImportedRakNetFrame(t *testing.T) {
 		if !bytes.Contains(fields, []byte(want)) {
 			t.Fatalf("missing %s in %s", want, fields)
 		}
+	}
+}
+
+func TestImportBTCPWithExplicitProfile(t *testing.T) {
+	profile := bedrockprofile.BundledProfile()
+	oldCommit := buildinfo.Commit
+	buildinfo.Commit = strings.Repeat("a", 40)
+	t.Cleanup(func() { buildinfo.Commit = oldCommit })
+	input := binary.LittleEndian.AppendUint32([]byte("BTCP"), 5)
+	input = binary.LittleEndian.AppendUint64(input, 0)
+	for _, raw := range [][]byte{{byte(packet.IDSetTime), 0xf6, 1}, {0xff, 7, 1}, {byte(packet.IDSetTime), 0x80}} {
+		block := s2.EncodeSnappy(nil, raw)
+		input = binary.LittleEndian.AppendUint32(input, 0xaaaaaaaa)
+		// #nosec G115 -- the synthetic blocks are a few bytes long.
+		input = binary.LittleEndian.AppendUint32(input, uint32(len(block)))
+		input = append(input, 0)
+		input = binary.LittleEndian.AppendUint64(input, 1000)
+		input = append(input, block...)
+		input = binary.LittleEndian.AppendUint32(input, 0xbbbbbbbb)
+	}
+	dir := t.TempDir()
+	path, root := filepath.Join(dir, "input.btcp"), filepath.Join(dir, "capture")
+	if err := os.WriteFile(path, input, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, diag bytes.Buffer
+	if code := run([]string{"--bedrock-version=" + profile.ID, "import", "pcap2", path, root}, &out, &diag); code != 0 {
+		t.Fatalf("import: %d %s %s", code, &out, &diag)
+	}
+	cursor, err := capture.OpenCursor(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var events []capture.Event
+	manifest, _, err := cursor.Scan(t.Context(), 0, func(e capture.Event) bool { events = append(events, e); return true })
+	if closeErr := cursor.Close(); closeErr != nil {
+		t.Fatal(closeErr)
+	}
+	if err != nil || len(events) != 7 || manifest.Options.Values["decode_profile_override"] != profile.ID ||
+		manifest.Options.Values["decoder_revision"] != buildinfo.Commit {
+		t.Fatalf("capture: %d %+v %v", len(events), manifest.Options.Values, err)
+	}
+	for i, kind := range []string{"packet.decoded", "packet.unknown", "packet.decode_error"} {
+		e := events[2+i*2]
+		if e.Kind != kind || e.ParentSequence == nil || *e.ParentSequence != events[1+i*2].Sequence ||
+			events[1+i*2].Blob == nil {
+			t.Fatalf("event %d: %+v", i, e)
+		}
+	}
+	if !bytes.Contains(events[2].Data, []byte(`"Time":123`)) {
+		t.Fatal(string(events[2].Data))
+	}
+	out.Reset()
+	diag.Reset()
+	if code := run([]string{"import", "pcap2", path, filepath.Join(dir, "raw")}, &out, &diag); code != 0 {
+		t.Fatalf("default import: %d %s", code, &diag)
+	}
+	if strings.Contains(out.String(), `"decoded"`) {
+		t.Fatal("default import decoded without an explicit profile")
 	}
 }
 

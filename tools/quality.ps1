@@ -130,6 +130,16 @@ try {
     Invoke-QualityCommand "tests" "go" $testArguments
 
     Invoke-QualityCommand "build" "go" @("build", "./...")
+
+    Push-Location (Join-Path $projectRoot "integrations/golemagent-dragonfly")
+    try {
+        Invoke-QualityCommand "Dragonfly module tidiness" "go" @("mod", "tidy", "-diff")
+        Invoke-QualityCommand "Dragonfly module integrity" "go" @("mod", "verify")
+        Invoke-QualityCommand "Dragonfly conformance" "go" @("test", "-count=1", "./...")
+        Invoke-QualityCommand "Dragonfly static analysis" "go" @("vet", "./...")
+    } finally {
+        Pop-Location
+    }
     Invoke-QualityCommand "golangci-lint config" "go" @("run", "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$golangCILintVersion", "config", "verify")
     Invoke-QualityCommand "static analysis" "go" @("run", "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$golangCILintVersion", "run", "./...")
     Invoke-QualityCommand "vulnerability scan" "go" @("run", "golang.org/x/vuln/cmd/govulncheck@$govulncheckVersion", "./...")

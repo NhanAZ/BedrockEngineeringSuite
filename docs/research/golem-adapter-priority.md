@@ -17,7 +17,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | 9 | P2-A10 · Endstone | 2259 via BDS 1.26.71 | The Python adapter passed disposable BDS mailbox conformance and synthetic player-action tests. Live player actions remain unverified. |
 | 10 | P2-A05 · BetterAltay | 2259 | [API 3 rejects the pinned Golem runtime](golem-betteraltay.md). Network login timed out in the local probe. |
 | 11 | P2-A13 · Lumi | 2225 | [Java 21 disposable conformance passed](../audits/AUDIT-0401-lumi-adapter.md) with protocol 2225. |
-| 12 | P2-A04 · BasaltBE | 2259 | C# plugin surface and .NET server source. A simulated-player implementation and repeatable build remain unverified. |
+| 12 | P2-A04 · BasaltBE | 2259 | [C# plugin surface](golem-basalt.md) has no supported simulated-player registration at the pinned revision. |
 | 13 | P2-A12 · LeviLamina | 2225 via BDS 1.26.60 | Native mod API tied to a matching Windows BDS build. Additional native toolchain and version constraints. |
 | 14 | P2-A09 · Dragonfly | 2259 | Go handler observes existing players. Verify a supported simulated-player creation route before implementing. |
 | 15 | P2-A17 · PumpkinMC | 2259, work in progress | Wasm plugin host exists. Bedrock listener and action coverage require verification. |

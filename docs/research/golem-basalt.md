@@ -1,0 +1,13 @@
+# BasaltBE Golem compatibility
+
+Reviewed 2026-12-29. [BasaltBE 1.0.1](https://github.com/BasaltBE/Basalt/commit/53245c87b465d76db02a9618a6e56d31064dbd41) is MIT and uses [protocol 2259](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Protocol/BedrockProtocol.cs). Its [plugin API](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Plugins/Plugin.cs) exposes the server and [event subscriptions](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Basalt/Events/EventEmitter.cs).
+
+The public [Player constructor](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Basalt/Player/Player.cs#L146-L175) requires a network peer whose [constructor and value are internal](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Network/Types/NetworkPeer.cs). The [network manager](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Basalt/Network/NetworkManager.cs#L367-L399) owns internal registration and removal. The [login handler](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Basalt/Network/Handlers/LoginHandler.cs#L168-L198) invokes that lifecycle. Adding a player to a world alone does not register the network state.
+
+No supported plugin hook for a server-local simulated player was found at this revision. Reflecting into the internal network lifecycle would couple the adapter to unowned state and transport behavior. P2-A04 remains blocked pending a supported synthetic-player lifecycle and P1-B03 conformance evidence.
+
+## Network workflow
+
+The [Golem network client](../golem.md) can observe a real client session and run network scenarios against a compatible authorized endpoint. Basalt's [server setup](https://github.com/BasaltBE/Basalt/blob/53245c87b465d76db02a9618a6e56d31064dbd41/src/BasaltBE.Basalt/Server.cs#L90-L105) uses NetherNet signaling. A literal `HOST:PORT` currently selects RakNet in the CLI, so it cannot directly validate this server. A direct, authorized NetherNet target and a loopback-only test host remain to be verified. Network observations cannot assert server-side plugin behavior.
+
+The official Windows release archive matched its published SHA-256 `5335940450a67c8c80b93adaafd1bdafd58d5270b1ce233604d17943d3a826b4`. The server binds signaling and discovery to all interfaces in the pinned implementation. No live server or conformance test was run. Use an isolated environment before starting it.

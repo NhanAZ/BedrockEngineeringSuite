@@ -2,6 +2,8 @@
 
 See the [desktop platform matrix](desktop-platforms.md) for current and planned
 platform support.
+See the [workflow coverage matrix](desktop-workflow-coverage.md) for CLI and
+agent controls.
 
 Use the desktop workspace to start a proxy, inspect packets, export evidence and run Golem. The command-line programs remain independently usable by agents and scripts.
 

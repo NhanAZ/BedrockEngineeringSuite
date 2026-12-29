@@ -103,6 +103,8 @@ func (w *World) FinishSourceContext(ctx context.Context, cursor *capture.Cursor)
 	clear(w.items)
 	clear(w.modes)
 	clear(w.dimensions)
+	clear(w.dimensionDefs)
+	clear(w.dimensionNames)
 	if idx := w.entities[w.saveFlow]; idx != nil {
 		clear(idx.byRuntime)
 		clear(idx.retired)
@@ -120,6 +122,7 @@ func (w *World) FinishSourceContext(ctx context.Context, cursor *capture.Cursor)
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		in.sourceFlow = &origin
 		in.flow = w.saveFlow
 		if in.ref != nil {
 			raw, err := cursor.Blob(*in.ref, 8<<20)
@@ -129,6 +132,10 @@ func (w *World) FinishSourceContext(ctx context.Context, cursor *capture.Cursor)
 			in.raw = raw
 		}
 		if err := w.apply(in); err != nil {
+			var conflict *dimensionConflict
+			if errors.As(err, &conflict) {
+				return err
+			}
 			var limit *WorldLimitError
 			if errors.As(err, &limit) {
 				return err

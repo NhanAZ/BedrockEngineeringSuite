@@ -65,6 +65,7 @@ type worldInput struct {
 	ref           *capture.BlobRef
 	identity      sourceIdentity
 	flow          worldFlow
+	sourceFlow    *worldFlow
 	id            uint32
 	raw           []byte
 	mode          blockMode
@@ -105,6 +106,11 @@ type World struct {
 	sections                                            map[sectionKey]*sectionState
 	order                                               []*sectionState
 	dimensions                                          map[worldFlow]int32
+	dimensionDefs                                       map[worldFlow]map[int32]dimensionRecord
+	dimensionNames                                      map[worldFlow]map[string]int32
+	savedDimensionDefs                                  map[int32]dimensionRecord
+	savedDimensionNames                                 map[string]int32
+	dimensionRecords                                    []dimensionRecord
 	layers, work                                        int
 	biomes                                              map[sectionKey]biomeState
 	biomeOrder                                          []sectionKey
@@ -156,7 +162,7 @@ func IsWorldEvent(e capture.Event) bool {
 		return true
 	}
 	switch e.Packet.ID {
-	case packet.IDBlockActorData, packet.IDLevelChunk, packet.IDSubChunk, packet.IDUpdateBlock, packet.IDUpdateBlockSynced, packet.IDUpdateSubChunkBlocks, packet.IDChangeDimension, packet.IDClientCacheMissResponse:
+	case packet.IDBlockActorData, packet.IDLevelChunk, packet.IDSubChunk, packet.IDUpdateBlock, packet.IDUpdateBlockSynced, packet.IDUpdateSubChunkBlocks, packet.IDChangeDimension, packet.IDClientCacheMissResponse, packet.IDDimensionData:
 		return true
 	}
 	return false
@@ -606,6 +612,8 @@ func (w *World) apply(in worldInput) error {
 		return w.entity(in, p)
 	}
 	switch v := p.(type) {
+	case *packet.DimensionData:
+		return w.recordDimensionData(in, v)
 	case *packet.ChangeDimension:
 		w.dimensions[in.flow] = v.Dimension
 		if idx := w.entities[in.flow]; idx != nil {
@@ -724,6 +732,12 @@ func (w *World) Write(out io.Writer) error {
 			limitations = append(limitations, "Multiple StartGame records were selected. Stream continuity is ambiguous.")
 		}
 		summary["limitations"] = limitations
+	}
+	if len(w.dimensionRecords) != 0 {
+		summary["dimension_bounds"] = w.dimensionRecords
+	}
+	if unresolved := w.unresolvedDimensions(); len(unresolved) != 0 {
+		summary["unresolved_dimension_bounds"] = unresolved
 	}
 	if err := enc.Encode(summary); err != nil {
 		return err

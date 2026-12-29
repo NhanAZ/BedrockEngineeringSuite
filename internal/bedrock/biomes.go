@@ -61,7 +61,7 @@ func (w *World) columnBiomes(in worldInput, p *packet.LevelChunk, r *bytes.Reade
 		}
 		return nil
 	}
-	low, count := biomeRange(p.Dimension)
+	low, count := w.dimensionRange(in.flow, p.Dimension)
 	if count == 0 {
 		w.tail(in, r.Len())
 		return fmt.Errorf("unknown biome height for dimension %d", p.Dimension)

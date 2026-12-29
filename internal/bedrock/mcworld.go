@@ -25,37 +25,38 @@ import (
 const saveName = "Bedrock Engineering Suite snapshot"
 
 type saveReport struct {
-	CorrectedCounts   int            `json:"corrected_stack_counts"`
-	UnresolvedCounts  int            `json:"unresolved_stack_counts"`
-	Modifiers         int            `json:"persistent_attribute_modifiers"`
-	Links             int            `json:"entity_links"`
-	OmittedLinks      int            `json:"omitted_entity_links"`
-	Owners            int            `json:"owners"`
-	OmittedOwners     int            `json:"omitted_owners"`
-	Effects           int            `json:"active_effects"`
-	OmittedEffects    int            `json:"omitted_effects"`
-	OmittedBlockRides int            `json:"omitted_block_passengers"`
-	Derived           string         `json:"derived_custom_sha256,omitempty"`
-	OmittedItems      int            `json:"omitted_items"`
-	DroppedItems      int            `json:"dropped_item_entities"`
-	AttributeCount    int            `json:"attributes"`
-	OmittedModifiers  int            `json:"omitted_attribute_modifiers"`
-	Sources           []sourceReport `json:"sources,omitempty"`
-	Entities          int            `json:"entities"`
-	SkippedEntities   int            `json:"unplaced_entities"`
-	Unmatched         int            `json:"unmatched_entity_updates"`
-	CustomBlocks      int            `json:"custom_block_types"`
-	Protocol          int            `json:"protocol_id"`
-	Palette           string         `json:"palette_sha256"`
-	Hashed            bool           `json:"hashed"`
-	Spawn             [3]int32       `json:"generated_spawn"`
-	Columns           int            `json:"columns"`
-	AirCells          int            `json:"unknown_primary_cells_filled_with_air"`
-	MissingBiomes     int            `json:"biome_sections_filled_with_zero"`
-	Actors            int            `json:"block_entities"`
-	SkippedActors     int            `json:"unplaced_block_entities"`
-	Issues            []worldIssue   `json:"issues"`
-	Tails             []worldTail    `json:"unparsed_tails"`
+	CorrectedCounts   int               `json:"corrected_stack_counts"`
+	UnresolvedCounts  int               `json:"unresolved_stack_counts"`
+	Modifiers         int               `json:"persistent_attribute_modifiers"`
+	Links             int               `json:"entity_links"`
+	OmittedLinks      int               `json:"omitted_entity_links"`
+	Owners            int               `json:"owners"`
+	OmittedOwners     int               `json:"omitted_owners"`
+	Effects           int               `json:"active_effects"`
+	OmittedEffects    int               `json:"omitted_effects"`
+	OmittedBlockRides int               `json:"omitted_block_passengers"`
+	Derived           string            `json:"derived_custom_sha256,omitempty"`
+	OmittedItems      int               `json:"omitted_items"`
+	DroppedItems      int               `json:"dropped_item_entities"`
+	AttributeCount    int               `json:"attributes"`
+	OmittedModifiers  int               `json:"omitted_attribute_modifiers"`
+	Sources           []sourceReport    `json:"sources,omitempty"`
+	DimensionBounds   []dimensionRecord `json:"dimension_bounds,omitempty"`
+	Entities          int               `json:"entities"`
+	SkippedEntities   int               `json:"unplaced_entities"`
+	Unmatched         int               `json:"unmatched_entity_updates"`
+	CustomBlocks      int               `json:"custom_block_types"`
+	Protocol          int               `json:"protocol_id"`
+	Palette           string            `json:"palette_sha256"`
+	Hashed            bool              `json:"hashed"`
+	Spawn             [3]int32          `json:"generated_spawn"`
+	Columns           int               `json:"columns"`
+	AirCells          int               `json:"unknown_primary_cells_filled_with_air"`
+	MissingBiomes     int               `json:"biome_sections_filled_with_zero"`
+	Actors            int               `json:"block_entities"`
+	SkippedActors     int               `json:"unplaced_block_entities"`
+	Issues            []worldIssue      `json:"issues"`
+	Tails             []worldTail       `json:"unparsed_tails"`
 }
 
 type saveColumn struct{ x, z, dim int32 }
@@ -114,7 +115,13 @@ func (w *World) prepareSave() (*saveBuilder, error) {
 		}
 		x, y, z := s.Position[0], s.Position[1], s.Position[2]
 		low, count := biomeRange(s.Dimension)
-		if count == 0 || y < low || y >= low+count || x < math.MinInt32/16 || x > math.MaxInt32/16 || z < math.MinInt32/16 || z > math.MaxInt32/16 {
+		if count == 0 {
+			if minY, sections := w.dimensionRange(flow, s.Dimension); sections != 0 {
+				return nil, fmt.Errorf("mcworld cannot encode custom dimension %d with Y bounds [%d,%d]", s.Dimension, minY*16, (minY+sections)*16-1)
+			}
+			return nil, fmt.Errorf("mcworld lacks usable bounds for dimension %d", s.Dimension)
+		}
+		if y < low || y >= low+count || x < math.MinInt32/16 || x > math.MaxInt32/16 || z < math.MinInt32/16 || z > math.MaxInt32/16 {
 			return nil, fmt.Errorf("unsupported world section %v in dimension %d", s.Position, s.Dimension)
 		}
 		for layer := range s.Layers {
@@ -139,6 +146,7 @@ func (w *World) prepareSave() (*saveBuilder, error) {
 		return nil, errors.New("mcworld needs an observed Overworld column for spawn")
 	}
 	b.report.Sources = w.sources
+	b.report.DimensionBounds = w.dimensionRecords
 	b.report.CustomBlocks = len(palette.custom)
 	b.indexEntities(seen)
 	b.report.Columns = len(b.columns)

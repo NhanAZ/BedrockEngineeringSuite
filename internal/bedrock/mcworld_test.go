@@ -3,19 +3,53 @@ package bedrock
 import (
 	"archive/zip"
 	"bytes"
+	"context"
 	"encoding/binary"
 	"encoding/json"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/df-mc/goleveldb/leveldb"
 	"github.com/df-mc/goleveldb/leveldb/opt"
 	"github.com/sandertv/gophertunnel/minecraft/nbt"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
+
+// TestMCWorldIndependentReader uses an optional, separately installed reader.
+// It only passes a generated synthetic archive to the external process.
+func TestMCWorldIndependentReader(t *testing.T) {
+	python := os.Getenv("BES_WORLD_READER_PYTHON")
+	if python == "" {
+		t.Skip("set BES_WORLD_READER_PYTHON to run the independent reader")
+	}
+	w := testSave(t)
+	// The fixture has no private capture. Exercise serialization of a synthetic
+	// source record as well as the three dimensions and two block layers.
+	w.sources = []sourceReport{{Capture: "synthetic-fixture", First: 1, Last: 1, Events: 1}}
+	var archive bytes.Buffer
+	if err := w.WriteMCWorld(&archive, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "synthetic.mcworld")
+	if err := os.WriteFile(path, archive.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	// The operator explicitly selects the test interpreter. The other arguments
+	// are a repository script and a generated temporary fixture.
+	cmd := exec.CommandContext(ctx, python, filepath.Join("..", "..", "tools", "verify-world-fixture.py"), path) //nolint:gosec // Opt-in test interpreter.
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("independent reader: %v\n%s", err, out)
+	} else {
+		t.Logf("independent reader: %s", out)
+	}
+}
 
 func testSave(t *testing.T) *World {
 	t.Helper()

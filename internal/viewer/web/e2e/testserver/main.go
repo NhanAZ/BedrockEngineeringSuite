@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log"
@@ -133,10 +134,32 @@ func run() (runErr error) {
 	if err != nil {
 		return err
 	}
+	// Classic PCAP containing an Ethernet/IPv4/UDP RakNet data datagram.
+	frameSource, err := hex.DecodeString("d4c3b2a1020004000000000000000000ffff000001000000" +
+		"01000000000000003200000032000000" +
+		"0000000000000000000000000800" +
+		"450000240000000040110000c0000201c6336402" +
+		"4abc4abd001000008401000000000841")
+	if err != nil {
+		return err
+	}
+	framePath := filepath.Join(root, "frames.pcap")
+	if err := os.WriteFile(framePath, frameSource, 0o600); err != nil {
+		return err
+	}
+	frameRoot := filepath.Join(root, "frame-import")
+	if _, err := captureimport.Import(context.Background(), "pcap", framePath, frameRoot); err != nil {
+		return err
+	}
+	frameView, err := viewer.Open(frameRoot, viewer.Options{BlobPreviewBytes: 64})
+	if err != nil {
+		return err
+	}
 	mux := http.NewServeMux()
 	mux.Handle("/playwright-test/", view.Handler("playwright-test"))
 	mux.Handle("/wire-test/", wireView.Handler("wire-test"))
 	mux.Handle("/proxy-test/", proxyView.Handler("proxy-test"))
+	mux.Handle("/frame-test/", frameView.Handler("frame-test"))
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:4178")
 	if err != nil {
 		return err

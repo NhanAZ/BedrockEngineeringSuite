@@ -130,6 +130,33 @@ func TestImportPCAPNG(t *testing.T) {
 	}
 }
 
+func TestInspectImportedRakNetFrame(t *testing.T) {
+	input, err := hex.DecodeString("d4c3b2a1020004000000000000000000ffff000001000000" +
+		"01000000000000003200000032000000" +
+		"0000000000000000000000000800" +
+		"450000240000000040110000c0000201c6336402" +
+		"4abc4abd001000008401000000000841")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	path, root := filepath.Join(dir, "input.pcap"), filepath.Join(dir, "capture")
+	if err := os.WriteFile(path, input, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, diag bytes.Buffer
+	if code := run([]string{"import", "pcap", path, root}, &out, &diag); code != 0 {
+		t.Fatalf("import: %d %s", code, &diag)
+	}
+	fields := inspectOutput(t, root, 0, "--format", "fields")
+	for _, want := range []string{`"source_frame"`, `"record":"1"`, `"source_ip":"192.0.2.1"`,
+		`"destination_port":19133`, `"path":"/RakNet/Frames/0/Payload"`, `"offset":49`} {
+		if !bytes.Contains(fields, []byte(want)) {
+			t.Fatalf("missing %s in %s", want, fields)
+		}
+	}
+}
+
 func TestProxyPassInvalidInput(t *testing.T) {
 	for _, bad := range []string{proxySample + "\n{", strings.Replace(proxySample, `"proxypass":1`, `"proxypass":2`, 1), strings.Replace(proxySample, "CWFidA==", "...", 1), strings.Replace(proxySample, "client_bound", "unknown", 1), strings.Replace(proxySample, "ENCODED", "unknown", 1)} {
 		dir := t.TempDir()

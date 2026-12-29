@@ -96,6 +96,21 @@ test("navigates only explicit imported ProxyPass correlations", async ({ page })
   expect(errors).toEqual([]);
 });
 
+test("highlights RakNet fields in an imported link-layer frame", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.goto("/frame-test/");
+  await page.getByRole("row").filter({ hasText: "import.frame" }).click();
+  await page.getByRole("tab", { name: "Blob Bytes" }).click();
+  await expect(page.getByText(/RakNet candidate/)).toBeVisible();
+  const select = page.getByRole("combobox", { name: "Highlight wire field" });
+  await select.click();
+  await page.getByRole("option", { name: /\/RakNet\/Sequence/ }).click();
+  await expect(page.locator("#hex-view")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("uses custom viewer menus for every dropdown", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

@@ -6,6 +6,18 @@ Use the local protocol 2259 reader and each selected packet's actual Marshal met
 
 For UDP, [ADR 0023](../decisions/0023-raknet-datagrams.md) identifies the adapter and sources. Local go-raknet packet.go reads a flag byte and a big-endian bit length, with little-endian 24-bit message, sequence and order indices as applicable. Order channel follows the order index. Split metadata consists of big-endian count, identifier and index. Handle the adapter's five reliability classes only. Stop on non-byte lengths, unknown variants and short input. Preserve fragment coordinates in the field trace. No third-party code has been copied.
 
+Imported link-layer frames use the same RakNet field reader after bounded
+link, IP and UDP parsing. The [IANA link-type registry](https://www.iana.org/assignments/pcap)
+identifies the supported link types. The
+[libpcap 1.10.5 cooked-header definition](https://github.com/the-tcpdump-group/libpcap/blob/libpcap-1.10.5/pcap/sll.h)
+documents Linux SLL and SLL2 offsets. [RFC 791](https://www.rfc-editor.org/rfc/rfc791)
+and [RFC 8200](https://www.rfc-editor.org/rfc/rfc8200) describe IP framing,
+and [RFC 768](https://www.rfc-editor.org/rfc/rfc768) defines UDP length.
+The source frame reference and offsets remain visible. Fragmented IP,
+unsupported encapsulations and invalid lengths stop interpretation. A
+connected RakNet flag or offline magic identifies a candidate only. No
+endpoint role, connection identity or successful delivery is inferred.
+
 ## Nested wire destinations
 
 The initial reader at dfaf96a records top-level addresses before decoding. A controlled SubChunk with one all-air entry linked only 14 of its 25 bytes. The in-tree MIT protocol/io.go allocates slices during reading, then passes element addresses to the declared methods. OptionalFunc reads the presence bool and the value into separate members of protocol.Optional. The first-pass address table cannot identify either class. This is a coverage limitation, separate from the FIX-0189 rendering correction.

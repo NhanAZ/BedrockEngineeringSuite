@@ -61,6 +61,7 @@ bedrock-engineering-suite inspect --kind packet.raw --format stats .\captures\bt
 bedrock-engineering-suite import pcap input.pcap .\captures\frames
 bedrock-engineering-suite import pcapng input.pcapng .\captures\pcapng
 bedrock-engineering-suite inspect --kind import.frame .\captures\frames
+bedrock-engineering-suite inspect --format fields .\captures\frames
 ```
 
 The importer validates framing before creating output. The capture ID combines the format and input SHA-256. Sequence 1 is an `import.source` event referencing the complete private source. Keep this session, byte previews and portable exports private. They can contain personal identifiers, keys, chat, login data and third-party content. Export prints a warning and reports `contains_imported_source`. The source and derived packet bodies both use disk space. The importer checks the copy against the preflight digest and verifies the completed session. The original file stays unchanged.
@@ -90,6 +91,18 @@ The input file and combined expanded packets each have a 16 GiB limit. The packe
 
 The [frame record contract](audits/AUDIT-0410-frame-import-model.md)
 defines the source and interface metadata.
+
+For imported frames, `--format fields` traces supported link, IP, UDP and
+RakNet candidate headers using offsets in the original frame. The output
+includes the source file digest and frame offset. Ethernet II with up to
+four VLAN tags, raw IP, IPv4, IPv6 and Linux cooked v1/v2 are supported.
+IPv4 fragments and non-atomic IPv6 fragments require reassembly and are
+reported without decoding their payload. IPv6 extension traversal is
+limited to eight hop-by-hop, routing, destination or fragment headers.
+Checksums and game-level delivery are unverified. A RakNet candidate is a
+header match, and may be unrelated UDP traffic. Encrypted or otherwise opaque
+payloads remain bytes. Unsupported link types and malformed lengths produce
+diagnostics. The same fields can be highlighted in the viewer's Blob Bytes tab.
 
 ## Event inspection
 

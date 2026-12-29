@@ -28,14 +28,16 @@ type WireSpan struct {
 	Value    string `json:"value"`
 }
 type WireFields struct {
-	Sequence uint64     `json:"sequence"`
-	SHA256   string     `json:"sha256,omitempty"`
-	Size     int64      `json:"size"`
-	Packet   string     `json:"packet,omitempty"`
-	Spans    []WireSpan `json:"spans"`
-	Linked   int        `json:"linked_bytes"`
-	Limited  bool       `json:"limited,omitempty"`
-	Issue    string     `json:"issue,omitempty"`
+	Sequence uint64          `json:"sequence"`
+	SHA256   string          `json:"sha256,omitempty"`
+	Size     int64           `json:"size"`
+	Packet   string          `json:"packet,omitempty"`
+	Spans    []WireSpan      `json:"spans"`
+	Linked   int             `json:"linked_bytes"`
+	Limited  bool            `json:"limited,omitempty"`
+	Issue    string          `json:"issue,omitempty"`
+	Frame    *FrameReference `json:"source_frame,omitempty"`
+	Network  *FrameNetwork   `json:"network,omitempty"`
 }
 
 // WireView is a bounded decoded view of the same bytes used for the spans.
@@ -82,6 +84,8 @@ func traceFields(m capture.Manifest, e capture.Event, raw []byte, withView bool)
 		f.Issue = "body exceeds 4 MiB"
 	case int64(len(raw)) != f.Size:
 		f.Issue = "incomplete preview, use inspect --format fields"
+	case e.Kind == "import.frame" && e.Blob.Representation == "link_layer_frame":
+		f.traceImportedFrame(e.Data, raw)
 	case e.Kind == "transport.datagram" && e.Blob.Representation == DatagramLayer:
 		f.traceUDP(raw)
 	case !NativeProtocol(m):

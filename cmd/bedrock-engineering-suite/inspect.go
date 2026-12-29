@@ -205,7 +205,7 @@ func (o inspectOptions) validate() error {
 }
 
 func (o inspectOptions) matches(e capture.Event) bool {
-	if o.format == "fields" && e.Kind != "packet.raw" && e.Kind != "transport.datagram" {
+	if o.format == "fields" && e.Kind != "packet.raw" && e.Kind != "transport.datagram" && e.Kind != "import.frame" {
 		return false
 	}
 	if o.format == "frames" && e.Kind != "transport.datagram" {

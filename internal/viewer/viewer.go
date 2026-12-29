@@ -693,7 +693,7 @@ func (v *Viewer) serveEvent(writer http.ResponseWriter, request *http.Request) {
 			return
 		}
 	}
-	if event.Kind == "packet.raw" || event.Kind == "transport.datagram" {
+	if event.Kind == "packet.raw" || event.Kind == "transport.datagram" || event.Kind == "import.frame" {
 		v.mu.RLock()
 		manifest := v.verification.Manifest
 		v.mu.RUnlock()

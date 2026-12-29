@@ -8,6 +8,7 @@ See the [tested integration examples](../examples/agent/README.md) for CLI,
 MCP and Go SDK clients.
 
 For in-process Bedrock connections, see the [versioned Go client session API](go-session-api.md).
+The [SDK support matrix](agent-sdk-support.md) covers Go, TypeScript, CLI and MCP.
 
 | Interface | Contract | Reference |
 | --- | --- | --- |

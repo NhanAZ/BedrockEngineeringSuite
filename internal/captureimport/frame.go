@@ -45,6 +45,7 @@ type FrameMetadata struct {
 	InterfaceID       *uint32         `json:"interface_id,omitempty"`
 	InterfaceImplicit bool            `json:"interface_implicit,omitempty"`
 	BlockType         *uint32         `json:"block_type,omitempty"`
+	DropsCount        *uint16         `json:"drops_count,omitempty"`
 	SnapshotLength    *uint32         `json:"snapshot_length,omitempty"`
 	Timestamp         *FrameTimestamp `json:"timestamp,omitempty"`
 	OriginalLength    uint32          `json:"original_length"`
@@ -83,7 +84,7 @@ func (f FrameRecord) CaptureRecord(sourceSequence uint64) (capture.Record, error
 	switch f.Format {
 	case FramePCAP:
 		if f.LinkTypeWord == nil || f.SnapshotLength == nil || *f.LinkTypeWord&0xffff != f.LinkType ||
-			f.Section != nil || f.InterfaceID != nil || f.BlockType != nil || f.InterfaceImplicit || f.Timestamp == nil {
+			f.Section != nil || f.InterfaceID != nil || f.BlockType != nil || f.DropsCount != nil || f.InterfaceImplicit || f.Timestamp == nil {
 			return empty, errors.New("invalid classic PCAP frame metadata")
 		}
 		if f.Timestamp.Base != 10 || (f.Timestamp.Exponent != 6 && f.Timestamp.Exponent != 9) || f.Timestamp.OffsetSeconds != 0 {
@@ -96,11 +97,11 @@ func (f FrameRecord) CaptureRecord(sourceSequence uint64) (capture.Record, error
 		}
 		switch *f.BlockType {
 		case 3: // Simple Packet Block uses the first interface and has no timestamp.
-			if !f.InterfaceImplicit || f.Timestamp != nil {
+			if !f.InterfaceImplicit || f.Timestamp != nil || f.DropsCount != nil {
 				return empty, errors.New("invalid PCAPNG simple packet metadata")
 			}
 		case 2, 6: // Packet and Enhanced Packet Blocks have explicit IDs and timestamps.
-			if f.InterfaceImplicit || f.Timestamp == nil {
+			if f.InterfaceImplicit || f.Timestamp == nil || (*f.BlockType == 6 && f.DropsCount != nil) {
 				return empty, errors.New("invalid PCAPNG packet block metadata")
 			}
 		default:

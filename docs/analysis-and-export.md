@@ -50,7 +50,7 @@ The explanation is evidence navigation, not a protocol verdict. A valid capture 
 
 ## Offline import
 
-`bedrock-engineering-suite import (proxypass|pcap2|pcap) INPUT NEW_DIRECTORY` converts a local, finished file to a new private v1 session. Choose one format explicitly. The destination must not exist and its parent must exist. Keep the input unchanged. No login, network traffic, remote retrieval, replay or pack extraction occurs. The viewer marks the session **Imported**. Verification checks local integrity. It cannot authenticate the source or establish gameplay completeness.
+`bedrock-engineering-suite import (proxypass|pcap2|pcap|pcapng) INPUT NEW_DIRECTORY` converts a local, finished file to a new private v1 session. Choose one format explicitly. The destination must not exist and its parent must exist. Keep the input unchanged. No login, network traffic, remote retrieval, replay or pack extraction occurs. The viewer marks the session **Imported**. Verification checks local integrity. It cannot authenticate the source or establish gameplay completeness.
 
 ```powershell
 bedrock-engineering-suite import proxypass input.jsonl .\captures\observations
@@ -59,6 +59,7 @@ bedrock-engineering-suite inspect --stage RECEIVED --field '/blocked=true' .\cap
 bedrock-engineering-suite import pcap2 input.pcap2 .\captures\btcp
 bedrock-engineering-suite inspect --kind packet.raw --format stats .\captures\btcp
 bedrock-engineering-suite import pcap input.pcap .\captures\frames
+bedrock-engineering-suite import pcapng input.pcapng .\captures\pcapng
 bedrock-engineering-suite inspect --kind import.frame .\captures\frames
 ```
 
@@ -70,14 +71,25 @@ The importer validates framing before creating output. The capture ID combines t
   nanosecond timestamps. Each `import.frame` retains exact link-layer bytes,
   source offsets, link-type information, snapshot length and source timestamp
   precision. Unknown link types are retained. The importer does not decode
-  network headers or infer packet direction. PCAPNG is not yet supported.
+  network headers or infer packet direction.
+- **pcapng** accepts version 1.0 sections in either byte order. Enhanced,
+  Simple and legacy Packet Blocks retain their section and interface IDs,
+  exact bytes and source offsets. Timestamp ticks, binary or decimal
+  resolution and signed seconds offsets remain in the frame metadata.
+  Simple Packet Blocks use interface zero and have no source timestamp.
+  Their timeline stays at the current time. The timeline starts at the first
+  timestamp, or at the Unix epoch if none exists. Fractional nanoseconds are
+  floored for the timeline only. Other block types and options remain in
+  the complete source. A timestamp outside the recorder's nanosecond range
+  is rejected. PCAPNG blocks are limited to 16 MiB plus 64 KiB and sections
+  to 65536 interfaces.
 
 Each record refers to sequence 1 as its source. For ProxyPass and BTCP, a readable packet header produces a `packet.raw` event with the exact header in `data.header_hex` and a body-only blob. The importer does not decode foreign packet bodies. Unreadable or conflicting headers produce `packet.decode_error` events with the complete unsplit packet when available. A missing byte field has no blob. An empty field has an empty blob. File order is authoritative. The timeline begins at the ProxyPass header time or first BTCP or PCAP record. Equal times are retained. A backwards clock is held at the previous time with a visible annotation and a manifest limitation. The original instant remains in `data.source_time` or the frame timestamp.
 
 The input file and combined expanded packets each have a 16 GiB limit. The packet count limit is 2000000. Each line, stored block and expanded packet is limited to 16 MiB. A limit violation is an error. The command prints a JSON result with the capture ID, source digest, packet, header error and adjusted clock counts. Exit codes are 0 for a verified conversion, 2 for incorrect usage and 1 for file, format, verification or write failure. If a write fails after the destination is reserved, inspect the incomplete directory and retry with a different name. See [ADR 0022](decisions/0022-offline-capture-import.md).
 
 The [frame record contract](audits/AUDIT-0410-frame-import-model.md)
-also defines the section and interface metadata needed by a future PCAPNG reader.
+defines the source and interface metadata.
 
 ## Event inspection
 

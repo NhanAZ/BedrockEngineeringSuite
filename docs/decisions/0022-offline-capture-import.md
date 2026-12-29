@@ -13,6 +13,9 @@ Keep imported sessions distinct from native proxy and Golem producers. They cann
 Classic PCAP uses the same import path with source-preserving frame records.
 Link-layer bytes remain intact, including unknown link types. Network header
 interpretation is a separate analysis step.
+PCAPNG sections and interfaces use the same frame contract. The source
+clock remains exact in ticks, including when a packet has no timestamp.
+The recorder timeline is an explicitly separate representation.
 
 ## Consequences
 

@@ -40,7 +40,7 @@ func printUsage(w io.Writer) {
 	c.Section("Command syntax")
 	c.Text("bedrock-engineering-suite run --upstream HOST:PORT --web-viewer")
 	c.Text("bedrock-engineering-suite view CAPTURE_DIRECTORY")
-	c.Text("bedrock-engineering-suite import (proxypass|pcap2|pcap) INPUT NEW_DIRECTORY")
+	c.Text("bedrock-engineering-suite import (proxypass|pcap2|pcap|pcapng) INPUT NEW_DIRECTORY")
 	c.Text("bedrock-engineering-suite help inspect")
 	c.Section("Capture options")
 	c.Text("Use --sync-each-event for disk sync on the asynchronous writer.")
@@ -180,8 +180,8 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 		c.Text("Check capture files, hashes and event ordering.")
 		c.Text("A failed session can pass verification. Results go to stdout as JSON and progress goes to stderr.")
 	case "import":
-		usage("(proxypass|pcap2|pcap) INPUT NEW_DIRECTORY")
-		c.Text("Read ProxyPass v1 JSON Lines, bedrocktool BTCP v4/v5 or classic PCAP 2.4. The parent directory must exist.")
+		usage("(proxypass|pcap2|pcap|pcapng) INPUT NEW_DIRECTORY")
+		c.Text("Read ProxyPass v1 JSON Lines, bedrocktool BTCP v4/v5, classic PCAP 2.4 or PCAPNG 1.0. The parent directory must exist.")
 		c.Text("The new capture preserves the entire private input and packet bodies or link-layer frames. Limits are 16 GiB per file and expanded packet total, 16 MiB per record and 2000000 packets.")
 	case "analyze":
 		usage("CAPTURE_DIRECTORY")

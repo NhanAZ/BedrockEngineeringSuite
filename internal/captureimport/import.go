@@ -71,11 +71,13 @@ func scan(ctx context.Context, r io.Reader, format string, visit visitor) (sourc
 		if s.count > maxPackets || expanded > maxSource {
 			return errors.New("import exceeds 2000000 packets or 16 GiB of packet bytes")
 		}
-		if s.start.IsZero() {
-			s.start = o.time
-		}
-		if !validTime(o.time) || o.time.After(s.start.Add(time.Duration(1<<63-1))) {
-			return errors.New("timestamp outside nanosecond range")
+		if !o.time.IsZero() {
+			if s.start.IsZero() {
+				s.start = o.time
+			}
+			if !validTime(o.time) || o.time.After(s.start.Add(time.Duration(1<<63-1))) {
+				return errors.New("timestamp outside nanosecond range")
+			}
 		}
 		if visit != nil {
 			return visit(o)
@@ -90,11 +92,16 @@ func scan(ctx context.Context, r io.Reader, format string, visit visitor) (sourc
 		err = readPCAP2(r, &s, accept)
 	case "pcap":
 		err = readPCAP(r, &s, accept)
+	case "pcapng":
+		err = readPCAPNG(r, &s, accept)
 	default:
 		return s, errors.New("unsupported input format")
 	}
 	if err == nil && s.count == 0 {
 		err = errors.New("capture contains no packet records")
+	}
+	if err == nil && s.start.IsZero() {
+		s.start = time.Unix(0, 0).UTC()
 	}
 	return s, err
 }
@@ -142,7 +149,7 @@ func Import(ctx context.Context, format, path, destination string) (Result, erro
 		options["source_game_version"] = meta.game
 	}
 	rawLayers := []string{"import.source", "packet.raw"}
-	if format == "pcap" {
+	if format == "pcap" || format == "pcapng" {
 		rawLayers = []string{"import.source", "import.frame"}
 	}
 	recorder, err := capture.New(destination, capture.Options{
@@ -230,7 +237,9 @@ func record(ctx context.Context, file *os.File, size int64, r *capture.Recorder,
 		if event.Error != nil {
 			result.HeaderErrors++
 		}
-		if o.time.Before(*now) {
+		if o.time.IsZero() {
+			event.Annotations = append(event.Annotations, "Source supplied no timestamp. Timeline held at the current time.")
+		} else if o.time.Before(*now) {
 			result.ClockAdjustments++
 			event.Annotations = append(event.Annotations, "Source time precedes the previous event. Timeline held at the previous time.")
 			if result.ClockAdjustments == 1 {

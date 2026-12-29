@@ -29,7 +29,7 @@ func TestImportHelp(t *testing.T) {
 		if args[0] == "import" && (len(args) != 2 || args[1] != "--help") {
 			want = 2
 		}
-		if code != want || !strings.Contains(strings.Join(strings.Fields(out.String()), " "), "import (proxypass|pcap2|pcap) INPUT NEW_DIRECTORY") {
+		if code != want || !strings.Contains(strings.Join(strings.Fields(out.String()), " "), "import (proxypass|pcap2|pcap|pcapng) INPUT NEW_DIRECTORY") {
 			t.Fatalf("%v %d %s", args, code, &out)
 		}
 	}
@@ -103,6 +103,29 @@ func TestImportClassicPCAP(t *testing.T) {
 		t.Fatalf("import: %d, %s, %s", code, &out, &diag)
 	}
 	if got := inspectOutput(t, root, 0, "--sequence", "2", "--format", "raw"); !bytes.Equal(got, []byte{0, 1, 2, 0xff}) {
+		t.Fatalf("frame bytes = %x", got)
+	}
+}
+
+func TestImportPCAPNG(t *testing.T) {
+	// Little-endian section, Ethernet interface and a timestamp-free simple packet.
+	input, err := hex.DecodeString("0a0d0d0a1c0000004d3c2b1a01000000ffffffffffffffff1c000000" +
+		"010000001400000001000000ffff000014000000" +
+		"0300000014000000030000000102ff0014000000")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	path, root := filepath.Join(dir, "input.pcapng"), filepath.Join(dir, "capture")
+	if err := os.WriteFile(path, input, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var out, diag bytes.Buffer
+	if code := run([]string{"import", "pcapng", path, root}, &out, &diag); code != 0 ||
+		!strings.Contains(out.String(), `"packets": 1`) {
+		t.Fatalf("import: %d, %s, %s", code, &out, &diag)
+	}
+	if got := inspectOutput(t, root, 0, "--sequence", "2", "--format", "raw"); !bytes.Equal(got, []byte{1, 2, 0xff}) {
 		t.Fatalf("frame bytes = %x", got)
 	}
 }

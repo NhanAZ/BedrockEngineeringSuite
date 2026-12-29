@@ -217,5 +217,15 @@ func TestInstallOfficialBuild(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Logf("created isolated instance with UDP ports %d and %d", instance.IPv4Port, instance.IPv6Port)
+		if os.Getenv("BES_BDS_TEST_PROCESS") == "1" {
+			process, err := Start(t.Context(), instance.Directory)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := process.Stop(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			t.Log("official BDS reached readiness and stopped")
+		}
 	}
 }

@@ -228,7 +228,7 @@ func verifyInstallation(directory string) (Receipt, string, error) {
 func allocatePort(ctx context.Context, network, address string, used map[int]bool) (net.PacketConn, int, error) {
 	for range 64 {
 		// #nosec G102 -- BDS binds wildcard addresses. Check availability on the same boundary.
-		conn, err := (&net.ListenConfig{}).ListenPacket(ctx, network, address)
+		conn, err := listenUDP(ctx, network, address)
 		if err != nil {
 			return nil, 0, fmt.Errorf("allocate BDS %s port: %w", network, err)
 		}

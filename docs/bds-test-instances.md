@@ -63,3 +63,19 @@ The instance record contains the exact BDS build and archive SHA-256.
 The client profile is selected separately. Set `BES_BDS_TEST_INSTANCE=1`
 with the optional official installation test to exercise instance creation.
 Instance roots must be dedicated managed directories outside user worlds.
+
+## Process lifecycle
+
+`bds.Start` checks the instance record, platform, configuration and UDP
+ports before starting the server. It waits up to 30 seconds for the server's
+startup message. The returned process must be stopped with `Stop`, which
+requests a graceful shutdown and terminates the owned process after a
+10-second grace period. Cancellation stops waiting while shutdown continues.
+Lifecycle errors carry a code for callers. `LogTail` reads a bounded local
+log tail of at most 1 MiB.
+
+The BDS process may listen on wildcard network addresses. Separate instance
+directories and ports do not provide network isolation. Use the host firewall
+when network access must be restricted. A stale `.running.lock` after a
+suite crash requires checking that the owned server has stopped before
+removing the lock manually.

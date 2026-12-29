@@ -18,12 +18,6 @@ import (
 const Schema = "bedrockdebugproxy.golem.v1"
 const MaxMessageBytes = 1 << 20
 
-type Ready struct {
-	Schema  string `json:"schema"`
-	Boot    string `json:"boot"`
-	Runtime string `json:"runtime"`
-}
-
 type Request struct {
 	ID     string         `json:"id,omitempty"`
 	Op     string         `json:"op"`
@@ -34,6 +28,7 @@ type Request struct {
 type envelope struct {
 	Schema      string  `json:"schema"`
 	Boot        string  `json:"boot"`
+	AdapterID   string  `json:"adapter_id,omitempty"`
 	TransportID string  `json:"transport_id"`
 	Deadline    int64   `json:"deadline_unix_ms"`
 	Request     Request `json:"request"`
@@ -42,12 +37,14 @@ type envelope struct {
 type Response struct {
 	Schema      string          `json:"schema"`
 	Boot        string          `json:"boot"`
+	AdapterID   string          `json:"adapter_id,omitempty"`
 	TransportID string          `json:"transport_id"`
 	ID          string          `json:"id"`
 	OK          bool            `json:"ok"`
 	Tick        int64           `json:"tick"`
 	Result      json.RawMessage `json:"result,omitempty"`
 	Error       string          `json:"error,omitempty"`
+	Failure     *Failure        `json:"failure,omitempty"`
 }
 
 // Call publishes one request without automatic retries. Interrupted actions
@@ -62,16 +59,9 @@ func Call(ctx context.Context, directory string, request Request) (Response, err
 		return result, fmt.Errorf("open GolemAgent data directory: %w", err)
 	}
 	defer func() { _ = root.Close() }()
-	data, err := readBounded(root, "ready.json")
+	ready, err := readReady(root)
 	if err != nil {
-		return result, fmt.Errorf("read GolemAgent readiness (install and start the companion plugin): %w", err)
-	}
-	var ready Ready
-	if err := json.Unmarshal(data, &ready); err != nil {
-		return result, fmt.Errorf("decode readiness: %w", err)
-	}
-	if ready.Schema != Schema || ready.Boot == "" {
-		return result, errors.New("unsupported GolemAgent readiness schema or missing boot identity")
+		return result, err
 	}
 	deadline, ok := ctx.Deadline()
 	if !ok {
@@ -84,7 +74,11 @@ func Call(ctx context.Context, directory string, request Request) (Response, err
 	if request.ID == "" {
 		request.ID = id
 	}
-	data, err = json.Marshal(envelope{Schema: Schema, Boot: ready.Boot, TransportID: id, Deadline: deadline.UnixMilli(), Request: request})
+	message := envelope{Schema: Schema, Boot: ready.Boot, TransportID: id, Deadline: deadline.UnixMilli(), Request: request}
+	if ready.Adapter != nil {
+		message.Schema, message.AdapterID = AdapterSchema, ready.Adapter.ID
+	}
+	data, err := json.Marshal(message)
 	if err != nil {
 		return result, err
 	}
@@ -103,8 +97,11 @@ func Call(ctx context.Context, directory string, request Request) (Response, err
 			if err := json.Unmarshal(data, &result); err != nil {
 				return result, fmt.Errorf("decode response: %w", err)
 			}
-			if result.Schema != Schema || result.Boot != ready.Boot || result.TransportID != id || result.ID != request.ID {
+			if result.Schema != message.Schema || result.Boot != ready.Boot || result.AdapterID != message.AdapterID || result.TransportID != id || result.ID != request.ID {
 				return result, errors.New("golem response identity mismatch")
+			}
+			if message.Schema == AdapterSchema && (result.OK && result.Failure != nil || !result.OK && (result.Failure == nil || result.Failure.Code == "" || result.Failure.Message == "")) {
+				return result, errors.New("invalid Golem adapter reply failure")
 			}
 			return result, nil
 		}

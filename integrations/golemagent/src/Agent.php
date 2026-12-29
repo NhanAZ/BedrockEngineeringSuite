@@ -22,6 +22,8 @@ use pocketmine\scheduler\ClosureTask;
 
 final class Agent extends PluginBase{
 	public const SCHEMA = 'bedrockdebugproxy.golem.v1';
+	public const ADAPTER_SCHEMA = 'bedrockdebugproxy.golem.v2';
+	public const ADAPTER_ID = 'golemagent';
 	public const RUNTIME = 'achedon12/golem@18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31+bdp-runtime-compat-2';
 	private const SESSION_ACTIONS = ['capabilities' => [], 'spawn' => ['name', 'profile', 'seed', 'traits'], 'list' => [], 'reset' => [], 'wait' => ['ticks'], 'subscribe' => ['class'], 'events' => ['after'], 'assert' => ['path', 'equals', 'contains'], 'waitFor' => ['path', 'equals', 'contains', 'ticks'], 'script' => ['file', 'params']];
 	private const MAX_BYTES = 1048576;
@@ -77,13 +79,22 @@ final class Agent extends PluginBase{
 			$controller?->damaged($damager instanceof Player ? strtolower($damager->getName()) : null);
 		}, EventPriority::MONITOR, $this, false);
 		$this->record('runtime.start', ['runtime' => self::RUNTIME, 'server' => $this->getServer()->getVersion(), 'limits' => ['message_bytes' => self::MAX_BYTES, 'journal_bytes' => self::MAX_JOURNAL, 'players' => 32, 'events_in_memory' => 4096, 'packets_per_player_inbox' => 16384], 'evidence' => 'server_side_simulation']);
-		$this->write($this->getDataFolder() . 'ready.json', ['schema' => self::SCHEMA, 'boot' => $this->boot, 'runtime' => self::RUNTIME]);
+		$this->write($this->getDataFolder() . 'ready.json', ['schema' => self::SCHEMA, 'boot' => $this->boot, 'runtime' => self::RUNTIME, 'adapter' => $this->adapter()]);
 		$this->getScheduler()->scheduleRepeatingTask(new ClosureTask(function() : void{
 			try{ $this->pump(); }catch(\Throwable $error){
 				$this->getLogger()->logException($error);
 				$this->getServer()->getPluginManager()->disablePlugin($this);
 			}
 		}), 1);
+	}
+
+	private function adapter() : array{
+		return [
+			'schema' => self::ADAPTER_SCHEMA, 'id' => self::ADAPTER_ID,
+			'version' => $this->getDescription()->getVersion(),
+			'server' => ['name' => $this->getServer()->getName(), 'version' => $this->getServer()->getPocketMineVersion()],
+			'capabilities' => ['player_actions' => array_keys(Actions::METHODS), 'session_actions' => array_keys(self::SESSION_ACTIONS), 'events' => true]
+		];
 	}
 
 	protected function onDisable() : void{
@@ -133,7 +144,8 @@ final class Agent extends PluginBase{
 				$this->coroutine?->cancel();
 				++$this->generation;
 				$this->resetGolems();
-				$this->finish(null, new \RuntimeException('Request interrupted. Simulated players were reset. Earlier effects are not rolled back.'));
+				$code = is_file($this->getDataFolder() . "requests/$id.cancel") ? 'cancelled' : 'deadline_exceeded';
+				$this->finish(null, new \RuntimeException('Request interrupted. Simulated players were reset. Earlier effects are not rolled back.'), $code);
 			}
 			return;
 		}
@@ -151,8 +163,21 @@ final class Agent extends PluginBase{
 		$this->active = $envelope;
 		$this->record('request', $envelope);
 		try{
-			if(($envelope['schema'] ?? null) !== self::SCHEMA || ($envelope['boot'] ?? null) !== $this->boot){ throw new \RuntimeException('Request belongs to another runtime boot or schema'); }
-			if($this->expired($envelope) || is_file($this->getDataFolder() . "requests/$id.cancel")){ throw new \RuntimeException('Request expired or cancelled before execution'); }
+			$schema = $envelope['schema'] ?? null;
+			if(($schema !== self::SCHEMA && $schema !== self::ADAPTER_SCHEMA) || ($envelope['boot'] ?? null) !== $this->boot ||
+				($schema === self::ADAPTER_SCHEMA && ($envelope['adapter_id'] ?? null) !== self::ADAPTER_ID)){
+				$this->finish(null, new \RuntimeException('Request belongs to another runtime boot, adapter or schema'), 'identity_mismatch'); return;
+			}
+			if(is_file($this->getDataFolder() . "requests/$id.cancel")){
+				$this->finish(null, new \RuntimeException('Request cancelled before execution'), 'cancelled'); return;
+			}
+			if($this->expired($envelope)){
+				$this->finish(null, new \RuntimeException('Request deadline expired before execution'), 'deadline_exceeded'); return;
+			}
+			if($schema === self::ADAPTER_SCHEMA){
+				$op = $envelope['request']['op'] ?? '';
+				if(!is_string($op) || (!isset(self::SESSION_ACTIONS[$op]) && !isset(Actions::METHODS[$op]))){ throw new \BadMethodCallException('Unsupported adapter action'); }
+			}
 			$result = $this->dispatch($envelope['request']);
 			if($result instanceof \Generator){
 				$this->coroutine = Coroutine::run($result);
@@ -173,10 +198,12 @@ final class Agent extends PluginBase{
 		return !is_int($deadline) || $deadline <= (int) floor(microtime(true) * 1000) || $deadline > (int) floor(microtime(true) * 1000) + 600000;
 	}
 
-	private function finish(mixed $result, ?\Throwable $error = null) : void{
+	private function finish(mixed $result, ?\Throwable $error = null, ?string $code = null) : void{
 		if($this->active === null){ return; }
 		$envelope = $this->active;
-		$response = ['schema' => self::SCHEMA, 'boot' => $this->boot, 'transport_id' => $envelope['transport_id'], 'id' => $envelope['request']['id'] ?? '', 'ok' => $error === null, 'tick' => $this->getServer()->getTick()];
+		$versioned = ($envelope['schema'] ?? null) === self::ADAPTER_SCHEMA;
+		$response = ['schema' => $versioned ? self::ADAPTER_SCHEMA : self::SCHEMA, 'boot' => $this->boot, 'transport_id' => $envelope['transport_id'], 'id' => $envelope['request']['id'] ?? '', 'ok' => $error === null, 'tick' => $this->getServer()->getTick()];
+		if($versioned){ $response['adapter_id'] = self::ADAPTER_ID; }
 		try{
 			if($error !== null){ throw $error; }
 			$response['result'] = View::value($result);
@@ -185,6 +212,15 @@ final class Agent extends PluginBase{
 			unset($response['result']);
 			$response['ok'] = false;
 			$response['error'] = $failure::class . ': ' . $failure->getMessage();
+			if($versioned){
+				$code ??= match(true){
+					$failure instanceof \BadMethodCallException => 'unsupported_action',
+					$failure instanceof \InvalidArgumentException => 'invalid_argument',
+					$failure instanceof \LengthException => 'resource_limit',
+					default => 'internal_error'
+				};
+				$response['failure'] = ['code' => $code, 'message' => $failure->getMessage()];
+			}
 		}
 		$this->record('response', $response);
 		$this->write($this->getDataFolder() . 'responses/' . $envelope['transport_id'] . '.json', $response);
@@ -307,7 +343,7 @@ final class Agent extends PluginBase{
 	}
 
 	private function record(string $kind, mixed $data) : void{
-		$line = json_encode(['schema' => self::SCHEMA, 'boot' => $this->boot, 'sequence' => ++$this->sequence, 'time' => gmdate('Y-m-d\TH:i:s\Z'), 'elapsed_nano' => (string) (hrtime(true) - $this->started), 'tick' => $this->getServer()->getTick(), 'kind' => $kind, 'data' => $data], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
+		$line = json_encode(['schema' => self::SCHEMA, 'adapter_schema' => self::ADAPTER_SCHEMA, 'adapter_id' => self::ADAPTER_ID, 'boot' => $this->boot, 'sequence' => ++$this->sequence, 'time' => gmdate('Y-m-d\TH:i:s\Z'), 'elapsed_nano' => (string) (hrtime(true) - $this->started), 'tick' => $this->getServer()->getTick(), 'kind' => $kind, 'data' => $data], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) . "\n";
 		if($this->journalBytes + strlen($line) > self::MAX_JOURNAL){ throw new \LengthException('Explicit 256 MiB simulation journal limit reached. Restart the runtime to create another journal.'); }
 		if(file_put_contents($this->journal, $line, FILE_APPEND | LOCK_EX) !== strlen($line)){ throw new \RuntimeException('Simulation journal write failed'); }
 		$this->journalBytes += strlen($line);

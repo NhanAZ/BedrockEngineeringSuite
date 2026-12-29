@@ -95,6 +95,7 @@ try {
         Invoke-QualityCommand "PHP syntax: $([System.IO.Path]::GetRelativePath($projectRoot, $file))" $phpCommand.Source @("-l", $file)
     }
     Invoke-QualityCommand "GolemAgent personality checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/personality.php"))
+    Invoke-QualityCommand "GolemAgent adapter contract checks" $phpCommand.Source @((Join-Path $projectRoot "integrations/golemagent/tests/adapter.php"))
     $adapterPhar = Join-Path ([System.IO.Path]::GetTempPath()) ("bedrock-engineering-suite-golemagent-" + [guid]::NewGuid().ToString("N") + ".phar")
     try {
         Invoke-QualityCommand "GolemAgent adapter PHAR build" $phpCommand.Source @("-d", "phar.readonly=0", (Join-Path $projectRoot "integrations/golemagent/build.php"), $adapterPhar)

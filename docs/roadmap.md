@@ -94,7 +94,7 @@ The protocol inventory from P0-C01 and runtime decision from P0-C02 determine wh
 
 ### P1-B. Stabilize Golem and agent contracts
 
-- [ ] **P1-B01. Define the Golem adapter envelope.** Commit `feat(golem): version adapter handshake`. Specify protocol version, adapter identity, server identity, request IDs, capabilities, replies, events and typed failures. [Codex `gpt-6.3-astra` / high]
+- [x] **P1-B01. Define the Golem adapter envelope.** Commit `feat(golem): version adapter handshake`. Specify protocol version, adapter identity, server identity, request IDs, capabilities, replies, events and typed failures. [Codex `gpt-6.3-astra` / high] [Contract](golem-adapter.md) [Audit](audits/AUDIT-0364-golem-adapter-handshake.md)
 - [ ] **P1-B02. Define common Golem action schemas.** Commit `feat(golem): define shared action schemas`. Cover player lifecycle, movement, chat, controlled commands, inventory, equipment, attributes, effects and entity links. [Codex `gpt-6.3-astra` / high]
 - [ ] **P1-B03. Add Golem adapter conformance fixtures.** Commit `test(golem): add adapter conformance suite`. Cover handshake, supported and unsupported actions, timeout, disconnect, restart and event ordering. [Codex `gpt-6.3-astra` / high]
 - [ ] **P1-B04. Preserve PMMP behavior against the new contract.** Commit `test(golem): pin PMMP adapter compatibility`. Run current scenarios through the conformance suite and keep exact PMMP versions in the result. [Codex `gpt-6.2-sol` / high]

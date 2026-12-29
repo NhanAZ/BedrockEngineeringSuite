@@ -2,7 +2,6 @@ package golemnet
 
 import (
 	"context"
-	"crypto/ecdsa"
 	"fmt"
 	"io"
 	"net"
@@ -14,25 +13,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/df-mc/go-nethernet"
-	"github.com/df-mc/go-nethernet/endpoint"
 	"github.com/sandertv/gophertunnel/minecraft"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/authcache"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bds"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/experience"
 )
 
 const bdsTestPackID = "10000000-0000-4000-8000-000000000001"
-
-// BDS requires an authenticated NetherNet identity even before game login.
-type bdsTestNetherNet struct{ minecraft.NetherNet }
-
-func (n bdsTestNetherNet) DialContextIdentity(ctx context.Context, address, token string, key *ecdsa.PrivateKey) (net.Conn, error) {
-	n.Dialer.Identity = &nethernet.Identity{PrivateKey: key, Token: token, Domain: "https://authorization.franchise.minecraft-services.net/"}
-	return n.DialContext(ctx, address)
-}
 
 // TestBDSNetwork exercises the real network client against an explicitly
 // selected official BDS build. It never connects to a public server.
@@ -113,7 +103,7 @@ func TestBDSNetwork(t *testing.T) {
 			client, err := New(Config{
 				Address:        "http://" + net.JoinHostPort("127.0.0.1", fmt.Sprint(instance.IPv4Port)),
 				Transport:      "nethernet",
-				Network:        bdsTestNetherNet{minecraft.NetherNet{Signaling: endpoint.NewClient()}},
+				Network:        experience.NewLocalNetherNetNetwork(),
 				TokenSource:    tokens,
 				ConnectTimeout: 60 * time.Second,
 				ResourcePackObserver: func(_ context.Context, conn *minecraft.Conn, _ int) error {

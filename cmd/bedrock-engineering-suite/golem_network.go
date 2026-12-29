@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/artifacts"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bds"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrock"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
@@ -71,10 +72,10 @@ func (value *stringListFlag) Set(item string) error {
 	return nil
 }
 
-func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
+func runGolemNetwork(args []string, stdout, stderr io.Writer) (exitCode int) {
 	flags := flag.NewFlagSet("golem network", flag.ContinueOnError)
 	server := ""
-	flags.StringVar(&server, "server", "", "destination `target` as HOST:PORT or experience:NAME")
+	flags.StringVar(&server, "server", "", "destination `target` as HOST:PORT, experience:NAME or bds:INSTANCE_DIR")
 	flags.StringVar(&server, "upstream", "", "same `target` as --server")
 	authMode := flags.String("auth", "device", "upstream authentication `mode` (device or none)")
 	input := flags.String("input", "-", "read a JSON Lines `file` or use - for stdin")
@@ -97,7 +98,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 	}
 	switch {
 	case flags.NArg() != 0 || strings.TrimSpace(server) == "":
-		return usageError(stderr, flags.Name(), "Set --server to HOST:PORT or experience:NAME. Use named options only.")
+		return usageError(stderr, flags.Name(), "Set --server to HOST:PORT, experience:NAME or bds:INSTANCE_DIR. Use named options only.")
 	case *requestTimeout <= 0 || *requestTimeout > 10*time.Minute:
 		return usageError(stderr, flags.Name(), "--timeout must be positive and at most 10m.")
 	case *connectTimeout <= 0 || *connectTimeout > 30*time.Minute:
@@ -124,7 +125,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	session, code := startNetworkSession(ctx, networkOptions{
+	session, code, _ := startNetworkSession(ctx, networkOptions{
 		server: server, authMode: *authMode, name: *name, captureRoot: *captureRoot,
 		datagrams:       *datagrams,
 		followTransfers: *followTransfers, maxHops: *maxHops, decryptResourcePacks: *decryptResourcePacks, connectTimeout: *connectTimeout,
@@ -133,7 +134,14 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	client, target, evidence, finishCapture := session.client, session.target, session.evidence, session.finishCapture
-	defer func() { _ = target.Close() }()
+	defer func() {
+		if err := session.closeTarget(); err != nil {
+			terminal.Log(stderr, "ERROR", "Close network target - %v", err)
+			if exitCode == 0 {
+				exitCode = 1
+			}
+		}
+	}()
 	defer func() { _ = client.Close() }()
 	if err := writeNetworkResponse(stdout, networkScenarioResponse{
 		Schema: golemnet.Schema,
@@ -209,14 +217,30 @@ type networkSession struct {
 	target        *experience.Target
 	evidence      *golemCapture
 	finishCapture func(error, golemnet.Report) error
+	managedBDS    *bds.Process
 }
 
-func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource oauth2.TokenSource, accountName string, stderr io.Writer) (session *networkSession, code int) {
-	target, err := experience.Resolve(ctx, opts.server, tokenSource, nil)
+func (s *networkSession) closeTarget() error {
+	return errors.Join(stopManagedBDS(s.managedBDS), s.target.Close())
+}
+
+func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource oauth2.TokenSource, accountName string, stderr io.Writer) (session *networkSession, code int, startupErr error) {
+	target, managed, err := resolveNetworkTarget(ctx, opts.server, tokenSource)
 	if err != nil {
 		terminal.Log(stderr, "ERROR", "Resolve server - %v", err)
-		return nil, 1
+		var lifecycle *bds.LifecycleError
+		if errors.As(err, &lifecycle) {
+			return nil, 1, err
+		}
+		return nil, 1, nil
 	}
+	defer func() {
+		if session == nil && managed != nil {
+			if err := stopManagedBDS(managed); err != nil {
+				terminal.Log(stderr, "ERROR", "Close managed BDS - %v", err)
+			}
+		}
+	}()
 	if accountName != "" {
 		terminal.Log(stderr, "ACCOUNT", "Using Microsoft account %q.", accountName)
 	}
@@ -232,7 +256,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		if pathErr != nil {
 			_ = target.Close()
 			terminal.Log(stderr, "ERROR", "Resolve capture path - %v", pathErr)
-			return nil, 2
+			return nil, 2, nil
 		}
 		layers := []string{"bedrock_packet_payload"}
 		limits := []string{"This capture proves direct protocol-client behavior and does not claim retail-client rendering or full gameplay coverage"}
@@ -263,7 +287,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		if err != nil {
 			_ = target.Close()
 			terminal.Log(stderr, "ERROR", "Create canonical Golem capture - %v", err)
-			return nil, 1
+			return nil, 1, nil
 		}
 		terminal.Log(stderr, "CAPTURE", "%s", capturePath)
 		if opts.captureStarted != nil {
@@ -271,7 +295,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 				_ = recorder.Close("failed", err)
 				_ = target.Close()
 				terminal.Log(stderr, "ERROR", "Open new Golem capture for inspection - %v", err)
-				return nil, 1
+				return nil, 1, nil
 			}
 		}
 		evidence = newGolemCapture(recorder, "golem-"+uuid.NewString(), opts.decryptResourcePacks)
@@ -279,14 +303,14 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 			_ = recorder.Close("failed", err)
 			_ = target.Close()
 			terminal.Log(stderr, "ERROR", "Start canonical Golem capture - %v", err)
-			return nil, 1
+			return nil, 1, nil
 		}
 		liveArtifacts, err = artifacts.Start(capturePath, int32(protocol.CurrentProtocol), nil)
 		if err != nil {
 			_ = recorder.Close("failed", err)
 			_ = target.Close()
 			terminal.Log(stderr, "ERROR", "Start automatic capture artifacts - %v", err)
-			return nil, 1
+			return nil, 1, nil
 		}
 	}
 	tap := bedrock.NewDatagramCapture(recorder, opts.datagrams)
@@ -358,7 +382,7 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		if recorder != nil {
 			_ = finishCapture(err, golemnet.Report{})
 		}
-		return nil, 2
+		return nil, 2, nil
 	}
 	terminal.Log(stderr, "CONNECT", "Starting the Bedrock client over %s...", target.Transport)
 	err = client.Start(ctx)
@@ -368,10 +392,10 @@ func startNetworkSession(ctx context.Context, opts networkOptions, tokenSource o
 		if finishErr := finishCapture(err, client.Snapshot()); finishErr != nil {
 			terminal.Log(stderr, "ERROR", "Close canonical Golem capture - %v", finishErr)
 		}
-		return nil, 1
+		return nil, 1, nil
 	}
 	terminal.Log(stderr, "READY", "The Bedrock client has spawned.")
-	return &networkSession{client: client, target: target, evidence: evidence, finishCapture: finishCapture}, 0
+	return &networkSession{client: client, target: target, evidence: evidence, finishCapture: finishCapture, managedBDS: managed}, 0, nil
 }
 
 func openScenarioInput(path string) (io.Reader, io.Closer, error) {

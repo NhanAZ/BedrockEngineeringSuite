@@ -49,7 +49,7 @@ func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) i
 	flags := flag.NewFlagSet("golem mcp", flag.ContinueOnError)
 	flags.StringVar(&g.opts.captureRoot, "capture", "", "read a capture from `DIR` or write a new one with --server")
 	flags.StringVar(&g.captureParent, "capture-root", "captures", "create session directories under `DIR`")
-	flags.StringVar(&g.opts.server, "server", "", "connect only to this `target`")
+	flags.StringVar(&g.opts.server, "server", "", "connect to HOST:PORT, experience:NAME or bds:INSTANCE_DIR")
 	flags.StringVar(&g.opts.name, "name", "BDPGolem", "player `name` for --auth none")
 	flags.StringVar(&g.opts.authMode, "auth", "device", "authentication `mode` (device or none)")
 	flags.BoolVar(&g.opts.followTransfers, "follow-transfers", false, "follow Transfer packets")
@@ -223,10 +223,13 @@ func (g *golemMCP) connect(parent, call context.Context) (any, error) {
 	// The session must outlive the individual connect_server call.
 	ctx, cancel := context.WithCancel(parent)
 	stop := context.AfterFunc(call, cancel)
-	session, code := startNetworkSession(ctx, g.opts, tokenSource, accountName, g.stderr)
+	session, code, startupErr := startNetworkSession(ctx, g.opts, tokenSource, accountName, g.stderr)
 	stopped := stop()
 	if code != 0 {
 		cancel()
+		if startupErr != nil {
+			return nil, startupErr
+		}
 		return nil, errors.New("network Golem startup failed. Check local stderr for details")
 	}
 	g.session, g.cancel = session, cancel
@@ -246,7 +249,7 @@ func (g *golemMCP) disconnect() error {
 	g.session = nil
 	closeErr := s.client.Close()
 	g.cancel()
-	return errors.Join(closeErr, s.finishCapture(closeErr, s.client.Snapshot()), s.target.Close())
+	return errors.Join(closeErr, s.finishCapture(closeErr, s.client.Snapshot()), s.closeTarget())
 }
 
 func (g *golemMCP) action(ctx context.Context, req networkScenarioRequest) (any, error) {

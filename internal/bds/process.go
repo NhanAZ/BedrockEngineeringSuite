@@ -259,12 +259,20 @@ func checkPorts(ctx context.Context, instance Instance) error {
 		config["server-portv6"] != strconv.Itoa(instance.IPv6Port) || config["level-name"] != "world" {
 		return lifecycle("invalid_instance", fmt.Errorf("BDS configuration differs from instance record"))
 	}
-	var listeners []net.PacketConn
+	var listeners []io.Closer
 	defer func() {
 		for _, conn := range listeners {
 			_ = conn.Close()
 		}
 	}()
+	// NetherNet uses a TCP signaling listener at server-port. The port may
+	// also be used by RakNet over UDP on older server builds.
+	// #nosec G102 -- Match the BDS wildcard signaling listener.
+	tcp, err := listenTCP(ctx, "tcp", net.JoinHostPort("::", strconv.Itoa(instance.IPv4Port)))
+	if err != nil {
+		return lifecycle("port_unavailable", fmt.Errorf("TCP signaling: %w", err))
+	}
+	listeners = append(listeners, tcp)
 	for _, target := range []struct{ network, address string }{
 		{"udp4", net.JoinHostPort("0.0.0.0", strconv.Itoa(instance.IPv4Port))},
 		{"udp6", net.JoinHostPort("::", strconv.Itoa(instance.IPv6Port))},

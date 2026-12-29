@@ -64,7 +64,7 @@ different names. Tool arguments cannot select a different directory or server.
 | Arguments after `golem mcp` | Tools and authority |
 | --- | --- |
 | `--capture DIRECTORY` | Read one existing live or finalized session, including [offline imports](analysis-and-export.md#offline-import). No network actions. |
-| `--server HOST:PORT` or `--server "experience:NAME"` | Connect the Go client once and query the resulting capture. A new session directory is generated under `--capture-root` (default `captures`). Use `--capture NEW_DIRECTORY` instead to choose an empty or missing destination. |
+| `--server HOST:PORT`, `--server "experience:NAME"` or `--server "bds:INSTANCE_DIR"` | Connect the Go client once and query the resulting capture. A managed BDS instance is started and stopped with the session. A new session directory is generated under `--capture-root` (default `captures`). Use `--capture NEW_DIRECTORY` instead to choose an empty or missing destination. |
 | `--data DIRECTORY` | Only `simulate` is available. Use the private [GolemAgent mailbox](golem.md) on a disposable server. This grants administrative control over simulated players and can change the world and plugin state. |
 
 The capture and network modes expose `packet_info`, `packet_find`, `packet_get`, `packet_failures` and `packet_wait`. Network mode adds `connect_server`, `report`, `wait_form`, `current_form`, `select_form`, `submit_form`, `use_item`, `send_chat`, `chat_log` and `quit`.

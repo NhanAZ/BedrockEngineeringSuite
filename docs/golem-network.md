@@ -9,7 +9,8 @@ Use `golem network --help` for the connection, capture and validation options.
 Connection progress, capture paths and report locations go to stderr. After
 spawn, read the `connect` JSON response on stdout before sending requests.
 
-The client resolves a literal `HOST:PORT` or an `experience:NAME` selector,
+The client resolves a literal `HOST:PORT`, an `experience:NAME` selector or a
+`bds:INSTANCE_DIR` selector,
 authenticates when requested, completes the upstream login and resource-pack
 exchange, calls `DoSpawn`, and then reads server packets into a bounded event
 stream. It recognizes server text, forms, disconnects, and Transfer packets.
@@ -59,6 +60,28 @@ After the `connect` response, enter `{"op":"report"}` to inspect the session. Wa
 | `--capture DIR` | Saves the packet stream. Required for `--raknet-datagrams` and `--decrypt-resource-packs`. |
 | `--report FILE` | Saves a private summary with server text and forms. It cannot replace the capture. |
 | `--validation-report FILE` | Invokes the repository report generator. Requires `--capture` and `--server-label`. |
+
+### Managed BDS instances
+
+Select an existing [managed BDS instance](bds-test-instances.md) with its
+directory. The network command starts the instance and stops it when the
+session closes. The directory, world and logs remain available for inspection.
+Use device authentication and ensure the account is allowed by the instance's
+server settings. The BDS build must support the bundled client protocol and
+NetherNet. Restrict network access to the instance as appropriate.
+
+```powershell
+.\bin\bedrock-engineering-suite.exe golem network `
+    --server "bds:C:\managed-bds\example" --auth device `
+    --follow-transfers=false --capture .\captures\local-bds
+```
+
+Lifecycle errors include a code such as `invalid_instance`,
+`port_unavailable` or `startup_timeout`. A successful process start does
+not establish client compatibility. If login fails, inspect the bounded
+instance log and check the BDS allow-list and version.
+
+### Scenario files
 
 For a file-based investigation, create a private scenario file and choose new output paths. This example uses Enchanted to illustrate a named Experience. The optional validation report requires a repository checkout and a stamped executable.
 

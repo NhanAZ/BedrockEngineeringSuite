@@ -54,10 +54,11 @@ a test temporary directory. Normal tests use synthetic archives.
 `bds.CreateInstance` verifies the installed archive against its receipt,
 extracts it into a new instance directory and creates a separate world and
 logs directory. It preserves the distribution's other settings while setting
-the instance name, world name and two UDP ports in `server.properties`.
+the instance name, world name and two server ports in `server.properties`.
 Existing instance directories are never overwritten. Ports are checked while
 creating the instance and released after publication. Availability must be
-checked again before starting the server.
+checked again before starting the server. The primary port is checked for
+both UDP and TCP signaling.
 
 The instance record contains the exact BDS build and archive SHA-256.
 The client profile is selected separately. Set `BES_BDS_TEST_INSTANCE=1`
@@ -97,8 +98,7 @@ It checks the received pack identity and the observed transfer packets.
 Normal tests do not download or start BDS.
 
 The tested BDS build listens for NetherNet signaling on TCP at the configured
-server port and negotiates its data transport separately. A UDP-only probe
-cannot establish readiness for that transport. The current lifecycle port
-checks cover UDP only, so TCP conflicts remain a limitation to address before
-exposing managed instances through the CLI. BDS may also listen on wildcard
+server port and negotiates its data transport separately. The lifecycle
+checks both TCP signaling and UDP availability before launch. These probes
+cannot guarantee the ports remain free until the server binds them. BDS may also listen on wildcard
 addresses. Restrict access with the host firewall where necessary.

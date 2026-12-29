@@ -316,6 +316,12 @@ type authenticatedNetherNet struct {
 	minecraft.NetherNet
 }
 
+// NewLocalNetherNetNetwork creates a signaling client for a managed local BDS
+// endpoint. The caller must supply a loopback HTTP address.
+func NewLocalNetherNetNetwork() minecraft.Network {
+	return authenticatedNetherNet{NetherNet: minecraft.NetherNet{Signaling: endpoint.NewClient()}}
+}
+
 // StatusPingSupported reports whether the NetherNet transport supports RakNet status pings.
 func (authenticatedNetherNet) StatusPingSupported() bool { return false }
 

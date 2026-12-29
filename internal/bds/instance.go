@@ -75,11 +75,12 @@ func CreateInstance(ctx context.Context, root, name, installation string) (Insta
 	}
 	// Keep the sockets open until publication. The process manager must still
 	// check the ports immediately before starting BDS.
-	v4, port4, err := allocatePort(ctx, "udp4", "0.0.0.0:0", used)
+	v4, signaling, port4, err := allocateServerPort(ctx, used)
 	if err != nil {
 		return result, err
 	}
 	defer func() { _ = v4.Close() }()
+	defer func() { _ = signaling.Close() }()
 	used[port4] = true
 	v6, port6, err := allocatePort(ctx, "udp6", "[::]:0", used)
 	if err != nil {
@@ -244,6 +245,27 @@ func allocatePort(ctx context.Context, network, address string, used map[int]boo
 		_ = conn.Close()
 	}
 	return nil, 0, fmt.Errorf("could not allocate an unused BDS %s port", network)
+}
+
+// BDS may use the server port for both RakNet UDP and NetherNet TCP signaling.
+func allocateServerPort(ctx context.Context, used map[int]bool) (net.PacketConn, net.Listener, int, error) {
+	for range 64 {
+		udp, port, err := allocatePort(ctx, "udp4", "0.0.0.0:0", used)
+		if err != nil {
+			return nil, nil, 0, err
+		}
+		// #nosec G102 -- Match the BDS wildcard signaling listener.
+		tcp, err := listenTCP(ctx, "tcp", net.JoinHostPort("::", strconv.Itoa(port)))
+		if err == nil {
+			return udp, tcp, port, nil
+		}
+		_ = udp.Close()
+		used[port] = true
+		if ctx.Err() != nil {
+			return nil, nil, 0, ctx.Err()
+		}
+	}
+	return nil, nil, 0, fmt.Errorf("could not allocate a BDS TCP signaling port")
 }
 
 func configureInstance(server, name string, port4, port6 int) error {

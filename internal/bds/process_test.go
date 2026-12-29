@@ -140,3 +140,18 @@ func TestProcessRejectsOccupiedPortAndCancelledStart(t *testing.T) {
 	_, err = start(ctx, instance.Directory, time.Second, time.Second, helperCommand(t, "ready"))
 	requireLifecycleCode(t, err, "cancelled")
 }
+
+func TestProcessRejectsOccupiedTCPSignalingPort(t *testing.T) {
+	instance := processFixture(t)
+	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp4", fmt.Sprintf("127.0.0.1:%d", instance.IPv4Port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = listener.Close() }()
+	process, err := start(t.Context(), instance.Directory, time.Second, time.Second, helperCommand(t, "ready"))
+	if process != nil {
+		_ = process.Stop(context.Background())
+		t.Fatal("started with occupied TCP signaling port")
+	}
+	requireLifecycleCode(t, err, "port_unavailable")
+}

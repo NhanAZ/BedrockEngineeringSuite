@@ -4,6 +4,9 @@ Bedrock Dedicated Server builds are separate from suite client protocol
 profiles. A BDS version does not imply a compatible client profile. Record
 both when testing a connection.
 
+See the [BDS test compatibility matrix](bds-test-compatibility.md) for observed
+flows, platform coverage and download availability.
+
 ## Local build catalog
 
 `internal/bds` reads the versioned local catalog with `ReadCatalog` and

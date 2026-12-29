@@ -328,3 +328,64 @@ test("saved servers persist and MCP access modes isolate host arguments", async 
   await expect.poll(() => page.evaluate(() => window.runs[0]?.Args)).toEqual(["--data=mailbox"]);
   expect(errors).toEqual([]);
 });
+
+test("keyboard palette restores focus and exposes accessible names", async ({ page }) => {
+  const errors = await setup(page);
+  const nav = page.getByRole("navigation", { name: "Workspace tools" });
+  const proxy = nav.getByRole("button", { name: "Proxy", exact: true });
+  await proxy.focus();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Go to a tool" });
+  const input = dialog.getByRole("textbox", { name: "Find tool" });
+  await expect(input).toBeFocused();
+  await input.fill("BDS");
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "BDS instances" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(proxy).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(nav.getByRole("button", { name: "Proxy", exact: true })).toHaveAttribute("aria-current", "page");
+  const finder = page.getByRole("button", { name: "Go to tool" });
+  await finder.focus();
+  await page.keyboard.press("Enter");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(finder).toBeFocused();
+  await expect(page.getByRole("button", { name: "Minimize" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Browse for New capture directory" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("navigation contrast and narrow zoom layout remain usable", async ({ page }) => {
+  const errors = await setup(page);
+  const nav = page.getByRole("navigation", { name: "Workspace tools" });
+  for (const theme of ["dark", "light"]) {
+    await expect(page.locator("html")).toHaveClass(theme === "dark" ? /dark/ : /^(?!.*dark)/);
+    const contrast = await nav.getByRole("button", { name: "Proxy", exact: true }).evaluate((el) => {
+      const rgb = (value) => (value.match(/[\d.]+/g) || []).map(Number);
+      const luminance = (c) => c.slice(0, 3).map((v) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const foreground = luminance(rgb(getComputedStyle(el).color));
+      let node = el;
+      let background = [];
+      while (node) {
+        background = rgb(getComputedStyle(node).backgroundColor);
+        if (background.length === 3 || background[3] === 1) break;
+        node = node.parentElement;
+      }
+      const bg = luminance(background);
+      return (Math.max(foreground, bg) + 0.05) / (Math.min(foreground, bg) + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+    await page.getByRole("button", { name: "Switch theme" }).click();
+  }
+  await page.setViewportSize({ width: 420, height: 305 });
+  await nav.getByRole("button", { name: "Proxy", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Upstream server")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close", exact: true })).toBeInViewport();
+  expect(await page.locator(".content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});

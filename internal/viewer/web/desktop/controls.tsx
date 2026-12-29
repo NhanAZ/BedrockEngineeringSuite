@@ -277,7 +277,7 @@ export function TaskPanel({
           {s.Clipped && (
             <p>Showing only the last 96 KiB. Select a file before starting to save full report output.</p>
           )}
-          <pre className="themed-scroll" tabIndex={0} ref={log}>
+          <pre className="themed-scroll" role="region" aria-label="Task output log" tabIndex={0} ref={log}>
             {s.Log || (!s.Command ? "Start a task to see its output here." : "")}
             {s.Output && "\nSaved " + s.Output}
             {s.Failure && "\n" + s.Failure}

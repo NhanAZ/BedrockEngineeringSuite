@@ -231,6 +231,14 @@ function Workspace() {
   const [view, display] = useState("");
   const [palette, command] = useState(false);
   const [find, filter] = useState("");
+  const paletteReturn = useRef<HTMLElement | null>(null);
+  const finder = useRef<HTMLButtonElement>(null);
+  const openPalette = useCallback(() => {
+    if (document.activeElement?.closest('[data-slot="dialog-content"]')) return;
+    paletteReturn.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    filter("");
+    command(true);
+  }, []);
   const fail = useCallback((e: unknown) => report(e instanceof Error ? e.message : String(e)), []);
   async function manageRuntime(action: () => Promise<void>) {
     setProfileBusy(true);
@@ -320,13 +328,12 @@ function Workspace() {
     const key = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        filter("");
-        command(true);
+        openPalette();
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [view]);
+  }, [view, openPalette]);
   const selected = mode || tabs[page]?.[0][0] || page;
   const cmd =
     page === "world"
@@ -1162,7 +1169,7 @@ function Workspace() {
             <span>Engineering Suite</span>
           </strong>
         </div>
-        <nav className="themed-scroll">
+        <nav className="themed-scroll" aria-label="Workspace tools">
           {navigation.map(([section, links]) => (
             <div key={section}>
               <h3>{section}</h3>
@@ -1191,12 +1198,10 @@ function Workspace() {
           <h1>{title}</h1>
           <span className="spacer" />
           <button
+            ref={finder}
             className="finder"
             aria-label="Go to tool"
-            onClick={() => {
-              filter("");
-              command(true);
-            }}
+            onClick={openPalette}
           >
             <Search size={15} />
             Go to… <kbd>Ctrl K</kbd>
@@ -1252,7 +1257,11 @@ function Workspace() {
         </div>
       </div>
       <Dialog open={palette} onOpenChange={command}>
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const target = paletteReturn.current;
+          (target?.isConnected && target !== document.body ? target : finder.current)?.focus();
+        }}>
           <DialogTitle>Go to a tool</DialogTitle>
           <DialogDescription>Switch workspace sections with Ctrl K.</DialogDescription>
           <Input

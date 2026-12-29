@@ -21,3 +21,9 @@ go run ./tools/profile-catalog -key-hex $TrustedPublisherPublicKey runtime.json
 ```
 
 The tool verifies the signature, artifact bytes, Go command identity, platform and clean Git revision before emitting a deterministically ordered catalog to standard output. It rejects missing or conflicting metadata. It never executes the artifact. The public key must come from the publisher's established trust policy, independently of the downloaded files. No production publisher key or signed runtime is supplied by this tool.
+
+## Resolve a pinned profile
+
+The bundled runtime resolves the current exact game version or its profile ID. An empty selection explicitly means the bundled default. Other values never fall back to it.
+
+For an installed runtime, the resolver selects an exact profile ID or game version, checks platform availability and verifies the installed manifest and executable against the trusted key and catalog. Archived profiles and missing runtimes are rejected. Security-only profiles can be selected explicitly. If a game version identifies multiple channels, use the profile ID. Resolution performs no network requests.

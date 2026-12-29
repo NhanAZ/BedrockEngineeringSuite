@@ -31,11 +31,27 @@ type Manifest struct {
 // VerifyManifest verifies the publisher signature, all artifact digests and
 // their Go build provenance. The caller supplies a separately trusted key.
 func VerifyManifest(path string, key ed25519.PublicKey) (Manifest, error) {
+	m, err := verifyManifestMetadata(path, key)
+	if err != nil {
+		return m, err
+	}
+	dir := filepath.Dir(path)
+	for _, a := range m.Runtime.Artifacts {
+		if err := verifyArtifact(filepath.Join(dir, a.File), a, m.SourceRevision); err != nil {
+			return m, fmt.Errorf("verify artifact %q: %w", a.File, err)
+		}
+	}
+	return m, nil
+}
+
+// verifyManifestMetadata authenticates the manifest without requiring artifacts
+// for other platforms to be installed locally.
+func verifyManifestMetadata(path string, key ed25519.PublicKey) (Manifest, error) {
 	var m Manifest
 	if len(key) != ed25519.PublicKeySize {
 		return m, fmt.Errorf("invalid publisher public key")
 	}
-	dir, name := filepath.Split(path)
+	_, name := filepath.Split(path)
 	if !safeFileName(name) || !safeFileName(name+".sig") {
 		return m, fmt.Errorf("invalid manifest file name")
 	}
@@ -71,9 +87,6 @@ func VerifyManifest(path string, key ed25519.PublicKey) (Manifest, error) {
 	for _, a := range m.Runtime.Artifacts {
 		if a.ManifestFile != name || a.SignatureFile != name+".sig" {
 			return m, fmt.Errorf("artifact %q references a different manifest", a.File)
-		}
-		if err := verifyArtifact(filepath.Join(dir, a.File), a, m.SourceRevision); err != nil {
-			return m, fmt.Errorf("verify artifact %q: %w", a.File, err)
 		}
 	}
 	return m, nil

@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -26,6 +27,7 @@ func TestGenerateCatalogFromVerifiedBuild(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			t.Fatal(err)
 		}
+		// #nosec G703 -- All paths are constructed within this test's temporary directory.
 		if err := os.WriteFile(path, data, 0o600); err != nil {
 			t.Fatal(err)
 		}
@@ -85,6 +87,31 @@ func TestGenerateCatalogFromVerifiedBuild(t *testing.T) {
 	if len(c.Profiles) != 2 || len(c.Runtimes) != 1 {
 		t.Fatalf("unexpected catalog: %+v", c)
 	}
+	installed := map[string]string{m.Runtime.ID: path}
+	for _, selection := range []string{c.Profiles[0].ID, c.Profiles[0].GameVersion, c.Profiles[1].ID} {
+		resolved, err := ResolveInstalled(c, selection, installed, pub)
+		if err != nil || resolved.Executable != binary || resolved.Runtime.ID != m.Runtime.ID {
+			t.Fatalf("resolve %q: %+v, %v", selection, resolved, err)
+		}
+	}
+	if _, err := ResolveInstalled(c, "missing", installed, pub); !errors.Is(err, ErrUnsupportedVersion) {
+		t.Fatalf("unknown profile: %v", err)
+	}
+	changed := c
+	changed.Profiles = append([]Profile(nil), c.Profiles...)
+	changed.Profiles[0].Support = Archived
+	if _, err := ResolveInstalled(changed, changed.Profiles[0].ID, installed, pub); !errors.Is(err, ErrUnsupportedVersion) {
+		t.Fatalf("archived profile: %v", err)
+	}
+	changed.Profiles[0].Support = SecurityOnly
+	if _, err := ResolveInstalled(changed, changed.Profiles[0].ID, installed, pub); err == nil {
+		t.Fatal("catalog differing from signed profile accepted")
+	}
+	write(binary, []byte("modified executable"))
+	if _, err := ResolveInstalled(c, c.Profiles[0].ID, installed, pub); err == nil {
+		t.Fatal("modified installed executable accepted")
+	}
+	write(binary, data)
 	if _, err := GenerateCatalog([]string{path, path}, pub); err == nil {
 		t.Fatal("duplicate runtime accepted")
 	}

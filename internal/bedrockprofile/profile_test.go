@@ -52,6 +52,7 @@ func TestCatalogRejectsInvalidMetadata(t *testing.T) {
 		{"schema", func(c *Catalog) { c.Schema = "unknown" }},
 		{"empty", func(c *Catalog) { c.Profiles = nil }},
 		{"version", func(c *Catalog) { c.Profiles[0].GameVersion = "2259" }},
+		{"protocol as ID", func(c *Catalog) { c.Profiles[0].ID = "2259" }},
 		{"channel", func(c *Catalog) { c.Profiles[0].Channel = "beta" }},
 		{"support", func(c *Catalog) { c.Profiles[0].Support = "unknown" }},
 		{"duplicate ID", func(c *Catalog) { c.Profiles[1].ID = c.Profiles[0].ID }},

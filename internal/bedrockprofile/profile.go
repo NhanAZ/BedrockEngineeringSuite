@@ -125,7 +125,7 @@ func (c Catalog) Validate() error {
 	}
 	ids, versions := map[string]bool{}, map[string]bool{}
 	for _, p := range c.Profiles {
-		if !idPattern.MatchString(p.ID) || !versionPattern.MatchString(p.GameVersion) ||
+		if !idPattern.MatchString(p.ID) || p.ID[0] < 'a' || p.ID[0] > 'z' || !versionPattern.MatchString(p.GameVersion) ||
 			(p.Channel != Stable && p.Channel != Preview) ||
 			(p.Support != Supported && p.Support != SecurityOnly && p.Support != Archived) {
 			return fmt.Errorf("invalid profile metadata for %q", p.ID)

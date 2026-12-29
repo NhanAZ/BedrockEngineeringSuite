@@ -5,6 +5,20 @@ the same parser. Combine predicates with `and`, `or`, `not` and parentheses.
 The existing metadata fields include packet ID, name, direction, sequence,
 length and decode status. See the [metadata study](research/display-filters.md).
 
+Endpoint predicates use the source and destination recorded on the event.
+`source.address` and `destination.address` compare the original address
+strings using `==`, `!=` or `contains`. The `.ip` fields compare parsed
+IPv4 or IPv6 addresses using `==` or `!=`. The `.port` fields compare
+observed ports from a host-and-port address using unsigned values from
+0 through 65535. A bare IP has no port. An absent or unparseable
+component cannot satisfy a comparison, including `!=`. No DNS lookup or
+packet-payload inference is performed.
+
+```text
+source.ip == "192.0.2.1" and destination.port == 19132
+destination.ip == "2001:db8::1" or source.address contains "example"
+```
+
 Structured predicates address the event's `data` value using JSON Pointer.
 For a decoded proxy packet, the fields are commonly under `/fields`.
 Other event producers may use a different data shape. Inspect the event

@@ -39,9 +39,11 @@ func run() (runErr error) {
 	}
 	if _, err := recorder.Record(context.Background(), capture.Record{
 		Event: capture.Event{
-			Kind:      "packet.decoded",
-			Direction: capture.DirectionServerToClient,
-			Channel:   "bridge",
+			Kind:        "packet.decoded",
+			Direction:   capture.DirectionServerToClient,
+			Channel:     "bridge",
+			Source:      &capture.Endpoint{Network: "udp", Address: "192.0.2.1:19132"},
+			Destination: &capture.Endpoint{Network: "udp", Address: "[2001:db8::1]:12345"},
 			Packet: &capture.PacketInfo{
 				ID:           58,
 				Name:         "LevelChunk",

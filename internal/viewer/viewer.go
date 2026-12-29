@@ -62,10 +62,11 @@ type Viewer struct {
 
 type eventIndex struct {
 	Row
-	connection string
-	offset     int64
-	length     int
-	search     string
+	connection          string
+	source, destination *capture.Endpoint
+	offset              int64
+	length              int
+	search              string
 }
 
 type Row struct {
@@ -502,6 +503,7 @@ func (f *eventFilter) matches(row *eventIndex, data *capture.Event) bool {
 			Sequence: row.Sequence, Packet: row.Packet, Direction: row.Direction,
 			Hop: row.Hop, Kind: row.Kind, Severity: row.Severity, Stage: row.Stage,
 			ConnectionID: row.connection, Channel: row.Channel,
+			Source: row.source, Destination: row.destination,
 		}
 		if row.Blob != nil {
 			e.Blob = &capture.BlobRef{Size: row.Blob.Size}
@@ -879,7 +881,8 @@ func makeRow(event capture.Event) eventIndex {
 	if event.Error != nil {
 		searchParts = append(searchParts, event.Error.Operation, event.Error.Message, event.Error.Type)
 	}
-	return eventIndex{Row: row, connection: event.ConnectionID, search: strings.ToLower(strings.Join(searchParts, " "))}
+	return eventIndex{Row: row, connection: event.ConnectionID, source: event.Source, destination: event.Destination,
+		search: strings.ToLower(strings.Join(searchParts, " "))}
 }
 
 func eventSummary(event capture.Event) string {

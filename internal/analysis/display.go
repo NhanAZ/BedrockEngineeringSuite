@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
@@ -122,7 +123,7 @@ func (p *filterParser) expression(minimum int) (*DisplayFilter, error) {
 func (p *filterParser) comparison(field string) (*DisplayFilter, error) {
 	node := &DisplayFilter{field: field}
 	switch field {
-	case "name", "kind", "status", "stage", "connection", "channel", "severity":
+	case "name", "kind", "status", "stage", "connection", "channel", "severity", "source.address", "destination.address", "source.ip", "destination.ip":
 		node.op = p.take()
 		if node.op != "==" && node.op != "!=" && node.op != "contains" {
 			return nil, fmt.Errorf("%s needs ==, != or contains", field)
@@ -131,7 +132,14 @@ func (p *filterParser) comparison(field string) (*DisplayFilter, error) {
 		if !strings.HasPrefix(value, "\"") || json.Unmarshal([]byte(value), &node.text) != nil {
 			return nil, fmt.Errorf("%s needs a double-quoted JSON string", field)
 		}
-	case "id", "frame.number", "frame.len", "unread", "hop":
+		if field == "source.ip" || field == "destination.ip" {
+			ip, err := netip.ParseAddr(node.text)
+			if err != nil || node.op == "contains" {
+				return nil, fmt.Errorf("%s needs an IP address and == or !=", field)
+			}
+			node.text = ip.String()
+		}
+	case "id", "frame.number", "frame.len", "unread", "hop", "source.port", "destination.port":
 		node.op = p.take()
 		switch node.op {
 		case "==", "!=", "<", "<=", ">", ">=":
@@ -145,6 +153,9 @@ func (p *filterParser) comparison(field string) (*DisplayFilter, error) {
 		n, err := strconv.ParseUint(term, base, 64)
 		if err != nil {
 			return nil, fmt.Errorf("%s needs an unsigned decimal or hexadecimal integer", field)
+		}
+		if (field == "source.port" || field == "destination.port") && n > 65535 {
+			return nil, fmt.Errorf("%s must be between 0 and 65535", field)
 		}
 		node.number = n
 	default:
@@ -216,6 +227,10 @@ func (f *DisplayFilter) matches(e *capture.Event, data *displayData) bool {
 		return f.matchText(e.ConnectionID)
 	case "severity":
 		return f.matchText(string(e.Severity))
+	case "source.address", "source.ip", "source.port":
+		return f.matchEndpoint(e.Source)
+	case "destination.address", "destination.ip", "destination.port":
+		return f.matchEndpoint(e.Destination)
 	}
 	return false
 }

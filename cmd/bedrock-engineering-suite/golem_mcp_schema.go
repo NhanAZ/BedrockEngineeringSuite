@@ -16,10 +16,23 @@ func golemToolOutputSchema(name string) map[string]any {
 		return map[string]any{"type": "object", "properties": properties, "required": required}
 	}
 	switch name {
+	case "bds_list_builds":
+		return result(map[string]any{"schema": map[string]any{"const": bdsContract},
+			"builds": map[string]any{"type": "array", "items": object}}, "schema", "builds")
+	case "bds_list_instances":
+		return result(map[string]any{"schema": map[string]any{"const": bdsContract},
+			"instances": map[string]any{"type": "array", "items": object}}, "schema", "instances")
+	case "bds_create_instance":
+		return result(map[string]any{"schema": map[string]any{"const": bdsContract}, "instance": object}, "schema", "instance")
+	case "bds_start_instance", "bds_stop_instance":
+		return result(map[string]any{"schema": map[string]any{"const": bdsContract}, "name": str, "state": str}, "schema", "name", "state")
+	case "bds_log_tail":
+		return result(map[string]any{"schema": map[string]any{"const": bdsContract}, "name": str,
+			"tail": str, "truncated": boolean}, "schema", "name", "tail", "truncated")
 	case "agent_contract":
 		return result(map[string]any{"schema": map[string]any{"const": mcpContract},
 			"supported_versions": map[string]any{"type": "array", "items": str}, "mode": str,
-			"limits": object, "authentication": object, "cancellation": str, "bedrock_profile": profile},
+			"limits": object, "authentication": object, "cancellation": str, "bedrock_profile": profile, "bds_schema": str},
 			"schema", "supported_versions", "mode", "limits", "cancellation")
 	case "connect_server":
 		return result(map[string]any{"spawned": boolean, "transport": str, "authenticated": boolean,

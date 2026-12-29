@@ -66,6 +66,32 @@ different names. Tool arguments cannot select a different directory or server.
 | `--capture DIRECTORY` | Read one existing live or finalized session, including [offline imports](analysis-and-export.md#offline-import). No network actions. |
 | `--server HOST:PORT`, `--server "experience:NAME"` or `--server "bds:INSTANCE_DIR"` | Connect the Go client once and query the resulting capture. A managed BDS instance is started and stopped with the session. A new session directory is generated under `--capture-root` (default `captures`). Use `--capture NEW_DIRECTORY` instead to choose an empty or missing destination. |
 | `--data DIRECTORY` | Only `simulate` is available. Use the private [GolemAgent mailbox](golem.md) on a disposable server. This grants administrative control over simulated players and can change the world and plugin state. |
+| `--bds-root DIRECTORY` | Manage local BDS instances within a trusted root. This mode exposes the BDS tools described below. |
+
+### Managed BDS tools
+
+Start `golem mcp --bds-root DIRECTORY --timeout 90s` with an existing trusted
+directory. Its `builds` subdirectory contains installations produced by
+`bds.Install`. The manager creates an `instances` subdirectory when needed.
+The tools accept build IDs and instance names within this root. They do not
+download builds or accept executable paths.
+
+| Tool | Effect |
+| --- | --- |
+| `bds_list_builds` | List installed build receipts and IDs. |
+| `bds_list_instances` | List instances and their state. `locked` means another process or a stale lock owns the instance. |
+| `bds_create_instance` | Create a fresh instance from `build_id` and `name`. |
+| `bds_start_instance` | Start the named instance and retain process ownership. |
+| `bds_stop_instance` | Stop a process owned by this MCP server. |
+| `bds_log_tail` | Read up to 65536 bytes of the named instance's local log. The default is 8192 bytes. |
+
+Results identify the `bedrock-engineering-suite.bds.v1` schema. Lifecycle
+errors include a code. Processes owned by the MCP server are stopped when the
+server disconnects. The root grants local server execution authority, so use a
+directory controlled by the operator. BDS logs may contain private information.
+See [BDS test instances](bds-test-instances.md) for network and process boundaries.
+
+### Network and capture tools
 
 The capture and network modes expose `packet_info`, `packet_find`, `packet_get`, `packet_failures` and `packet_wait`. Network mode adds `connect_server`, `report`, `wait_form`, `current_form`, `select_form`, `submit_form`, `use_item`, `send_chat`, `chat_log` and `quit`.
 

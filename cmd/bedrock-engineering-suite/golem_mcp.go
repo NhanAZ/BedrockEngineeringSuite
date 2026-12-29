@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bds"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/buildinfo"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/golem"
@@ -38,6 +39,8 @@ type golemMCP struct {
 	session       *networkSession
 	cancel        context.CancelFunc
 	started       bool
+	bdsRoot       string
+	bdsManager    *bds.Manager
 }
 
 type mcpWriter struct{ io.Writer }
@@ -57,14 +60,21 @@ func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) i
 	g.opts.maxHops = 64
 	flags.BoolVar(&g.packets.details, "packet-data", false, "include eligible private packet contents")
 	flags.StringVar(&g.data, "data", "", "GolemAgent mailbox directory `DIR`")
+	flags.StringVar(&g.bdsRoot, "bds-root", "", "trusted BDS management root `DIR`")
 	flags.DurationVar(&g.timeout, "timeout", 30*time.Second, "tool deadline")
 	if code, done := parseOptions(flags, args, stdout, stderr); done {
 		return code
 	}
 	invalid := false
 	flags.Visit(func(f *flag.Flag) {
+		if g.bdsRoot != "" {
+			invalid = invalid || f.Name != "bds-root" && f.Name != "timeout"
+			return
+		}
 		switch f.Name {
 		case "timeout":
+		case "bds-root":
+			invalid = true
 		case "data":
 			invalid = invalid || strings.TrimSpace(g.data) == ""
 		case "capture-root":
@@ -78,12 +88,20 @@ func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) i
 		}
 	})
 	switch {
-	case invalid || flags.NArg() != 0 || g.data == "" && g.opts.server == "" && strings.TrimSpace(g.opts.captureRoot) == "":
+	case invalid || flags.NArg() != 0 || g.data == "" && g.opts.server == "" && strings.TrimSpace(g.opts.captureRoot) == "" && g.bdsRoot == "":
 		return usageError(stderr, flags.Name(), "Choose a capture, server or simulation mode and use only its supported options.")
 	case g.timeout <= 0 || g.timeout > 10*time.Minute || g.opts.connectTimeout <= 0 || g.opts.connectTimeout > 30*time.Minute:
 		return usageError(stderr, flags.Name(), "Use positive timeouts up to 10m for --timeout and 30m for --connect-timeout.")
 	case g.opts.authMode != "device" && g.opts.authMode != "none":
 		return usageError(stderr, flags.Name(), "Use --auth device or --auth none.")
+	}
+	if g.bdsRoot != "" {
+		manager, err := bds.NewManager(g.bdsRoot)
+		if err != nil {
+			terminal.Log(stderr, "ERROR", "Open BDS management root - %v", err)
+			return 2
+		}
+		g.bdsManager = manager
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -101,7 +119,9 @@ func (g *golemMCP) serve(parent context.Context, transport mcp.Transport) error 
 	server := mcp.NewServer(&mcp.Implementation{Name: "bedrock-engineering-suite-golem", Version: buildinfo.Version}, nil)
 	addGolemTool(server, "agent_contract", "Describe this server's tool contract, mode, limits and selected runtime profile.", g.timeout,
 		func(_ context.Context, _ struct{}) (any, error) { return g.contract(), nil })
-	if g.data != "" {
+	if g.bdsManager != nil {
+		registerBDSTools(server, g.bdsManager, g.timeout)
+	} else if g.data != "" {
 		addGolemTool(server, "simulate", "Control disposable GolemAgent players. Use op capabilities first. PHP script execution is unavailable.", g.timeout, g.simulate)
 	} else {
 		if g.opts.server == "" {
@@ -117,12 +137,19 @@ func (g *golemMCP) serve(parent context.Context, transport mcp.Transport) error 
 	cancel()
 	g.control.Lock()
 	defer g.control.Unlock()
+	if g.bdsManager != nil {
+		closeCtx, closeCancel := context.WithTimeout(context.Background(), 90*time.Second)
+		defer closeCancel()
+		err = errors.Join(err, g.bdsManager.Close(closeCtx))
+	}
 	return errors.Join(err, g.disconnect(), g.packets.close())
 }
 
 func (g *golemMCP) contract() map[string]any {
 	mode := "capture"
-	if g.data != "" {
+	if g.bdsManager != nil {
+		mode = "bds"
+	} else if g.data != "" {
 		mode = "simulation"
 	} else if g.opts.server != "" {
 		mode = "network"
@@ -134,7 +161,10 @@ func (g *golemMCP) contract() map[string]any {
 		"limits":       limits,
 		"cancellation": "cooperative; interrupted actions may already have taken effect",
 	}
-	if mode == "network" {
+	if mode == "bds" {
+		result["bds_schema"] = bdsContract
+		limits["log_tail_bytes"] = maxBDSLogTail
+	} else if mode == "network" {
 		result["bedrock_profile"] = currentProfileProvenance()
 		result["authentication"] = map[string]any{"mode": g.opts.authMode, "interactive": false}
 		limits["connect_timeout_ms"] = g.opts.connectTimeout.Milliseconds()

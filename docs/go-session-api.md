@@ -79,3 +79,5 @@ checkout during development. A plain `go get` without the matching replacements
 does not build the bundled adapter. Keep the checkout and selected module
 revision aligned when upgrading. The [agent API](agent-api.md) offers a separate
 executable-based interface for hosts that cannot use these Go replacements.
+
+The [Go listener API](go-listener-api.md) uses the same dependency setup.

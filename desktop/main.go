@@ -21,7 +21,6 @@ import (
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/windows"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -60,14 +59,15 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	err = wails.Run(&options.App{
+	optionsApp := &options.App{
 		Title: "Bedrock Engineering Suite", Frameless: true, Width: 1240, Height: 760, MinWidth: 840, MinHeight: 610,
 		BackgroundColour: options.NewRGB(18, 18, 18),
-		Windows:          &windows.Options{Theme: windows.Dark, WebviewUserDataPath: filepath.Join(root, "WebView")},
 		AssetServer:      &assetserver.Options{Assets: files, Handler: http.HandlerFunc(app.api)},
 		OnStartup:        func(ctx context.Context) { app.ctx = ctx },
 		OnBeforeClose:    app.beforeClose, Bind: []interface{}{app},
-	})
+	}
+	configurePlatform(optionsApp, root)
+	err = wails.Run(optionsApp)
 	if err != nil {
 		panic(err)
 	}

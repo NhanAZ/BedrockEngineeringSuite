@@ -2,12 +2,12 @@
 
 The desktop uses the shared React interface embedded in a Go/Wails v2 host.
 The current released desktop target is Windows x64. Linux and macOS below are
-the planned first targets for the P3 work. They remain unverified until their
-build and smoke checks pass.
+the first targets for the P3 work. They remain unverified until their build and
+smoke checks pass.
 
 | Area | Windows x64 | Linux x64 | macOS arm64 |
 | --- | --- | --- | --- |
-| Status | Existing portable ZIP | Planned Ubuntu 24.04 LTS | Planned Apple Silicon |
+| Status | Existing portable ZIP | Ubuntu 24.04 LTS CI build target | Planned Apple Silicon |
 | Build | Go toolchain in `desktop/go.mod`, Node.js 24, npm, PowerShell 7 | Same Go and Node, C compiler, pkg-config, GTK3 and WebKit2GTK 4.1 development packages, Wails `webkit2_41` tag | Same Go and Node, Xcode command-line tools and macOS SDK, CGO |
 | Runtime | Microsoft Edge WebView2 Runtime | GTK3 and WebKit2GTK 4.1 runtime, graphical desktop session | System WebKit and graphical login session |
 | Packaging | ZIP with GUI, CLI, archive helper, notices and validation tool | Directory archive (`.tar.gz`) with executables, notices and desktop launcher | `.app` bundle in ZIP with adjacent helpers and notices in the bundle |
@@ -37,3 +37,20 @@ Apple describes [Developer ID notarization](https://developer.apple.com/document
 Go documents [UserConfigDir](https://pkg.go.dev/os#UserConfigDir).
 These sources were reviewed on 2026-12-29. The planned package and lifecycle
 choices are project decisions and require platform tests.
+
+## Build the Linux target
+
+On Ubuntu 24.04 x64, install the native development packages listed in the
+Linux CI job, Go as specified in `desktop/go.mod`, Node.js 24 and PowerShell 7.
+Install the frontend dependencies and run the build from the checkout
+
+```sh
+npm ci --prefix internal/viewer/web
+pwsh -File tools/build-desktop-linux.ps1
+```
+
+The output is a `.tar.gz` bundle and SHA-256 file under `bin/desktop-linux`.
+Extract the bundle and run `./launch.sh` from its directory. The target
+requires GTK3 and WebKit2GTK 4.1 at runtime. Golem validation reports also
+require `pwsh`. This CI build is a development bundle. Native workflow smoke
+tests and release signing remain separate work.

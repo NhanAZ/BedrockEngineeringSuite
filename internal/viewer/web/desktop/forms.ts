@@ -48,6 +48,13 @@ export const formats = [
   "maps",
   "world",
   "mcworld",
+  "world-png",
+  "map-art",
+  "world-save",
+  "world-records",
+  "world-blocks",
+  "world-actors",
+  "world-merge",
   "raw",
   "pcapng",
 ];
@@ -82,6 +89,7 @@ export const groups: Record<string, Group[]> = {
         decrypt,
         toggle("web-viewer", "Also open the browser viewer"),
         toggle("sync-each-event", "Sync each event to disk"),
+        f("max-clients", "Maximum clients", "text", "1–16"),
         toggle(
           "allow-unauthenticated-client",
           "Allow unauthenticated clients",
@@ -109,7 +117,11 @@ export const groups: Record<string, Group[]> = {
         f("limit", "Event limit", "text", "0 keeps all"),
         f("interval", "Stats interval", "text", "1s"),
         f("block-palette", "Network NBT palette", "file"),
-        f("$more", "Overlay captures in order", "dirs", "One folder per line"),
+        f("$more", "Additional inputs in order", "dirs", "One path per line"),
+        f("merge-offset", "Merge offsets", "lines", "X,Y,Z for each input"),
+        pick("precedence", "Merge precedence", "", "first", "last"),
+        f("texture-pack", "Texture pack directories", "lines", "Highest priority first"),
+        f("world-dimension", "World dimension", "text", "0"),
       ],
     ],
     [
@@ -158,6 +170,7 @@ export const groups: Record<string, Group[]> = {
       [
         server,
         auth,
+        toggle("cached-auth-only", "Use cached authentication only"),
         name,
         input,
         capture,
@@ -288,8 +301,13 @@ export function visible(cmd: string, v: Values, key: string) {
   )
     return false;
   if (cmd === "inspect") {
+    if (["world-save", "world-records", "world-blocks", "world-actors", "world-merge"].includes(v.format)) {
+      return ["$source", "format", "$output", ...(v.format === "world-merge" ? ["$more", "merge-offset", "precedence"] : [])].includes(key);
+    }
     if (key === "$more") return v.format === "mcworld";
-    if (key === "block-palette") return ["world", "mcworld"].includes(v.format);
+    if (key === "block-palette") return ["world", "mcworld", "world-png", "map-art"].includes(v.format);
+    if (["merge-offset", "precedence"].includes(key)) return false;
+    if (["texture-pack", "world-dimension"].includes(key)) return v.format === "world-png";
     if (key === "interval") return v.format === "stats";
   }
   if (cmd === "golem mcp") {
@@ -343,10 +361,15 @@ export function build(cmd: string, v: Values, library: string): Request {
   }
   if (["view", "verify", "explain", "analyze", "inspect", "export"].includes(cmd))
     args.push(need("$source", "a capture"));
-  if (cmd === "inspect" && v.format === "mcworld") args.push(...lines(v.$more));
-  if (cmd === "inspect" && ["raw", "mcworld", "pcapng"].includes(v.format))
+  if (cmd === "inspect" && ["mcworld", "world-merge"].includes(v.format)) args.push(...lines(v.$more));
+  if (cmd === "inspect" && ["raw", "mcworld", "world-png", "pcapng"].includes(v.format))
     need("$output", "a new output file");
-  if (cmd === "inspect" && v.format === "mcworld") need("block-palette", "a network NBT block palette");
+  if (cmd === "inspect" && ["mcworld", "world-png", "map-art"].includes(v.format)) need("block-palette", "a network NBT block palette");
+  if (cmd === "inspect" && v.format === "world-merge") {
+    need("$more", "additional world saves");
+    need("precedence", "merge precedence");
+    if (lines(need("merge-offset", "merge offsets")).length !== 1 + lines(v.$more).length) throw Error("Provide one offset per input.");
+  }
   if (cmd === "import") args.push(v.$type || "proxypass", need("$file", "an input file"));
   if (cmd === "import" || cmd === "export") args.push(need("$dest", "a destination"));
   if (["login", "rename", "use", "logout"].includes(cmd)) {

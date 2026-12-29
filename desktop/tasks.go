@@ -3,18 +3,15 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
-	"golang.org/x/sys/windows"
 )
 
 const previewLimit = 96 << 10
@@ -43,11 +40,11 @@ type task struct {
 }
 
 func (d *Desktop) binary(archive bool) string {
-	name := "bedrock-engineering-suite.exe"
+	name := "bedrock-engineering-suite"
 	if archive {
-		name = "bedrock-pack-archive.exe"
+		name = "bedrock-pack-archive"
 	}
-	return filepath.Join(d.dir, name)
+	return filepath.Join(d.dir, executableName(name))
 }
 
 func (d *Desktop) command(q Request) (*exec.Cmd, error) {
@@ -88,7 +85,7 @@ func (d *Desktop) command(q Request) (*exec.Cmd, error) {
 	// #nosec G204 -- Only the two bundled executables can run. No shell parses arguments.
 	cmd := exec.CommandContext(context.Background(), d.binary(archive), args...)
 	cmd.Dir = d.dir
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NEW_CONSOLE}
+	configureTask(cmd)
 	return cmd, nil
 }
 
@@ -205,19 +202,6 @@ func (d *Desktop) Start(q Request) error {
 	return nil
 }
 
-// A same-directory move without MOVEFILE_REPLACE_EXISTING never overwrites a file.
-func publish(source, target string) error {
-	from, err := windows.UTF16PtrFromString(source)
-	if err != nil {
-		return err
-	}
-	to, err := windows.UTF16PtrFromString(target)
-	if err != nil {
-		return err
-	}
-	return windows.MoveFileEx(from, to, 0)
-}
-
 func (d *Desktop) Status() Status {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -296,22 +280,4 @@ func (d *Desktop) Stop() error {
 	}
 	t.status.Stopping = true
 	return nil
-}
-
-// Each child owns a new hidden console. Never broadcast to an inherited console.
-// The GUI attaches just long enough to send the normal CLI stop signal.
-func interrupt(pid int) (result error) {
-	kernel := windows.NewLazySystemDLL("kernel32.dll")
-	if ok, _, err := kernel.NewProc("AttachConsole").Call(uintptr(pid)); ok == 0 {
-		return fmt.Errorf("attach to task console: %w", err)
-	}
-	defer func() {
-		if ok, _, err := kernel.NewProc("FreeConsole").Call(); ok == 0 {
-			result = errors.Join(result, fmt.Errorf("detach from task console: %w", err))
-		}
-	}()
-	if ok, _, err := kernel.NewProc("SetConsoleCtrlHandler").Call(0, 1); ok == 0 {
-		return err
-	}
-	return windows.GenerateConsoleCtrlEvent(windows.CTRL_C_EVENT, 0)
 }

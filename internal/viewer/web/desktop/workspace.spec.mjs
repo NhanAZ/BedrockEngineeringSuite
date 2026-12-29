@@ -260,7 +260,7 @@ test("form options and ordered world overlays preserve arguments", async ({ page
   await expect(page.getByRole("alert")).toContainText("output");
   await page.getByLabel("Save full output", { exact: true }).fill("C:\\World.mcworld");
   await page.getByLabel("Network NBT palette", { exact: true }).fill("C:\\block.nbt");
-  await page.getByLabel("Overlay captures in order", { exact: true }).fill("C:\\Next\nC:\\Last");
+  await page.getByLabel("Additional inputs in order", { exact: true }).fill("C:\\Next\nC:\\Last");
   await page.getByRole("button", { name: "Export world" }).click();
   await expect
     .poll(() => page.evaluate(() => window.runs[1]))

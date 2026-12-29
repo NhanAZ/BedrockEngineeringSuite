@@ -6,8 +6,9 @@ import { groups, build, defaults, formats } from "./forms.ts";
 
 const directory = process.env.BDP_DESKTOP_BIN;
 function help(command, archive = false) {
+  const suffix = process.platform === "win32" ? ".exe" : "";
   return execFileSync(
-    join(directory, archive ? "bedrock-pack-archive.exe" : "bedrock-engineering-suite.exe"),
+    join(directory, (archive ? "bedrock-pack-archive" : "bedrock-engineering-suite") + suffix),
     archive ? [command, "--help"] : ["help", ...command.split(" ").filter(Boolean)],
     { encoding: "utf8", windowsHide: true },
   );
@@ -75,4 +76,8 @@ test("hidden options do not leak between modes", () => {
     "my account",
   ]);
   assert.equal(build("archive", { $external: "true" }, "").ExternalVerifier, true);
+  assert.deepEqual(build("inspect", {
+    format: "world-merge", $source: "first", $more: "second", "merge-offset": "0,0,0\n1,0,0", precedence: "last",
+  }, "").Args, ["--format=world-merge", "--merge-offset=0,0,0", "--merge-offset=1,0,0", "--precedence=last", "first", "second"]);
+  assert.throws(() => build("inspect", { format: "world-merge", $source: "first", $more: "second", "merge-offset": "0,0,0", precedence: "last" }, ""));
 });

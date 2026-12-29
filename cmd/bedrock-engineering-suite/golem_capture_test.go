@@ -94,7 +94,7 @@ func TestGolemNetworkWritesCanonicalCapture(t *testing.T) {
 	}
 	var stdout, stderr bytes.Buffer
 	args := []string{
-		"golem", "network", "--server", listener.Addr().String(), "--auth", "none",
+		"--bedrock-version=" + bedrockprofile.BundledProfile().ID, "golem", "network", "--server", listener.Addr().String(), "--auth", "none",
 		"--capture", captureRoot, "--raknet-datagrams", "--input", scenarioPath, "--timeout", "2s", "--connect-timeout", "5s",
 	}
 	if code := run(args, &stdout, &stderr); code != 0 {

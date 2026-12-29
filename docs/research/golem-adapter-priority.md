@@ -15,7 +15,7 @@ Reviewed 2026-12-29 for P0-B02. The [support ledger](golem-server-support-ledger
 | 7 | P2-A07 · Cloudburst | 2259 | The pinned Java 25 adapter passed disposable headless conformance. |
 | 8 | P2-A01 · Allay | 2225 | The pinned Java 21 adapter passed disposable player-entity conformance. |
 | 9 | P2-A10 · Endstone | 2259 via BDS 1.26.71 | The Python adapter passed disposable BDS mailbox conformance and synthetic player-action tests. Live player actions remain unverified. |
-| 10 | P2-A05 · BetterAltay | 2259 | PHP plugin ecosystem, with API 3 requiring a distinct compatibility assessment. |
+| 10 | P2-A05 · BetterAltay | 2259 | [API 3 rejects the pinned Golem runtime](golem-betteraltay.md). Network login timed out in the local probe. |
 | 11 | P2-A13 · Lumi | 2225 | Java PluginBase and runnable JAR, with an older current protocol. |
 | 12 | P2-A04 · BasaltBE | 2259 | C# plugin surface and .NET server source. A simulated-player implementation and repeatable build remain unverified. |
 | 13 | P2-A12 · LeviLamina | 2225 via BDS 1.26.60 | Native mod API tied to a matching Windows BDS build. Additional native toolchain and version constraints. |

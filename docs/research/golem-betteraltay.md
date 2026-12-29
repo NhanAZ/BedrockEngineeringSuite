@@ -1,0 +1,11 @@
+# BetterAltay Golem compatibility
+
+Reviewed 2026-12-29. The [BetterAltay 1.48.1 revision](https://github.com/BetterAltayBedrock/BetterAltay/commit/701fdd81108f31d4b9f832cf908b3da1c4aa373d) is LGPL-3.0 and advertises [protocol 2259](https://github.com/BetterAltayBedrock/BetterAltay/blob/701fdd81108f31d4b9f832cf908b3da1c4aa373d/src/pocketmine/network/mcpe/protocol/ProtocolInfo.php). Its [version constants](https://github.com/BetterAltayBedrock/BetterAltay/blob/701fdd81108f31d4b9f832cf908b3da1c4aa373d/src/pocketmine/VersionInfo.php) identify the plugin API as 3.28.0. Its [Player class](https://github.com/BetterAltayBedrock/BetterAltay/blob/701fdd81108f31d4b9f832cf908b3da1c4aa373d/src/pocketmine/Player.php) uses `pocketmine\Player`, whereas the shared adapter uses `pocketmine\player\Player` and [requires API 5](../../integrations/golemagent/plugin.yml).
+
+The pinned [GolemAgent runtime](../../integrations/golemagent/runtime-lock.json) and companion target the API 5 server surface. Changing the plugin manifest alone cannot bridge the player and network session APIs. A separate API 3 Golem runtime integration is unverified and remains blocked until it can provide the P1-B03 actions and conformance checks. BetterAltay does have a plugin API. No claim is made that it lacks plugin support.
+
+## Local probe and network workflow
+
+The official 1.48.1 PHAR reported the matching Git revision and SHA-256 `fad9ffbf944d359a669e760138a1c094aac72964350a3ed1ae8cef693cbdebda`. With the upstream PHP 8.2.36 PM3 Windows binary, the isolated server started and stopped. It rejected both suite PHARs with `Incompatible API version (plugin requires one of: 5.0.0)`. No server-side Golem actions passed.
+
+For network observations, use `golem network --server 127.0.0.1:29187 --auth none --input scenario.jsonl` against an operator-controlled offline test server with `xbox-auth=off`. BetterAltay defaults to NetherNet. The literal address selects RakNet, so enable `network.raklib.enabled` and disable `network.nethernet.enabled` in the isolated configuration for this probe. Keep encryption enabled. The tested RakNet connection reached the server but timed out during login. Spawn and network scenarios remain unverified. The default NetherNet path requires separate validation. A network client cannot provide server-side assertions.

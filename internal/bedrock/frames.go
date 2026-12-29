@@ -12,17 +12,18 @@ import (
 )
 
 type wireFrame struct {
-	Datagram     uint32 `json:"datagram_sequence"`
-	Mode         uint32 `json:"reliability"`
-	Split        bool   `json:"split"`
-	OrderIndex   uint32 `json:"order_index,omitempty"`
-	OrderChannel uint32 `json:"order_channel,omitempty"`
-	MessageIndex uint32 `json:"message_index,omitempty"`
-	SplitID      uint32 `json:"split_id,omitempty"`
-	Count        uint32 `json:"count,omitempty"`
-	Index        uint32 `json:"index"`
-	Offset       int    `json:"offset"`
-	Bytes        int    `json:"bytes"`
+	Datagram      uint32 `json:"datagram_sequence"`
+	Mode          uint32 `json:"reliability"`
+	Split         bool   `json:"split"`
+	OrderIndex    uint32 `json:"order_index,omitempty"`
+	OrderChannel  uint32 `json:"order_channel,omitempty"`
+	MessageIndex  uint32 `json:"message_index,omitempty"`
+	SequenceIndex uint32 `json:"sequence_index,omitempty"`
+	SplitID       uint32 `json:"split_id,omitempty"`
+	Count         uint32 `json:"count,omitempty"`
+	Index         uint32 `json:"index"`
+	Offset        int    `json:"offset"`
+	Bytes         int    `json:"bytes"`
 }
 
 type framePart struct {
@@ -35,7 +36,7 @@ type splitKey struct {
 	direction                           capture.Direction
 	hop                                 int
 	src, dst                            capture.Endpoint
-	order, stream, id                   uint32
+	mode, order, stream, sequence, id   uint32
 }
 
 type frameMessage struct {
@@ -57,6 +58,11 @@ type FrameReport struct {
 	groups                     map[splitKey]*frameMessage
 	messages                   []*frameMessage
 	issues                     []frameIssue
+	datagrams                  map[datagramFlow]map[uint32][]uint64
+	acks                       []ackObservation
+	ackBytes                   int
+	relations                  []ackRelation
+	sealed                     bool
 }
 
 func (r *FrameReport) reject(sequence uint64, reason string) {
@@ -98,9 +104,15 @@ func socketIssue(e capture.Event) string {
 }
 
 func (r *FrameReport) observe(e capture.Event, raw []byte) error {
+	if r.sealed {
+		return errors.New("frame report is already finalized")
+	}
 	if len(raw) == 0 || raw[0]&0xe0 == 0xe0 {
 		r.reject(e.Sequence, "empty datagram or conflicting acknowledgement flags")
 		return nil
+	}
+	if raw[0]&0xe0 == 0xc0 || raw[0]&0xe0 == 0xa0 {
+		return r.observeAcknowledgement(e, raw)
 	}
 	if raw[0]&0xe0 != 0x80 {
 		return nil
@@ -121,6 +133,7 @@ func (r *FrameReport) observe(e capture.Event, raw []byte) error {
 	case len(frames) == 0:
 		r.reject(e.Sequence, "data datagram without frames")
 	default:
+		r.observeDatagram(e, frames[0].Datagram)
 		for _, f := range frames {
 			r.frames++
 			if r.frames > 131072 {
@@ -143,15 +156,15 @@ func (r *FrameReport) addFrame(e capture.Event, f wireFrame, body []byte) error 
 	var key splitKey
 	var problem string
 	switch {
-	case f.Mode != 3:
-		problem = "split reliability is not reliable ordered"
+	case f.Mode != 2 && f.Mode != 3 && f.Mode != 4:
+		problem = "split reliability is not a supported reliable class"
 	case e.ConnectionID == "" || e.SessionID == "" || e.Source == nil || e.Destination == nil || e.Source.Address == "" || e.Destination.Address == "" || (e.Direction != capture.DirectionServerToClient && e.Direction != capture.DirectionClientToServer):
 		problem = "split lacks connection identity, endpoints or direction"
 	default:
 		if len(e.SessionID)+len(e.ConnectionID)+len(e.Channel)+len(e.Stage)+len(e.Source.Address)+len(e.Source.Network)+len(e.Destination.Address)+len(e.Destination.Network) > 1024 {
 			return errors.New("frame identity exceeds 1024 bytes")
 		}
-		key = splitKey{e.SessionID, e.ConnectionID, e.Channel, e.Stage, e.Direction, e.Hop, *e.Source, *e.Destination, f.OrderIndex, f.OrderChannel, f.SplitID}
+		key = splitKey{e.SessionID, e.ConnectionID, e.Channel, e.Stage, e.Direction, e.Hop, *e.Source, *e.Destination, f.Mode, f.OrderIndex, f.OrderChannel, f.SequenceIndex, f.SplitID}
 		if r.groups == nil {
 			r.groups = make(map[splitKey]*frameMessage)
 		}
@@ -187,20 +200,14 @@ func (r *FrameReport) addFrame(e capture.Event, f wireFrame, body []byte) error 
 func (r *FrameReport) IssueCount() int { return len(r.issues) }
 
 func (r *FrameReport) Write(w io.Writer, captureID string) error {
-	if r.issues == nil {
-		r.issues = []frameIssue{}
-	}
-	for _, m := range r.messages {
-		first := m.Parts[0]
-		if first.Split && m.Issue == "" && len(m.pieces) != int(first.Count) {
-			m.Issue = fmt.Sprintf("incomplete split, observed %d of %d indices", len(m.pieces), first.Count)
+	if !r.sealed {
+		if err := r.finalize(); err != nil {
+			return err
 		}
-		if m.Issue != "" {
-			r.reject(first.Sequence, m.Issue)
-		}
+		r.sealed = true
 	}
 	enc := json.NewEncoder(w)
-	if err := enc.Encode(map[string]any{"kind": "frames.summary", "capture_id": captureID, "datagrams": r.seen, "data_datagrams": r.data, "frames": r.frames, "messages": len(r.messages), "issues": r.issues}); err != nil {
+	if err := enc.Encode(map[string]any{"kind": "frames.summary", "capture_id": captureID, "datagrams": r.seen, "data_datagrams": r.data, "frames": r.frames, "messages": len(r.messages), "acknowledgements": len(r.acks), "relations": len(r.relations), "issues": r.issues}); err != nil {
 		return err
 	}
 	for _, m := range r.messages {
@@ -221,5 +228,26 @@ func (r *FrameReport) Write(w io.Writer, captureID string) error {
 			return err
 		}
 	}
+	for _, relation := range r.relations {
+		if err := enc.Encode(relation); err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+func (r *FrameReport) finalize() error {
+	if r.issues == nil {
+		r.issues = []frameIssue{}
+	}
+	for _, m := range r.messages {
+		first := m.Parts[0]
+		if first.Split && m.Issue == "" && len(m.pieces) != int(first.Count) {
+			m.Issue = fmt.Sprintf("incomplete split, observed %d of %d indices", len(m.pieces), first.Count)
+		}
+		if m.Issue != "" {
+			r.reject(first.Sequence, m.Issue)
+		}
+	}
+	return r.linkAcknowledgements()
 }

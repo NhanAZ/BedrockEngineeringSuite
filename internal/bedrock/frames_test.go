@@ -27,7 +27,7 @@ func TestFrameBoundaries(t *testing.T) {
 	if err := report.Write(&out, "test"); err != nil {
 		t.Fatal(err)
 	}
-	if len(report.messages) != 4 || report.IssueCount() != 5 {
+	if len(report.messages) != 4 || report.IssueCount() != 6 {
 		t.Fatal(out.String())
 	}
 	for _, want := range []string{`"payload_base64":"QQ=="`, `"payload_base64":"Qg=="`, "conflicting split counts", "exceeds 512", "without frames", "non-byte", "invalid or short"} {

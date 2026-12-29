@@ -26,6 +26,35 @@ Use the actual read destinations after allocation. Match typed pointer identity 
 
 ## Ordered message reconstruction
 
-The field trace exposes split coordinates but cannot associate a multi-datagram body. This is an offline limitation, separate from the historical missing datagram evidence in FIX-0131. The MIT adapter at 0d1fd09e2cf6 in third_party/go-raknet/conn.go assigns one order index to the message in Conn.write. Message indices are per reliable fragment. The split reader combines in index order and uses a limit of 512 when limits are enabled. packet.go identifies reliable ordered mode 3. A synthetic native Golem exchange independently exhibited both four-part and 31-part messages. Use the existing parser and the same count ceiling for offline reconstruction.
+The field trace exposes split coordinates. The MIT adapter at 0d1fd09e2cf6 in
+third_party/go-raknet/conn.go assigns one order index to the message in
+Conn.write. Message indices are per reliable fragment. The split reader
+combines in index order and uses a limit of 512 when limits are enabled.
+packet.go identifies reliable ordered mode 3. A synthetic native Golem
+exchange independently exhibited both four-part and 31-part messages.
 
-Group split frames only on a named connection with both endpoints and matching direction, hop, channel, stage, session, order channel, order index and split ID. A shared listener cannot establish that a tuple belongs to just one connection. Preserve duplicate evidence and refuse inconsistent counts or contents even after seeing all indices. These are observations of socket payloads. Agreement does not establish delivery or resolve a full identifier wrap. No additional collection or change to transport behavior is required.
+The archived RakNet [reliability definitions](https://github.com/facebookarchive/RakNet/blob/1a169895a900c9fc4841c556e16514182b75faf8/Source/PacketPriority.h)
+and [ReliabilityLayer](https://github.com/facebookarchive/RakNet/blob/1a169895a900c9fc4841c556e16514182b75faf8/Source/ReliabilityLayer.cpp)
+were inspected on 2026-12-30. The BSD-style source upgrades unreliable
+split sends to reliable classes and copies the packet header state into each
+fragment. This supports observing reliable (2), reliable ordered (3) and
+reliable sequenced (4) layouts in the local wire reader. Mode 2 has no order
+index. Mode 4 includes both order and sequence indices. This is structural
+evidence from RakNet, not proof that a particular Bedrock server emits every
+class. No source code was copied.
+
+Group split frames only on a named connection with both endpoints and matching
+direction, hop, channel, stage, session, reliability and split ID. Include
+order channel and index for ordered or sequenced classes, and sequence index
+for sequenced classes. A shared listener cannot establish that a tuple belongs
+to just one connection. Preserve duplicate evidence and refuse inconsistent
+counts or contents even after seeing all indices. The finite identifiers can
+wrap, and a complete wrap may be invisible in the selection.
+
+The local go-raknet `acknowledge.go` reads inclusive ranges of datagram
+sequence numbers. `conn.go` handles ACK and NACK in the recovery queue.
+The offline view links only a unique earlier observed datagram on the reverse
+endpoint tuple with the same connection, session, channel, stage and hop.
+Duplicate sequence numbers, overlapping ranges and missing scope remain
+diagnostics. An ACK or NACK is a transport observation and cannot establish
+game-level delivery. No additional collection or transport behavior is needed.

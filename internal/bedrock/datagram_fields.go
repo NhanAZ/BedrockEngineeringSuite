@@ -9,6 +9,15 @@ import (
 func (f *WireFields) traceUDP(raw []byte) { f.walkUDP(raw, nil) }
 
 func (f *WireFields) walkUDP(raw []byte, visit func(wireFrame)) {
+	f.walkUDPRecords(raw, visit, nil)
+}
+
+type ackRange struct {
+	First uint32 `json:"first"`
+	Last  uint32 `json:"last"`
+}
+
+func (f *WireFields) walkUDPRecords(raw []byte, visit func(wireFrame), ack func(ackRange)) {
 	pos := 0
 	take := func(path string, n int, codec string) uint32 {
 		if f.Issue != "" || f.Limited {
@@ -61,11 +70,15 @@ func (f *WireFields) walkUDP(raw []byte, visit func(wireFrame)) {
 				return
 			}
 			first := take(path+"First", 3, "le24")
+			last := first
 			if single == 0 {
-				last := take(path+"Last", 3, "le24")
+				last = take(path+"Last", 3, "le24")
 				if f.Issue == "" && last < first {
 					f.Issue = "reversed range"
 				}
+			}
+			if ack != nil && f.Issue == "" && !f.Limited {
+				ack(ackRange{First: first, Last: last})
 			}
 		}
 		if pos != len(raw) && f.Issue == "" && !f.Limited {
@@ -95,7 +108,7 @@ func (f *WireFields) walkUDP(raw []byte, visit func(wireFrame)) {
 			frame.MessageIndex = take(path+"MessageIndex", 3, "le24")
 		}
 		if mode == 1 || mode == 4 {
-			take(path+"SequenceIndex", 3, "le24")
+			frame.SequenceIndex = take(path+"SequenceIndex", 3, "le24")
 		}
 		if mode == 1 || mode == 3 || mode == 4 {
 			frame.OrderIndex = take(path+"OrderIndex", 3, "le24")

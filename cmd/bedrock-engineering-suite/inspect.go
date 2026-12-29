@@ -488,9 +488,10 @@ func (o inspectOptions) scanSelection(root string, output *inspectionOutput, ver
 	var matched uint64
 	var pairs captureimport.DecodedPairs
 	importedMaps := output.maps != nil && captureimport.SelectedBTCPProfile(output.manifest)
+	importedWorld := output.world != nil && captureimport.SelectedBTCPProfile(output.manifest)
 	err := capture.ScanEvents(root, func(e capture.Event) error {
 		var decoded capture.Event
-		if importedMaps {
+		if importedMaps || importedWorld {
 			raw, paired := pairs.Observe(e)
 			if !paired {
 				return nil
@@ -521,6 +522,10 @@ func (o inspectOptions) scanSelection(root string, output *inspectionOutput, ver
 		}
 		if importedMaps {
 			if err := output.maps.AddDecoded(e, decoded, output.cursor); err != nil {
+				return err
+			}
+		} else if importedWorld {
+			if err := output.world.AddDecoded(e, decoded, output.cursor); err != nil {
 				return err
 			}
 		} else if err := output.event(e); err != nil {

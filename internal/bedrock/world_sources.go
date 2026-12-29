@@ -11,14 +11,16 @@ import (
 )
 
 type sourceReport struct {
-	Capture  string    `json:"capture_id"`
-	Flow     worldFlow `json:"flow"`
-	First    uint64    `json:"first_sequence"`
-	Last     uint64    `json:"last_sequence"`
-	Events   int       `json:"observations"`
-	Issues   int       `json:"issues"`
-	Tails    int       `json:"tails"`
-	Overlaid int       `json:"overlaid_sections"`
+	Capture         string    `json:"capture_id"`
+	Flow            worldFlow `json:"flow"`
+	First           uint64    `json:"first_sequence"`
+	Last            uint64    `json:"last_sequence"`
+	Events          int       `json:"observations"`
+	Issues          int       `json:"issues"`
+	Tails           int       `json:"tails"`
+	Overlaid        int       `json:"overlaid_sections"`
+	ProfileOverride string    `json:"profile_override,omitempty"`
+	Limitations     []string  `json:"limitations,omitempty"`
 }
 
 type sourceIdentity struct {
@@ -83,6 +85,10 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 		}
 	}
 	source := sourceReport{Capture: w.manifest.CaptureID, Flow: origin, First: w.inputs[0].sequence, Last: w.inputs[len(w.inputs)-1].sequence, Events: len(w.inputs)}
+	if w.imported {
+		source.ProfileOverride = w.manifest.Options.Values["decode_profile_override"]
+		source.Limitations = importedWorldLimitations
+	}
 	beforeIssues, beforeTails := len(w.issues), len(w.tails)
 	clear(w.items)
 	clear(w.modes)
@@ -131,7 +137,7 @@ func (w *World) FinishSource(cursor *capture.Cursor) error {
 }
 
 func (w *World) NextSource(m capture.Manifest) error {
-	if len(w.sources) == 0 || len(w.sources) >= 32 || !NativeProtocol(m) {
+	if w.imported || len(w.sources) == 0 || len(w.sources) >= 32 || !NativeProtocol(m) {
 		return errors.New("a save accepts 1 to 32 native captures at the current protocol")
 	}
 	w.manifest = m

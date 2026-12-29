@@ -310,7 +310,9 @@ func (w *World) deriveBlocks(in *worldInput, raw []byte) error {
 
 func (w *World) autoRegistry(in *worldInput, c *capture.Cursor) error {
 	source := w.rawStarts[in.flow]
-	if source.ref == nil || source.ref.Size > 8<<20 || source.ref.Representation != "bedrock_packet_payload" {
+	if source.ref == nil || source.ref.Size > 8<<20 ||
+		(!w.imported && source.ref.Representation != "bedrock_packet_payload") ||
+		(w.imported && source.ref.Representation != "packet_payload") {
 		return errors.New("custom registry requires selected raw StartGame or a combined block palette")
 	}
 	if w.generatedFlows >= 8 {

@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/captureimport"
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 )
@@ -75,6 +76,7 @@ type worldInput struct {
 // World retains a bounded selection so a later cache response can supply an
 // earlier base section without overwriting intervening block updates.
 type World struct {
+	imported                                            bool
 	transactions                                        []json.RawMessage
 	transactionBytes, correctedCounts, unresolvedCounts int
 	actorFields                                         int
@@ -119,11 +121,18 @@ type worldTail struct {
 	Bytes    int    `json:"bytes"`
 }
 
+var importedWorldLimitations = []string{
+	"BTCP profile is an operator override. Source may omit packets and connection identity.",
+	"World state assumes one ordered source stream per subclient. Mixed connections cannot be identified from BTCP alone.",
+	"Only completely decoded records are used. Missing registries, cache blobs and other context remain unresolved.",
+}
+
 func NewWorld(m capture.Manifest) (*World, error) {
-	if !NativeProtocol(m) {
-		return nil, fmt.Errorf("world requires native protocol %d", protocol.CurrentProtocol)
+	imported := captureimport.SelectedBTCPProfile(m)
+	if !NativeProtocol(m) && !imported {
+		return nil, fmt.Errorf("world requires native or explicitly decoded BTCP protocol %d", protocol.CurrentProtocol)
 	}
-	return &World{manifest: m, modes: map[worldFlow]blockMode{}, biomes: make(map[sectionKey]biomeState), issues: []worldIssue{}, tails: []worldTail{}, cache: make(map[cacheKey]cachedSection), sections: make(map[sectionKey]*sectionState), dimensions: make(map[worldFlow]int32)}, nil
+	return &World{manifest: m, imported: imported, modes: map[worldFlow]blockMode{}, biomes: make(map[sectionKey]biomeState), issues: []worldIssue{}, tails: []worldTail{}, cache: make(map[cacheKey]cachedSection), sections: make(map[sectionKey]*sectionState), dimensions: make(map[worldFlow]int32)}, nil
 }
 
 func IsWorldEvent(e capture.Event) bool {
@@ -175,6 +184,35 @@ func decodeWorldPacket(raw []byte, p packet.Packet, shield int32, tags map[*prot
 }
 
 func (w *World) Add(e capture.Event, c *capture.Cursor) error {
+	if w.imported {
+		return errors.New("imported world views require a linked decoded record")
+	}
+	return w.add(e, c)
+}
+
+func (w *World) AddDecoded(raw, decoded capture.Event, c *capture.Cursor) error {
+	if !w.imported || !captureimport.MatchesDecodedPair(raw, decoded) || !IsWorldEvent(raw) {
+		return errors.New("invalid imported world record pair")
+	}
+	if decoded.Kind != "packet.decoded" || decoded.Packet.DecodeStatus != "decoded" {
+		if len(w.issues) >= 65536 {
+			return errors.New("world selection exceeds 65536 issues")
+		}
+		w.issues = append(w.issues, worldIssue{Sequence: raw.Sequence, Reason: "source record did not decode completely"})
+		return nil
+	}
+	if raw.Packet.ID == packet.IDStartGame {
+		if err := w.add(raw, c); err != nil {
+			return err
+		}
+		// All reconstructed source references use the original raw sequence.
+		decoded.Sequence = raw.Sequence
+		return w.add(decoded, c)
+	}
+	return w.add(raw, c)
+}
+
+func (w *World) add(e capture.Event, c *capture.Cursor) error {
 	if !IsWorldEvent(e) {
 		return errors.New("invalid world observation")
 	}
@@ -247,7 +285,8 @@ func (w *World) Add(e capture.Event, c *capture.Cursor) error {
 				}
 			}
 		}
-	case e.Blob == nil || e.Blob.Representation != "bedrock_packet_payload":
+	case e.Blob == nil || (!w.imported && e.Blob.Representation != "bedrock_packet_payload") ||
+		(w.imported && e.Blob.Representation != "packet_payload"):
 		in.problem = "missing native body"
 	case e.Blob.Size > 8<<20:
 		in.problem = "world body exceeds 8 MiB"
@@ -649,7 +688,25 @@ func (w *World) Write(out io.Writer) error {
 		digest = w.palette.digest
 	}
 	enc := json.NewEncoder(out)
-	if err := enc.Encode(map[string]any{"kind": "world.summary", "capture_id": w.manifest.CaptureID, "protocol_id": protocol.CurrentProtocol, "observations": len(w.inputs), "sections": len(w.order), "layers": w.layers, "biome_sections": len(w.biomeOrder), "inventory_transactions": len(w.transactions), "corrected_stack_counts": w.correctedCounts, "unresolved_stack_counts": w.unresolvedCounts, "unresolved_item_observations": w.unresolvedItems, "entity_spawns": w.spawned, "entity_removals": w.removed, "unmatched_entity_updates": w.unmatched, "block_entity_observations": w.actorCount, "palette_sha256": digest, "issues": w.issues, "unparsed_tails": w.tails}); err != nil {
+	summary := map[string]any{"kind": "world.summary", "capture_id": w.manifest.CaptureID, "protocol_id": protocol.CurrentProtocol, "observations": len(w.inputs), "sections": len(w.order), "layers": w.layers, "biome_sections": len(w.biomeOrder), "inventory_transactions": len(w.transactions), "corrected_stack_counts": w.correctedCounts, "unresolved_stack_counts": w.unresolvedCounts, "unresolved_item_observations": w.unresolvedItems, "entity_spawns": w.spawned, "entity_removals": w.removed, "unmatched_entity_updates": w.unmatched, "block_entity_observations": w.actorCount, "palette_sha256": digest, "issues": w.issues, "unparsed_tails": w.tails}
+	if w.imported {
+		summary["profile_override"] = w.manifest.Options.Values["decode_profile_override"]
+		limitations := append([]string(nil), importedWorldLimitations...)
+		starts := 0
+		for _, in := range w.inputs {
+			if in.id == packet.IDStartGame {
+				starts++
+			}
+		}
+		switch {
+		case starts == 0:
+			limitations = append(limitations, "No completely decoded StartGame was selected. Dimension and registry context may be unavailable.")
+		case starts > 1:
+			limitations = append(limitations, "Multiple StartGame records were selected. Stream continuity is ambiguous.")
+		}
+		summary["limitations"] = limitations
+	}
+	if err := enc.Encode(summary); err != nil {
 		return err
 	}
 	for _, s := range w.order {

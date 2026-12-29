@@ -121,7 +121,7 @@ Pass the directory containing `manifest.json` as `DIR`. Keep diagnostics on stde
 | [`raw`](analysis-and-export.md#binary-output) | One blob selected by `--sequence N`. |
 | [`pcapng`](analysis-and-export.md#binary-output) | Wireshark Upper PDUs. Choose one `--kind` from `packet.raw`, `transport.payload` and `transport.datagram`. |
 
-Blob searches, byte spans, reconstruction and binary output require verified, finalized captures. Maps and world reconstruction require native protocol 2259 evidence. Maps also accept BTCP with an explicit matching profile and linked decoded records. Redirect binary output to a fresh private file with a byte-preserving shell such as PowerShell 7.4 or later. Discard partial output on failure.
+Blob searches, byte spans, reconstruction and binary output require verified, finalized captures. Maps and world reconstruction accept native protocol 2259 evidence or BTCP with an explicit matching profile and linked decoded records. BTCP world saves accept one source. Redirect binary output to a fresh private file with a byte-preserving shell such as PowerShell 7.4 or later. Discard partial output on failure.
 
 ## Resource pack companion
 

@@ -171,6 +171,17 @@ The `frames` and `world` formats write diagnostics to stderr if no observations 
 
 ### Observed block layers
 
+An explicitly profiled BTCP import also supports `world` and single-source
+`mcworld`. Use the same profile runtime that produced the import. Only linked,
+completely decoded records are used. Partial records are listed as issues
+with their raw source sequences. BTCP does not establish connection identity.
+The view assumes one ordered stream per subclient and cannot detect mixed
+connections. Missing StartGame, registries or cache responses can leave state
+unresolved. A save still requires a single decoded StartGame, a matching
+palette and the existing save prerequisites. Imported sources cannot be
+overlaid with other captures. The summary or save report records the profile
+override and these limitations. No packs are decrypted.
+
 ```powershell
 bedrock-engineering-suite inspect --format world --channel upstream --to-sequence 20000 "<CAPTURE>"
 ```

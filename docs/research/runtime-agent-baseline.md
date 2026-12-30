@@ -1,6 +1,6 @@
 # Protocol and agent runtime baseline
 
-Recorded 2026-12-29 for P0-C01. This is a source inventory of the current suite. The [roadmap](../roadmap.md) tracks version profiles and versioned agent interfaces as future work.
+Recorded 2026-12-29 for P0-C01. This is a source inventory of the current suite. The [roadmap](https://github.com/NhanAZ/BedrockEngineeringSuite/blob/e772f191b68703014df4a9cc8facec68b1c45e70/docs/roadmap.md) tracks version profiles and versioned agent interfaces as future work.
 
 ## Bedrock runtime
 

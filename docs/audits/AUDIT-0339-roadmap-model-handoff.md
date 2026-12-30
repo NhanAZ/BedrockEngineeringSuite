@@ -10,7 +10,7 @@ The maintainer wants roadmap work to proceed one TODO at a time after choosing t
 
 ## Scope
 
-- `docs/roadmap.md` lists a model and reasoning recommendation for every unchecked leaf TODO. It explains the recommendation levels and adds the one-TODO handoff rule.
+- The [historical roadmap](https://github.com/NhanAZ/BedrockEngineeringSuite/blob/e772f191b68703014df4a9cc8facec68b1c45e70/docs/roadmap.md) lists a model and reasoning recommendation for every unchecked leaf TODO. It explains the recommendation levels and adds the one-TODO handoff rule.
 - `AGENTS.md` makes the model handoff mandatory for roadmap execution, states that agents cannot switch their own selected model in chat, and requires confirmation before implementation or task side effects.
 - The handoff applies to roadmap execution only. Ordinary status, review and non-roadmap requests do not gain a confirmation gate.
 

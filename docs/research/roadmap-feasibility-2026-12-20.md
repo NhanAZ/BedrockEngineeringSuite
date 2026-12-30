@@ -1,6 +1,6 @@
 # Roadmap feasibility evidence, 2026-12-20
 
-This note records the first evidence pass for the protocol profile, BDS test server, account-backed target, PCAP and world-save roadmap changes. It does not approve dependencies, source reuse, public service access or distribution of server binaries. Open decisions remain in [roadmap.md](../roadmap.md).
+This note records the first evidence pass for the protocol profile, BDS test server, account-backed target, PCAP and world-save roadmap changes. It does not approve dependencies, source reuse, public service access or distribution of server binaries. Open decisions remain in [roadmap.md](https://github.com/NhanAZ/BedrockEngineeringSuite/blob/e772f191b68703014df4a9cc8facec68b1c45e70/docs/roadmap.md).
 
 ## Bedrock version profiles
 

@@ -6,7 +6,7 @@
 
 ## Intent and scope
 
-Record the P0-B02 implementation order in the [priority review](../research/golem-adapter-priority.md) and reorder the P2-A rows in the [roadmap](../roadmap.md). Stable TODO IDs and planned commit subjects remain unchanged.
+Record the P0-B02 implementation order in the [priority review](../research/golem-adapter-priority.md) and reorder the P2-A rows in the [roadmap](https://github.com/NhanAZ/BedrockEngineeringSuite/blob/e772f191b68703014df4a9cc8facec68b1c45e70/docs/roadmap.md). Stable TODO IDs and planned commit subjects remain unchanged.
 
 ## Evidence and provenance
 

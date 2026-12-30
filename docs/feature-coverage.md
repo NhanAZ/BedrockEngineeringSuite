@@ -1,7 +1,7 @@
 # Bedrock feature coverage
 
-This is the coverage record reviewed for v0.11.0 against
-`ba736bc`. It updates the workflow
+This is the coverage record reviewed for v0.12.0 against
+`56f44f1` and the release preparation changes. It updates the workflow
 decisions in the [eleven-project audit](research/parity-audit-2026-12-20.md).
 It describes the current source, including work after v0.10.0. It does not
 attribute these changes to that release. For each future release, review this
@@ -46,7 +46,7 @@ These statuses do not establish drop-in compatibility with another project.
 
 ## Release interpretation
 
-The [roadmap](roadmap.md) describes planned CI testing work. This coverage
+The [Golem CI guide](golem-ci.md) describes the completed CI testing workflow. This coverage
 record describes the reviewed workflows and their limits. A complete scoped
 workflow does not imply parity with every feature of a reference project.
 Use the [release validation workflow](validation.md) for the exact tagged

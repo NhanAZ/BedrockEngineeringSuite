@@ -1,0 +1,13 @@
+{
+  "schema": "bedrock-engineering-suite.golem-ci-example.v1",
+  "cases": [
+    {
+      "name": "form",
+      "scenario": "scenarios/form.jsonl",
+      "events": [
+        {"response_id": "check-event", "class": "GolemCIFixture\\ConfirmedEvent", "cancelled": null}
+      ]
+    },
+    {"name": "permission", "scenario": "scenarios/permission.jsonl", "events": []}
+  ]
+}

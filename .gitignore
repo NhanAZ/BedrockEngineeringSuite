@@ -58,3 +58,7 @@ internal/viewer/web/.vite/
 /internal/viewer/web/playwright-report/
 /sdk/typescript/node_modules/
 /sdk/typescript/dist/
+
+# Python example test bytecode
+__pycache__/
+*.py[cod]

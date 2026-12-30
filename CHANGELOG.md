@@ -7,6 +7,10 @@ Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
+### Added
+
+- Add Golem CI scenarios, disposable server preparation, sanitized reports and a standalone plugin example. Include loopback network checks and an opt-in authorized BDS job.
+
 ## [0.11.0] - 2026-12-30
 
 ### Fixed

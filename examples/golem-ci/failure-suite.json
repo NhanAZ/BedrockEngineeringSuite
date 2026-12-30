@@ -1,0 +1,4 @@
+{
+  "schema": "bedrock-engineering-suite.golem-ci-example.v1",
+  "cases": [{"name": "deliberate-failure", "scenario": "scenarios/failure.jsonl", "events": []}]
+}

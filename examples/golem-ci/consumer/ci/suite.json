@@ -1,0 +1,4 @@
+{
+  "schema": "bedrock-engineering-suite.golem-ci-example.v1",
+  "cases": [{"name": "greeting", "scenario": "greeting.jsonl", "events": []}]
+}

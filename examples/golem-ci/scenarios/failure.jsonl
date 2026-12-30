@@ -1,0 +1,2 @@
+{"id":"spawn","op":"spawn","args":{"name":"CIFailure","seed":42}}
+{"id":"check","op":"waitFor","player":"CIFailure","args":{"path":"online","equals":false,"ticks":10}}

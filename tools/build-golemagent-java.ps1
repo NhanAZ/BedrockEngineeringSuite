@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $server = (Resolve-Path -LiteralPath $ServerJar).Path
 $jdk = (Resolve-Path -LiteralPath $JdkHome).Path
+$javaSuffix = if ($IsWindows) { '.exe' } else { '' }
 $output = [IO.Path]::GetFullPath($OutputJar)
 if (Test-Path -LiteralPath $output) { throw "Output already exists: $output" }
 $parent = [IO.Path]::GetDirectoryName($output)
@@ -57,7 +58,7 @@ try {
     $files = @(Get-ChildItem -LiteralPath $sourcePaths -Recurse -Filter '*.java' |
         Sort-Object FullName | Select-Object -ExpandProperty FullName)
     if ($files.Count -eq 0) { throw 'No Java sources found' }
-    & (Join-Path $jdk 'bin/javac.exe') --release $targetInfo.Release -proc:none -encoding UTF-8 -classpath $server -d $classes @files
+    & (Join-Path $jdk ("bin/javac" + $javaSuffix)) --release $targetInfo.Release -proc:none -encoding UTF-8 -classpath $server -d $classes @files
     if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed' }
     if ($Target -eq 'allay') {
         Copy-Item -LiteralPath (Join-Path $source 'resources/plugin.json') -Destination $classes
@@ -65,7 +66,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $source 'resources/plugin.yml') -Destination $classes
     }
     $built = Join-Path $stage ($targetInfo.Name + '.jar')
-    & (Join-Path $jdk 'bin/jar.exe') --create --no-manifest --date=2020-01-01T00:00:00Z --file $built -C $classes .
+    & (Join-Path $jdk ("bin/jar" + $javaSuffix)) --create --no-manifest --date=2020-01-01T00:00:00Z --file $built -C $classes .
     if ($LASTEXITCODE -ne 0) { throw 'JAR packaging failed' }
     [IO.File]::Move($built, $output)
     Write-Output "Built $output"

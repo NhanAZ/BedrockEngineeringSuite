@@ -1,0 +1,17 @@
+name: GolemCIFixture
+main: GolemCIFixture\Fixture
+src-namespace-prefix: GolemCIFixture
+version: 1.0.0
+api: 5.0.0
+commands:
+  ci-check:
+    description: Open the CI confirmation form
+    permission: ci.fixture.command
+  ci-permission:
+    description: Report the fixture permission
+    permission: ci.fixture.command
+permissions:
+  ci.fixture.command:
+    default: true
+  ci.fixture.use:
+    default: false

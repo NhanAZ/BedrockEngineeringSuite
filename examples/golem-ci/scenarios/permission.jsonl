@@ -1,0 +1,10 @@
+{"id":"spawn","op":"spawn","args":{"name":"CIPermission","seed":42}}
+{"id":"deny","op":"deny","player":"CIPermission","args":{"permission":"ci.fixture.use"}}
+{"id":"clear-denied","op":"clearInbox","player":"CIPermission"}
+{"id":"denied","op":"command","player":"CIPermission","args":{"command":"ci-permission"}}
+{"id":"check-denied","op":"waitFor","player":"CIPermission","args":{"path":"messages","contains":"CI permission denied","ticks":100}}
+{"id":"grant","op":"grant","player":"CIPermission","args":{"permission":"ci.fixture.use"}}
+{"id":"clear-granted","op":"clearInbox","player":"CIPermission"}
+{"id":"granted","op":"command","player":"CIPermission","args":{"command":"ci-permission"}}
+{"id":"check-granted","op":"waitFor","player":"CIPermission","args":{"path":"messages","contains":"CI permission granted","ticks":100}}
+{"id":"cleanup","op":"reset"}

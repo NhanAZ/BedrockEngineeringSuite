@@ -1,0 +1,9 @@
+{"id":"spawn","op":"spawn","args":{"name":"CITest","seed":42}}
+{"id":"subscribe","op":"subscribe","args":{"class":"GolemCIFixture\\ConfirmedEvent"}}
+{"id":"open","op":"command","player":"CITest","args":{"command":"ci-check"}}
+{"id":"form","op":"waitFor","player":"CITest","args":{"path":"form.title","equals":"CI confirmation","ticks":100}}
+{"id":"clear","op":"clearInbox","player":"CITest"}
+{"id":"confirm","op":"clickButton","player":"CITest","args":{"button":"Confirm"}}
+{"id":"message","op":"waitFor","player":"CITest","args":{"path":"messages","contains":"CI confirmed","ticks":100}}
+{"id":"check-event","op":"events","args":{"after":0}}
+{"id":"cleanup","op":"reset"}

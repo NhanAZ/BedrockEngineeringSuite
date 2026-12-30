@@ -1,0 +1,5 @@
+{"id":"spawn","op":"spawn","args":{"name":"GreetingTest","seed":42}}
+{"id":"clear","op":"clearInbox","player":"GreetingTest"}
+{"id":"greet","op":"command","player":"GreetingTest","args":{"command":"greet"}}
+{"id":"check","op":"waitFor","player":"GreetingTest","args":{"path":"messages","contains":"Hello from GreetingPlugin","ticks":100}}
+{"id":"cleanup","op":"reset"}

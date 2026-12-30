@@ -1,0 +1,14 @@
+{
+  "pmmp": {
+    "repository": "https://github.com/pmmp/PocketMine-MP.git",
+    "revision": "6a7cc02e9dff59b69241aa0bcffdb9903ce86beb",
+    "name": "PocketMine-MP",
+    "version": "5.44.4+dev.9999"
+  },
+  "axolotl": {
+    "repository": "https://github.com/axolotl-pm/PocketMine-MP.git",
+    "revision": "31a62bd1ae75f2a41dc98f2b18da5fe367bf4f21",
+    "name": "Axolotl-PM",
+    "version": "5.53.1+dev.9999"
+  }
+}

@@ -1,0 +1,188 @@
+name: Golem CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bds:
+        description: Run the authenticated BDS check on an authorized self-hosted runner
+        type: boolean
+        default: false
+      failure_probe:
+        description: Deliberately fail the PocketMine scenario to verify CI reporting
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    name: Golem plugin · ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [pmmp, axolotl]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          tools: composer:2.8.12
+      - name: Fetch pinned PocketMine PHP runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o php.tar.gz https://github.com/pmmp/PHP-Binaries/releases/download/php-build-524/PHP-8.4-Linux-x86_64-PM5.tar.gz
+          echo '5b9a1a8f103f7b91670336495b531d9a75c05cca3bd544251a7b63d2124bcc6c  php.tar.gz' | sha256sum -c -
+          mkdir pm-php
+          tar -xzf php.tar.gz -C pm-php
+          printf '\nextension_dir="%s"\n' "$RUNNER_TEMP/pm-php/bin/php7/lib/php/extensions/no-debug-zts-20240924" >> pm-php/bin/php7/bin/php.ini
+      - name: Prepare pinned server and plugins
+        shell: pwsh
+        run: ./tools/prepare-golem-ci.ps1 -Directory "$env:RUNNER_TEMP/golem-prepared" -Target '${{ matrix.target }}'
+      - name: Build suite and test example runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          go build -o "$RUNNER_TEMP/bedrock-engineering-suite" ./cmd/bedrock-engineering-suite
+          python3 -m unittest discover -s examples/golem-ci -p 'test_run.py' -v
+      - name: Run plugin scenarios
+        shell: bash
+        env:
+          LD_LIBRARY_PATH: ${{ runner.temp }}/pm-php/bin/php7/lib
+          PHPRC: ${{ runner.temp }}/pm-php/bin/php7/bin/php.ini
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/pm-php/bin/php7/bin/php" tools/check-golem-ci-php.php
+          python3 examples/golem-ci/run.py \
+            --target '${{ matrix.target }}' \
+            --php "$RUNNER_TEMP/pm-php/bin/php7/bin/php" \
+            --server "$RUNNER_TEMP/golem-prepared/server-source/PocketMine-MP.phar" \
+            --plugins "$RUNNER_TEMP/golem-prepared/plugins" \
+            --suite "$RUNNER_TEMP/bedrock-engineering-suite" \
+            --suite-revision "$GITHUB_SHA" --output "$RUNNER_TEMP/golem-result" \
+            --summary "$GITHUB_STEP_SUMMARY"
+      - name: Verify deliberate failure and timeout handling
+        shell: bash
+        env:
+          LD_LIBRARY_PATH: ${{ runner.temp }}/pm-php/bin/php7/lib
+          PHPRC: ${{ runner.temp }}/pm-php/bin/php7/bin/php.ini
+          BES_GC_TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          export BES_GC_PHP="$RUNNER_TEMP/pm-php/bin/php7/bin/php"
+          export BES_GC_SERVER="$RUNNER_TEMP/golem-prepared/server-source/PocketMine-MP.phar"
+          export BES_GC_PLUGINS="$RUNNER_TEMP/golem-prepared/plugins"
+          export BES_GC_SUITE="$RUNNER_TEMP/bedrock-engineering-suite"
+          export BES_GC_WORK="$RUNNER_TEMP"
+          python3 -m unittest discover -s examples/golem-ci -p 'test_live.py' -v
+      - name: Exercise a failing CI job
+        if: github.event_name == 'workflow_dispatch' && inputs.failure_probe && matrix.target == 'pmmp'
+        shell: bash
+        env:
+          LD_LIBRARY_PATH: ${{ runner.temp }}/pm-php/bin/php7/lib
+          PHPRC: ${{ runner.temp }}/pm-php/bin/php7/bin/php.ini
+        run: |
+          set -euo pipefail
+          python3 examples/golem-ci/run.py --target pmmp \
+            --php "$RUNNER_TEMP/pm-php/bin/php7/bin/php" \
+            --server "$RUNNER_TEMP/golem-prepared/server-source/PocketMine-MP.phar" \
+            --plugins "$RUNNER_TEMP/golem-prepared/plugins" \
+            --suite "$RUNNER_TEMP/bedrock-engineering-suite" \
+            --manifest examples/golem-ci/failure-suite.json \
+            --output "$RUNNER_TEMP/golem-failure-probe" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Upload sanitized results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: golem-ci-${{ matrix.target }}
+          path: |
+            ${{ runner.temp }}/golem-result/report.json
+            ${{ runner.temp }}/golem-result/journal-summary.jsonl
+            ${{ runner.temp }}/golem-failure-probe/report.json
+            ${{ runner.temp }}/golem-failure-probe/journal-summary.jsonl
+          if-no-files-found: warn
+          retention-days: 7
+
+  network:
+    name: Golem loopback network
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Exercise local wire fixtures and capture verification
+        run: |
+          go test -count=1 -timeout 3m -run '^(TestCINetworkFixture|TestClientCapturesFormAndSendsActions)$' ./internal/golemnet
+          go test -count=1 -timeout 3m -run '^TestGolemNetworkWritesCanonicalCapture$' ./cmd/bedrock-engineering-suite
+          go test -count=1 -timeout 3m -run '^TestRunPacksOnlyCapturesUpstreamWithoutListener$' ./internal/proxy
+          go test -count=1 -timeout 3m -run '^TestPublicSession(CancellationAndTimeout|DisconnectAndLifetime)$' ./api/session/v1
+
+  pnx:
+    name: PowerNukkitX adapter conformance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build pinned PowerNukkitX and its Golem adapter
+        shell: pwsh
+        run: ./tools/prepare-golem-ci-pnx.ps1 -Directory "$env:RUNNER_TEMP/pnx" -JdkHome "$env:JAVA_HOME"
+      - name: Verify supported actions and event evidence
+        shell: pwsh
+        env:
+          BDP_GOLEM_TEST_PNX_SERVER: ${{ runner.temp }}/pnx/source/build/powernukkitx.jar
+          BDP_GOLEM_TEST_PNX_PLUGIN: ${{ runner.temp }}/pnx/GolemAgentPNX.jar
+        run: |
+          $env:BDP_GOLEM_TEST_PNX_JAVA = Join-Path $env:JAVA_HOME 'bin/java'
+          go test -count=1 -timeout 8m -run '^TestPinnedPowerNukkitXConformance$' -v ./internal/golem
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  bds:
+    name: Authorized BDS network
+    if: github.event_name == 'workflow_dispatch' && inputs.bds && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, bedrock-bds-authorized]
+    environment: bedrock-bds
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Run configured BDS test
+        shell: pwsh
+        env:
+          BES_BDS_NETWORK_TEST: '1'
+          BES_BDS_TEST_CATALOG: ${{ vars.BES_BDS_TEST_CATALOG }}
+        run: |
+          if (-not $env:BES_BDS_TEST_CATALOG) { throw 'Configure the authorized local BDS catalog.' }
+          go test ./internal/golemnet -run '^TestBDSNetwork$' -count=1 -timeout 6m -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

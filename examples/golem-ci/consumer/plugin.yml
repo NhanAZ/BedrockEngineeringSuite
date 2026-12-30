@@ -1,0 +1,12 @@
+name: GreetingPlugin
+main: GreetingPlugin\Main
+src-namespace-prefix: GreetingPlugin
+version: 1.0.0
+api: 5.0.0
+commands:
+  greet:
+    description: Send a greeting
+    permission: greeting.use
+permissions:
+  greeting.use:
+    default: true

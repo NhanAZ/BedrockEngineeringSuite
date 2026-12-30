@@ -1,0 +1,81 @@
+name: Plugin tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: plugin
+          persist-credentials: false
+      - name: Validate suite pin
+        shell: bash
+        env:
+          BES_REVISION: ${{ vars.BES_REVISION }}
+        run: '[[ "$BES_REVISION" =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: NhanAZ/BedrockEngineeringSuite
+          ref: ${{ vars.BES_REVISION }}
+          path: suite
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: suite/go.mod
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          tools: composer:2.8.12
+      - name: Build plugin and suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -d phar.readonly=0 plugin/build.php "$RUNNER_TEMP/GreetingPlugin.phar"
+          cd suite
+          go build -o "$RUNNER_TEMP/bes" ./cmd/bedrock-engineering-suite
+      - name: Prepare server
+        shell: pwsh
+        run: ./suite/tools/prepare-golem-ci.ps1 -Directory "$env:RUNNER_TEMP/prepared" -Target pmmp
+      - name: Fetch pinned server PHP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o php.tar.gz https://github.com/pmmp/PHP-Binaries/releases/download/php-build-524/PHP-8.4-Linux-x86_64-PM5.tar.gz
+          echo '5b9a1a8f103f7b91670336495b531d9a75c05cca3bd544251a7b63d2124bcc6c  php.tar.gz' | sha256sum -c -
+          mkdir pm-php
+          tar -xzf php.tar.gz -C pm-php
+          printf '\nextension_dir="%s"\n' "$RUNNER_TEMP/pm-php/bin/php7/lib/php/extensions/no-debug-zts-20240924" >> pm-php/bin/php7/bin/php.ini
+      - name: Run plugin scenario
+        shell: bash
+        env:
+          LD_LIBRARY_PATH: ${{ runner.temp }}/pm-php/bin/php7/lib
+          PHPRC: ${{ runner.temp }}/pm-php/bin/php7/bin/php.ini
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/pm-php/bin/php7/bin/php" suite/tools/check-golem-ci-php.php
+          python3 suite/examples/golem-ci/run.py \
+            --server "$RUNNER_TEMP/prepared/server-source/PocketMine-MP.phar" \
+            --plugins "$RUNNER_TEMP/prepared/plugins" --suite "$RUNNER_TEMP/bes" \
+            --php "$RUNNER_TEMP/pm-php/bin/php7/bin/php" --target pmmp \
+            --plugin "$RUNNER_TEMP/GreetingPlugin.phar" --manifest "$GITHUB_WORKSPACE/plugin/ci/suite.json" \
+            --suite-revision "$(git -C suite rev-parse HEAD)" --output "$RUNNER_TEMP/result" \
+            --summary "$GITHUB_STEP_SUMMARY"
+      - name: Upload sanitized results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: golem-plugin-result
+          path: |
+            ${{ runner.temp }}/result/report.json
+            ${{ runner.temp }}/result/journal-summary.jsonl
+          if-no-files-found: warn
+          retention-days: 7

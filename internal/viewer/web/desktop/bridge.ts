@@ -69,6 +69,27 @@ export type Request = {
   ExternalVerifier?: boolean;
   BedrockVersion?: string;
 };
+export type WorldMapResponse = {
+  world: {
+    dimension: number;
+    dimensions: number[];
+    center: [number, number];
+    min_chunk: [number, number];
+    window_chunks: number;
+    unknown_pixels: number;
+    air_pixels: number;
+    unresolved_palette_pixels: number;
+    outside_sections: number;
+    sections: number;
+    applied: number;
+    skipped_flows: number;
+    issues: number;
+    image: string;
+  };
+  sequence: number;
+  pending: boolean;
+  status: string;
+};
 export type Picker = "dir" | "save" | "file";
 type Bridge = {
   Setup(): Promise<Setup>;
@@ -90,6 +111,8 @@ type Bridge = {
   Pick(mode: Picker, name: string): Promise<string>;
   OpenCapture(path: string, live: boolean): Promise<void>;
   CloseCapture(): Promise<void>;
+  WorldMap(path: string, dimension: number, centered: boolean, x: number, z: number): Promise<WorldMapResponse>;
+  CloseWorldMap(): Promise<void>;
   Start(request: Request): Promise<void>;
   Status(): Promise<Status>;
   Send(line: string): Promise<void>;

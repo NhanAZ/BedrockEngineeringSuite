@@ -13,6 +13,7 @@ Release entries keep the product name used for that version.
 
 ### Added
 
+- Show a live, bounded top-down view of observed terrain in the desktop workspace. Unknown areas and unresolved block palettes remain visible.
 - Record frames from an explicitly selected local interface with the separately installed dumpcap backend. Preserve link-layer bytes, source timestamps and truncation metadata.
 - Select the bundled Bedrock profile with the CLI's global `--bedrock-version` option. The version output shows its profile ID, channel and protocol.
 - Select installed Bedrock profiles in desktop Settings. Configured builds can inspect signed runtime manifests and install the selected platform build.

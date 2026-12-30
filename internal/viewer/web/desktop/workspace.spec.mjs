@@ -23,6 +23,7 @@ async function setup(page) {
   });
   await page.addInitScript(() => {
     window.runs = [];
+    window.mapCalls = [];
     let max = false;
     window.actions = [];
     window.runtime = {
@@ -128,6 +129,20 @@ async function setup(page) {
           },
           OpenCapture: async () => {},
           CloseCapture: async () => {},
+          WorldMap: async (path, dimension, centered, x, z) => {
+            window.mapCalls.push({ path, dimension, centered, x, z });
+            return {
+              world: {
+                dimension, dimensions: [0, 1], center: centered ? [x, z] : [0, 0],
+                min_chunk: centered ? [x - 4, z - 4] : [-4, -4], window_chunks: 8,
+                unknown_pixels: 16383, air_pixels: 0, unresolved_palette_pixels: 1,
+                outside_sections: 0, sections: 1, applied: 2, skipped_flows: 0, issues: 0,
+                image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+              },
+              sequence: 12, pending: false, status: "open",
+            };
+          },
+          CloseWorldMap: async () => {},
           Pick: async () => "",
         },
       },
@@ -164,6 +179,22 @@ test("desktop navigation and packet inspector use the same viewer API", async ({
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
+  expect(errors).toEqual([]);
+});
+
+test("observed world map follows the selected capture without starting a task", async ({ page }) => {
+  const errors = await setup(page);
+  await page.getByRole("button", { name: "Observed world map" }).click();
+  await expect(page.getByRole("img", { name: "Top-down map of observed terrain" })).toBeVisible();
+  await expect(page.getByText("Observed dimensions · 0, 1")).toBeVisible();
+  await page.getByRole("button", { name: "East" }).click();
+  await expect.poll(() => page.evaluate(() => window.mapCalls.at(-1))).toMatchObject({
+    path: "C:\\Sessions\\sample", dimension: 0, centered: true, x: 8, z: 0,
+  });
+  await page.getByLabel("Dimension ID").fill("1");
+  await expect.poll(() => page.evaluate(() => window.mapCalls.at(-1))).toMatchObject({ dimension: 1, centered: false });
+  await expect(page.getByText(/unresolved palette/)).toBeVisible();
+  expect(await page.evaluate(() => window.runs)).toEqual([]);
   expect(errors).toEqual([]);
 });
 

@@ -54,6 +54,7 @@ import { Fields, TaskPanel, CopyText, type Server as Target } from "./controls";
 import { groups, build, defaults, withBedrockProfile, mcpHostConfiguration, type Values } from "./forms";
 import { Landscape } from "./landscape";
 import { BDSPanel } from "./bds";
+import { LiveMapPanel } from "./live-map";
 import "./style.css";
 
 const navigation: [string, [string, string, LucideIcon][]][] = [
@@ -64,6 +65,7 @@ const navigation: [string, [string, string, LucideIcon][]][] = [
       ["run", "Proxy", Network],
       ["captures", "Captures", GalleryVerticalEnd],
       ["viewer", "Packet viewer", Layers],
+      ["live-map", "Observed world map", Box],
     ],
   ],
   [
@@ -1076,6 +1078,8 @@ function Workspace() {
     ({ login: "Sign in", rename: "Rename account", help: "CLI help" } as Values)[page];
   const content = () => {
     switch (page) {
+      case "live-map":
+        return <LiveMapPanel sessions={sessions} active={status.Running ? status.Path : ""} />;
       case "home":
         return dashboard();
       case "viewer":

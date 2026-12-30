@@ -76,3 +76,21 @@ Use **Ctrl+K** to find a tool and **Ctrl+Enter** to send interactive input. The 
 - The WebView profile retains the theme and saved server shortcuts locally. The accounts list displays labels, cache state and expiry. Task output, process arguments, capture paths and MCP configurations may contain sensitive data. Do not put secrets in a single command-line request. Prefer an input file or interactive input.
 - The task preview retains the last 96 KiB and indicates clipping. **Save full output** directs stdout to a temporary file in the destination directory and publishes it under a new name only after success. Diagnostics remain in the panel. This limit does not sample or truncate the original capture.
 - The desktop app preserves the existing [CLI behavior](cli.md) and [capture privacy guidance](../README.md). Keep raw data, decrypted assets, private reports and account state out of source control.
+
+## Observed world map
+
+Open **Observed world map** in the workspace and select a native capture from
+the library or browse to its directory. An active recording is followed as its
+events arrive. The map reads the capture locally and makes no server requests.
+
+Choose a dimension ID or pan by one eight-chunk window. Follow latest centers
+the view on the latest newly observed section in that dimension. The map shows
+the highest observed primary-layer cell in each column. It cannot infer
+unobserved terrain or establish that a visible cell is the actual surface.
+
+Checkerboard marks unknown columns. Blue marks explicitly observed all-air
+sections. Other colors distinguish observed network IDs whose block identities
+remain unresolved without a verified palette. Custom blocks and air within
+unresolved palettes are therefore not identified by name. The view reports
+sections outside its window, skipped flows and reconstruction issues. It follows
+the first primary-client flow and does not combine connections or subclients.

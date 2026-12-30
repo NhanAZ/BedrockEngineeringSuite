@@ -38,6 +38,7 @@ type Desktop struct {
 	bdsManager   *bds.Manager
 	bdsRoot      string
 	bdsClosed    bool
+	liveWorld    liveWorldManager
 }
 
 func main() {
@@ -84,6 +85,9 @@ func (d *Desktop) beforeClose(ctx context.Context) bool {
 		_, _ = runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.InfoDialog, Title: "Task in progress", Message: "Stop the active task or wait for it to finish before closing Bedrock Engineering Suite."})
 	} else if err := d.closeBDS(); err != nil {
 		_, _ = runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.WarningDialog, Title: "BDS shutdown", Message: err.Error()})
+	}
+	if !busy {
+		d.CloseWorldMap()
 	}
 	return busy
 }

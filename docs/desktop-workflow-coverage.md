@@ -10,6 +10,7 @@ execution status is recorded in the [platform guide](desktop-platforms.md).
 | `run`, including packs-only and capture settings | Proxy and Resource packs | Available |
 | `login`, `accounts`, `use`, `rename`, `logout` | Accounts and task output | Available |
 | `view`, live or closed capture | Packet viewer, embedded or browser | Available |
+| Observed terrain in a native capture | Observed world map | Available for the primary client flow |
 | `inspect`, filters and world exports | Analysis & export and World export | Available |
 | `verify`, `analyze`, `explain`, `export` | Analysis & export, save full output | Available |
 | `import` from ProxyPass or BTCP | Import capture | Available |

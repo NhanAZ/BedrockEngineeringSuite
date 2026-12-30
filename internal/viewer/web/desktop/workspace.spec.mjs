@@ -137,6 +137,11 @@ async function setup(page) {
                 min_chunk: centered ? [x - 4, z - 4] : [-4, -4], window_chunks: 8,
                 unknown_pixels: 16383, air_pixels: 0, unresolved_palette_pixels: 1,
                 outside_sections: 0, sections: 1, applied: 2, skipped_flows: 0, issues: 0,
+                evicted_pixels: window.mapEvictions ? 256 : 0, recent_issues: null,
+                section_evictions: window.mapEvictions ? 1 : 0, blob_evictions: 0,
+                forgotten_areas: 0, evicted_in_view: window.mapEvictions ? 1 : 0, resident_sections: 1, resident_layers: 1,
+                blob_bytes: 0, section_limit: 512, layer_limit: 512, blob_byte_limit: 16777216,
+                blob_limit: 1024, marker_limit: 1024,
                 image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
               },
               sequence: 12, pending: false, status: "open",
@@ -193,7 +198,10 @@ test("observed world map follows the selected capture without starting a task", 
   });
   await page.getByLabel("Dimension ID").fill("1");
   await expect.poll(() => page.evaluate(() => window.mapCalls.at(-1))).toMatchObject({ dimension: 1, centered: false });
-  await expect(page.getByText(/unresolved palette/)).toBeVisible();
+  await page.evaluate(() => { window.mapEvictions = true; });
+  await page.getByRole("button", { name: "North" }).click();
+  await expect(page.getByText(/Live cache evictions · 1 sections/)).toBeVisible();
+  await expect(page.getByText(/unresolved network IDs/)).toBeVisible();
   expect(await page.evaluate(() => window.runs)).toEqual([]);
   expect(errors).toEqual([]);
 });

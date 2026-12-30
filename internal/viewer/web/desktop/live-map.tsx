@@ -17,8 +17,10 @@ export function LiveMapPanel({ sessions, active }: { sessions: Session[]; active
     setError("");
     if (!path) { void bridge.CloseWorldMap(); return; }
     const poll = async () => {
+      let delay = 2000;
       try {
         const value = await bridge.WorldMap(path, dimension, center !== null, center?.[0] ?? 0, center?.[1] ?? 0);
+        if (value.pending) delay = 100;
         if (!stopped) {
           setResult(value);
           setError("");
@@ -26,7 +28,7 @@ export function LiveMapPanel({ sessions, active }: { sessions: Session[]; active
       } catch (e) {
         if (!stopped) setError(String(e));
       }
-      if (!stopped) timer = window.setTimeout(() => void poll(), 2000);
+      if (!stopped) timer = window.setTimeout(() => void poll(), delay);
     };
     void poll();
     return () => { stopped = true; window.clearTimeout(timer); };
@@ -76,9 +78,19 @@ export function LiveMapPanel({ sessions, active }: { sessions: Session[]; active
         <img src={world.image} alt="Top-down map of observed terrain" width={384} height={384}
           style={{ imageRendering: "pixelated", maxWidth: "100%", background: "#303030" }} />
         <p>Chunk window · {world.min_chunk.join(", ")} · {world.window_chunks} × {world.window_chunks}</p>
-        <p>Checkerboard · unknown. Blue · observed air. Color · observed network ID with unresolved palette.</p>
-        <p>{world.unknown_pixels} unknown · {world.air_pixels} air · {world.unresolved_palette_pixels} unresolved pixels</p>
+        <p>Gray · unknown. Brown · recently evicted. Blue · observed air. Other colors · unresolved network IDs.</p>
+        <p>{world.unknown_pixels} unknown · {world.evicted_pixels} evicted · {world.air_pixels} air · {world.unresolved_palette_pixels} unresolved pixels</p>
         <p>{world.outside_sections} sections outside the view · {world.skipped_flows} other-flow events skipped · {world.issues} reconstruction issues</p>
+        <p>{world.resident_sections}/{world.section_limit} sections · {world.resident_layers}/{world.layer_limit} layers · {world.blob_bytes.toLocaleString()}/{world.blob_byte_limit.toLocaleString()} cache bytes</p>
+        {!!(world.section_evictions || world.blob_evictions) && <p role="status">
+          Live cache evictions · {world.section_evictions} sections · {world.blob_evictions} blobs.
+          {" "}{world.evicted_in_view} marked sections in this view · {world.forgotten_areas} older markers discarded.
+          {" "}Original events remain in the capture.
+        </p>}
+        {!!world.recent_issues?.length && <details>
+          <summary>Recent reconstruction issues</summary>
+          <ul>{world.recent_issues.map((issue, index) => <li key={index}>Event {issue.sequence} · {issue.reason}</li>)}</ul>
+        </details>}
         <p role="status">Capture {result.status} · event {result.sequence}{result.pending ? " · catching up" : ""}</p>
         <div className="actions">
           <Button variant="outline" onClick={() => pan(-world.window_chunks, 0)}>West</Button>

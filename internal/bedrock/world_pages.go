@@ -191,6 +191,9 @@ func (w *World) cacheData(hash uint64, c cachedSection) ([]byte, error) {
 func (w *World) rememberBlob(in *worldInput, hash uint64, data []byte) error {
 	key := cacheKey{in.flow, hash}
 	if old, ok := w.cache[key]; ok {
+		if w.live != nil {
+			w.live.blobs.touch(key)
+		}
 		previous, err := w.cacheData(hash, old)
 		if err != nil {
 			return err
@@ -199,6 +202,12 @@ func (w *World) rememberBlob(in *worldInput, hash uint64, data []byte) error {
 			old.conflict = true
 			w.cache[key] = old
 			in.problem = "conflicting payloads for a declared cache hash"
+		}
+		return nil
+	}
+	if w.live != nil {
+		if !w.storeLiveBlob(key, data, in.sequence) {
+			in.problem = "cache blob exceeds live map byte limit"
 		}
 		return nil
 	}

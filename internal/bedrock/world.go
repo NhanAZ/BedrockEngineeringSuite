@@ -78,6 +78,7 @@ type worldInput struct {
 // World retains a bounded selection so a later cache response can supply an
 // earlier base section without overwriting intervening block updates.
 type World struct {
+	live                                                *liveLimits
 	imported                                            bool
 	transactions                                        []json.RawMessage
 	transactionBytes, correctedCounts, unresolvedCounts int
@@ -340,6 +341,7 @@ func (w *World) add(e capture.Event, c *capture.Cursor) error {
 }
 
 func (w *World) get(k sectionKey) *sectionState {
+	w.touchLiveSection(k)
 	if s := w.sections[k]; s != nil {
 		if s.lastSource != len(w.sources) {
 			w.overlaid++
@@ -358,6 +360,13 @@ func (w *World) get(k sectionKey) *sectionState {
 
 func (w *World) layer(s *sectionState, id uint32) *blockLayer {
 	if s.Layers[id] == nil {
+		if w.live != nil {
+			for w.layers >= w.live.layerLimit {
+				if !w.evictLiveSection(&s.sectionKey) {
+					break
+				}
+			}
+		}
 		w.layers++
 		s.Layers[id] = new(blockLayer)
 	}
@@ -365,6 +374,9 @@ func (w *World) layer(s *sectionState, id uint32) *blockLayer {
 }
 
 func (w *World) patch(in worldInput, dim int32, pos protocol.BlockPos, layer, rid uint32) error {
+	if w.live != nil && layer >= 8 {
+		return errors.New("live map supports at most eight layers per section")
+	}
 
 	k := sectionKey{in.flow, dim, [3]int32{pos[0] >> 4, pos[1] >> 4, pos[2] >> 4}}
 	if w.pages != nil && layer > 1 {
@@ -414,6 +426,9 @@ func (w *World) checkLimits() error {
 	} else if w.layers > 1024 {
 		return worldLimit("resident_layers", int64(w.layers), 1024, "layers")
 	}
+	if w.live != nil {
+		reads = 4096
+	}
 	for _, b := range [...]bound{
 		{"sections", "sections", int64(len(w.order)), sections},
 		{"biome_sections", "sections", int64(len(w.biomeOrder)), biomes},
@@ -428,6 +443,11 @@ func (w *World) checkLimits() error {
 
 func (w *World) replace(in worldInput, k sectionKey, layers []*[sectionVolume]uint32, cache uint64, air bool) {
 	s := w.get(k)
+	if w.live != nil {
+		// A complete section replacement supersedes its evicted observation.
+		// A single block patch does not restore the rest of the section.
+		w.live.evicted.remove(k)
+	}
 	w.layers -= len(s.Layers)
 	clear(s.Layers)
 	clear(s.actors)
@@ -446,19 +466,30 @@ func (w *World) replace(in worldInput, k sectionKey, layers []*[sectionVolume]ui
 }
 
 func (w *World) issue(in worldInput, reason string) {
+	if w.live != nil {
+		w.liveIssue(in, reason)
+		return
+	}
 	w.issues = append(w.issues, worldIssue{in.sequence, reason})
 }
 
 func (w *World) tail(in worldInput, n int) {
+	if w.live != nil {
+		return
+	}
 	if n > 0 {
 		w.tails = append(w.tails, worldTail{in.sequence, n})
 	}
 }
 
 func (w *World) cached(in worldInput, hash uint64) (*bytes.Reader, uint64, error) {
-	c, ok := w.cache[cacheKey{in.flow, hash}]
+	key := cacheKey{in.flow, hash}
+	c, ok := w.cache[key]
 	if !ok || c.conflict {
 		return nil, 0, fmt.Errorf("missing or ambiguous cache hash %d", hash)
+	}
+	if w.live != nil {
+		w.live.blobs.touch(key)
 	}
 	data, err := w.cacheData(hash, c)
 	if err != nil {
@@ -499,6 +530,9 @@ func (w *World) column(in worldInput, p *packet.LevelChunk) error {
 			w.tail(in, data.Len())
 		}
 		w.replace(in, sectionKey{in.flow, p.Dimension, [3]int32{p.Position[0], y, p.Position[1]}}, layers, source, false)
+	}
+	if w.live != nil {
+		return nil
 	}
 	return w.columnBiomes(in, p, r)
 }
@@ -541,7 +575,9 @@ func (w *World) sub(in worldInput, p *packet.SubChunk, entry protocol.SubChunkEn
 		w.tail(in, r.Len())
 		r = bytes.NewReader(raw)
 	}
-	w.actorTail(r, in, k.Dimension, &k, nil)
+	if w.live == nil {
+		w.actorTail(r, in, k.Dimension, &k, nil)
+	}
 	return nil
 }
 

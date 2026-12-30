@@ -88,9 +88,21 @@ the view on the latest newly observed section in that dimension. The map shows
 the highest observed primary-layer cell in each column. It cannot infer
 unobserved terrain or establish that a visible cell is the actual surface.
 
-Checkerboard marks unknown columns. Blue marks explicitly observed all-air
-sections. Other colors distinguish observed network IDs whose block identities
+Gray marks unknown columns. Brown marks columns with recently evicted
+observations. Blue marks explicitly observed all-air sections. Other colors
+distinguish observed network IDs whose block identities
 remain unresolved without a verified palette. Custom blocks and air within
 unresolved palettes are therefore not identified by name. The view reports
 sections outside its window, skipped flows and reconstruction issues. It follows
 the first primary-client flow and does not combine connections or subclients.
+
+The live view retains up to 512 sections and 512 block layers. It evicts the
+least recently observed sections when either limit is reached. Cached section
+blobs are limited to 1,024 entries and 16 MiB. A missing cached blob leaves
+the affected section unresolved. The view retains up to 1,024 eviction markers
+and 64 recent issues. Older markers can be forgotten, so gray can also include
+areas whose markers have expired. A partial block update cannot restore an
+evicted section's other cells. Each event is limited to 4,096 section reads.
+The panel reports evictions, forgotten markers and reconstruction issues.
+These limits apply to the live view only. The canonical capture retains the
+original events and blobs for later inspection.

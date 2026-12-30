@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -31,6 +30,7 @@ func NewLiveWorld(m capture.Manifest) (*LiveWorld, error) {
 	if err != nil {
 		return nil, err
 	}
+	w.live = newLiveLimits()
 	return &LiveWorld{world: w}, nil
 }
 
@@ -80,41 +80,54 @@ func (l *LiveWorld) Add(e capture.Event, cursor *capture.Cursor) error {
 	defer func() {
 		w.inputs = nil
 		w.budget = 0
+		w.work = 0
 	}()
+	w.work = 0
 	if err := w.add(e, cursor); err != nil {
 		return err
 	}
 	for _, in := range w.inputs {
 		in.local = nil
 		if err := w.apply(in); err != nil {
-			var limit *WorldLimitError
-			if errors.As(err, &limit) {
-				return err
-			}
 			w.issue(in, err.Error())
 		}
 	}
 	l.applied++
+	w.work = 0
 	return w.checkLimits()
 }
 
 // LiveMap describes a bounded top-down view of the highest observed primary
 // layer cells. Network IDs have no verified block names without a palette.
 type LiveMap struct {
-	Dimension        int32    `json:"dimension"`
-	Dimensions       []int32  `json:"dimensions"`
-	Center           [2]int32 `json:"center"`
-	MinChunk         [2]int32 `json:"min_chunk"`
-	WindowChunks     int      `json:"window_chunks"`
-	UnknownPixels    int      `json:"unknown_pixels"`
-	AirPixels        int      `json:"air_pixels"`
-	UnresolvedPixels int      `json:"unresolved_palette_pixels"`
-	OutsideSections  int      `json:"outside_sections"`
-	Sections         int      `json:"sections"`
-	Applied          uint64   `json:"applied"`
-	SkippedFlows     uint64   `json:"skipped_flows"`
-	Issues           int      `json:"issues"`
-	Image            string   `json:"image"`
+	Dimension        int32        `json:"dimension"`
+	Dimensions       []int32      `json:"dimensions"`
+	Center           [2]int32     `json:"center"`
+	MinChunk         [2]int32     `json:"min_chunk"`
+	WindowChunks     int          `json:"window_chunks"`
+	UnknownPixels    int          `json:"unknown_pixels"`
+	EvictedPixels    int          `json:"evicted_pixels"`
+	AirPixels        int          `json:"air_pixels"`
+	UnresolvedPixels int          `json:"unresolved_palette_pixels"`
+	OutsideSections  int          `json:"outside_sections"`
+	Sections         int          `json:"sections"`
+	Applied          uint64       `json:"applied"`
+	SkippedFlows     uint64       `json:"skipped_flows"`
+	Issues           uint64       `json:"issues"`
+	RecentIssues     []worldIssue `json:"recent_issues"`
+	SectionEvictions uint64       `json:"section_evictions"`
+	BlobEvictions    uint64       `json:"blob_evictions"`
+	ForgottenAreas   uint64       `json:"forgotten_areas"`
+	EvictedInView    int          `json:"evicted_in_view"`
+	ResidentSections int          `json:"resident_sections"`
+	ResidentLayers   int          `json:"resident_layers"`
+	BlobBytes        int          `json:"blob_bytes"`
+	SectionLimit     int          `json:"section_limit"`
+	LayerLimit       int          `json:"layer_limit"`
+	BlobByteLimit    int          `json:"blob_byte_limit"`
+	BlobLimit        int          `json:"blob_limit"`
+	MarkerLimit      int          `json:"marker_limit"`
+	Image            string       `json:"image"`
 }
 
 // Map returns a fixed-size view centered on the latest observed section in
@@ -122,15 +135,30 @@ type LiveMap struct {
 func (l *LiveWorld) Map(ctx context.Context, dimension int32, center *[2]int32) (LiveMap, error) {
 	w := l.world
 	m := LiveMap{Dimension: dimension, WindowChunks: liveWindowChunks, Applied: l.applied,
-		SkippedFlows: l.skipped, Issues: len(w.issues), Dimensions: []int32{}}
+		SkippedFlows: l.skipped, Issues: w.live.issues, Dimensions: []int32{},
+		SectionEvictions: w.live.sectionEvictions, BlobEvictions: w.live.blobEvictions,
+		ForgottenAreas: w.live.forgotten, ResidentSections: len(w.sections), ResidentLayers: w.layers,
+		BlobBytes: w.live.blobBytes, SectionLimit: w.live.sectionLimit, LayerLimit: w.live.layerLimit,
+		BlobByteLimit: w.live.blobByteLimit, BlobLimit: w.live.blobLimit, MarkerLimit: w.live.tombstoneLimit}
+	if len(w.issues) > 0 {
+		m.RecentIssues = slices.Clone(w.issues[max(0, len(w.issues)-5):])
+	}
 	dims := map[int32]bool{}
 	var sections []*sectionState
 	for _, s := range w.order {
 		dims[s.Dimension] = true
 		if s.Dimension == dimension {
 			sections = append(sections, s)
-			m.Center = [2]int32{s.Position[0], s.Position[2]}
 		}
+	}
+	for e := w.live.sections.newest; e != nil; e = e.prev {
+		if e.key.Dimension == dimension {
+			m.Center = [2]int32{e.key.Position[0], e.key.Position[2]}
+			break
+		}
+	}
+	for e := w.live.evicted.oldest; e != nil; e = e.next {
+		dims[e.key.Dimension] = true
 	}
 	for d := range dims {
 		m.Dimensions = append(m.Dimensions, d)
@@ -206,6 +234,31 @@ func (l *LiveWorld) Map(ctx context.Context, dimension int32, center *[2]int32) 
 			}
 		}
 	}
+	// Recent evictions mark only otherwise unknown columns. Resident cells
+	// remain visible, and the section count still indicates missing coverage.
+	for e := w.live.evicted.oldest; e != nil; e = e.next {
+		k := e.key
+		x := int64(k.Position[0]) - int64(m.MinChunk[0])
+		z := int64(k.Position[2]) - int64(m.MinChunk[1])
+		if k.Dimension != dimension || x < 0 || z < 0 || x >= liveWindowChunks || z >= liveWindowChunks {
+			continue
+		}
+		m.EvictedInView++
+		for bx := range 16 {
+			for bz := range 16 {
+				px, pz := int(x)*16+bx, int(z)*16+bz
+				index := pz*size + px
+				if kinds[index] == 0 {
+					kinds[index] = 3
+					c := color.RGBA{112, 66, 28, 255}
+					if (px/8+pz/8)%2 != 0 {
+						c = color.RGBA{151, 89, 38, 255}
+					}
+					img.SetRGBA(px, pz, c)
+				}
+			}
+		}
+	}
 	for _, kind := range kinds {
 		switch kind {
 		case 0:
@@ -214,6 +267,8 @@ func (l *LiveWorld) Map(ctx context.Context, dimension int32, center *[2]int32) 
 			m.AirPixels++
 		case 2:
 			m.UnresolvedPixels++
+		case 3:
+			m.EvictedPixels++
 		}
 	}
 	var encoded bytes.Buffer

@@ -77,6 +77,7 @@ export type WorldMapResponse = {
     min_chunk: [number, number];
     window_chunks: number;
     unknown_pixels: number;
+    evicted_pixels: number;
     air_pixels: number;
     unresolved_palette_pixels: number;
     outside_sections: number;
@@ -84,6 +85,19 @@ export type WorldMapResponse = {
     applied: number;
     skipped_flows: number;
     issues: number;
+    recent_issues: { sequence: number; reason: string }[] | null;
+    section_evictions: number;
+    blob_evictions: number;
+    forgotten_areas: number;
+    evicted_in_view: number;
+    resident_sections: number;
+    resident_layers: number;
+    blob_bytes: number;
+    section_limit: number;
+    layer_limit: number;
+    blob_byte_limit: number;
+    blob_limit: number;
+    marker_limit: number;
     image: string;
   };
   sequence: number;

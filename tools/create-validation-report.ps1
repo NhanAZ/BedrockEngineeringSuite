@@ -12,7 +12,9 @@ param(
     [Parameter(Mandatory)]
     [string[]]$Check,
     [Parameter(Mandatory)]
-    [string]$Output
+    [string]$Output,
+    [string]$ServerBuild = "",
+    [string]$ServerBuildEvidence = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -189,6 +191,40 @@ try {
     $captureManifest = Get-Content -LiteralPath (Join-Path $capturePath "manifest.json") -Raw | ConvertFrom-Json
     $captureOptions = Get-ObjectProperty $captureManifest "options" @{}
     $captureValues = Get-ObjectProperty $captureOptions "values" @{}
+    $profileId = [string](Get-ObjectProperty $captureValues "bedrock_profile_id" "")
+    $profile = $null
+    if ($profileId -ne "") {
+        $gameVersion = [string](Get-ObjectProperty $captureValues "game_version" "")
+        $protocolId = [string](Get-ObjectProperty $captureValues "protocol_id" "")
+        $runtimeId = [string](Get-ObjectProperty $captureValues "suite_runtime_id" "")
+        $decoderRevision = [string](Get-ObjectProperty $captureValues "decoder_revision" "")
+        if ($profileId -notmatch '^(stable|preview)-[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$' -or
+            $gameVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$' -or
+            -not $profileId.EndsWith("-" + $gameVersion, [StringComparison]::Ordinal) -or
+            $protocolId -notmatch '^[1-9][0-9]{0,9}$' -or
+            ($runtimeId -ne "" -and $runtimeId -notmatch '^[a-z0-9][a-z0-9._-]{0,95}$') -or
+            ($decoderRevision -ne "" -and $decoderRevision -notmatch '^([0-9a-f]{40}|[0-9a-f]{64})$')) {
+            throw "Capture has invalid Bedrock profile metadata."
+        }
+        $profile = [ordered]@{
+            profile_id = $profileId
+            game_version = $gameVersion
+            protocol = $protocolId
+            runtime_id = $runtimeId
+            decoder_revision = $decoderRevision
+        }
+    }
+    $serverBuildRecord = [ordered]@{ status = "not_observed"; build = ""; evidence = "" }
+    if ($ServerBuild -ne "" -or $ServerBuildEvidence -ne "") {
+        $evidenceUri = $null
+        if ($ServerBuild -notmatch '^[A-Za-z0-9][A-Za-z0-9._+-]{0,79}$' -or
+            -not [Uri]::TryCreate($ServerBuildEvidence, [UriKind]::Absolute, [ref]$evidenceUri) -or
+            $evidenceUri.Scheme -ne "https" -or $evidenceUri.UserInfo -ne "" -or
+            $evidenceUri.Query -ne "" -or $evidenceUri.Fragment -ne "") {
+            throw "A server build requires an exact build ID and a public HTTPS evidence URL without credentials, query or fragment."
+        }
+        $serverBuildRecord = [ordered]@{ status = "operator_verified"; build = $ServerBuild; evidence = $ServerBuildEvidence }
+    }
     $artifactFormat = [string](Get-ObjectProperty $captureValues "automatic_artifacts" "")
     if ($artifactFormat -ne "") {
         $artifactComplete = $false
@@ -229,6 +265,8 @@ try {
         tested_revision = $commit
         binary_version = [string](Get-ObjectProperty $build "version" "")
         target_server = $Server.Trim()
+        bedrock_profile = $profile
+        server_build = $serverBuildRecord
         capture = [ordered]@{
             id = [string](Get-ObjectProperty $analysis "capture_id" "")
             started_at = ConvertTo-IsoTimestamp (Get-ObjectProperty $analysis "started_at" "")

@@ -1,5 +1,9 @@
 # Real-world validation workflow
 
+The [release build evidence](release-build-evidence.md) identifies the tested
+client and suite revisions and explains how to record independently verified
+server builds. Historical reports remain unchanged.
+
 Automated tests establish that the implementation matches local expectations. They do not establish that those expectations match live Minecraft Bedrock servers. Runtime, networking, protocol, authentication, session, resource-pack, capture, encoding, and decoding changes need the scoped development evidence below. Official releases use authenticated sessions driven by the Go Golem network client. A release session completes offered packs, reaches lobby spawn, and closes immediately. Verify bidirectional decoded traffic and capture integrity after closure. A retail Minecraft client is not required, and CLI evidence does not establish rendering or visible gameplay.
 
 Changes that can affect the local web viewer have an additional same-change requirement. The commit must include the viewer asset and HTTP integration tests and the embedded JavaScript syntax check. Presentation or interaction changes must also be smoke-tested in a browser from a clean committed build. Use [`web-validation.md`](web-validation.md) for the exact scope and checklist.

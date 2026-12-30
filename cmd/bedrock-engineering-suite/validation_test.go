@@ -73,7 +73,7 @@ func TestValidationReportRequiresCompleteArtifactFolders(t *testing.T) {
 		t.Fatal(err)
 	}
 	commit := strings.Repeat("a", 40)
-	for _, name := range []string{"legacy", "complete", "missing", "open", "errors", "wrong_revision", "wrong_capture", "wrong_sequence", "invalid_json", "cli_complete", "cli_minimal", "cli_missing_auth", "cli_packs_only", "cli_blocking_error", "enchanted_flexible_complete", "enchanted_minimal", "enchanted_not_applicable", "enchanted_missing_form_review", "enchanted_missing_route_matrix"} {
+	for _, name := range []string{"legacy", "complete", "missing", "open", "errors", "wrong_revision", "wrong_capture", "wrong_sequence", "invalid_json", "cli_complete", "cli_minimal", "cli_missing_auth", "cli_packs_only", "cli_blocking_error", "enchanted_flexible_complete", "enchanted_minimal", "enchanted_not_applicable", "enchanted_missing_form_review", "enchanted_missing_route_matrix", "invalid_build_evidence"} {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			write := func(name string, value any) {
@@ -105,6 +105,11 @@ func TestValidationReportRequiresCompleteArtifactFolders(t *testing.T) {
 			values := map[string]string{}
 			if name != "legacy" {
 				values["automatic_artifacts"] = artifacts.Schema
+				values["bedrock_profile_id"] = "stable-1.26.71"
+				values["game_version"] = "1.26.71"
+				values["protocol_id"] = "2259"
+				values["suite_runtime_id"] = "bundled"
+				values["decoder_revision"] = commit
 			}
 			write("manifest.json", map[string]any{"options": map[string]any{"values": values}})
 			if name != "missing" && name != "legacy" {
@@ -172,6 +177,12 @@ func TestValidationReportRequiresCompleteArtifactFolders(t *testing.T) {
 			write("checks.json", checks)
 			wrapper := filepath.Join(root, "invoke.ps1")
 			invocation := "param([string]$ReportScript)\n& $ReportScript -Binary (Join-Path $PSScriptRoot 'synthetic-analysis.ps1') -Capture $PSScriptRoot -Server '" + server + "' -Result pass -Check @(Get-Content -Raw (Join-Path $PSScriptRoot 'checks.json') | ConvertFrom-Json) -Output (Join-Path $PSScriptRoot 'report.json')\n"
+			if name == "cli_complete" {
+				invocation = strings.Replace(invocation, " -Output ", " -ServerBuild '1.2.3.4' -ServerBuildEvidence 'https://example.org/builds/1.2.3.4' -Output ", 1)
+			}
+			if name == "invalid_build_evidence" {
+				invocation = strings.Replace(invocation, " -Output ", " -ServerBuild '1.2.3.4' -ServerBuildEvidence 'http://example.org/builds/1.2.3.4' -Output ", 1)
+			}
 			if err := os.WriteFile(wrapper, []byte(invocation), 0o600); err != nil {
 				t.Fatal(err)
 			}
@@ -181,7 +192,10 @@ func TestValidationReportRequiresCompleteArtifactFolders(t *testing.T) {
 			if (err == nil) != wantPass {
 				t.Fatalf("want pass=%t, error=%v\n%s", wantPass, err, output)
 			}
-			if !wantPass && !strings.Contains(string(output), "A passing report requires all automatic evidence") {
+			if !wantPass && name == "invalid_build_evidence" && !strings.Contains(string(output), "A server build requires an exact build ID") {
+				t.Fatalf("invalid build evidence failed for an unexpected reason: %s", output)
+			}
+			if !wantPass && name != "invalid_build_evidence" && !strings.Contains(string(output), "A passing report requires all automatic evidence") {
 				t.Fatalf("report failed for an unexpected reason: %s", output)
 			}
 			if wantPass {
@@ -191,9 +205,32 @@ func TestValidationReportRequiresCompleteArtifactFolders(t *testing.T) {
 				}
 				var published struct {
 					Limitations []string `json:"limitations"`
+					Profile     *struct {
+						ID       string `json:"profile_id"`
+						Runtime  string `json:"runtime_id"`
+						Revision string `json:"decoder_revision"`
+					} `json:"bedrock_profile"`
+					ServerBuild struct {
+						Status   string `json:"status"`
+						Build    string `json:"build"`
+						Evidence string `json:"evidence"`
+					} `json:"server_build"`
 				}
 				if err := json.Unmarshal(data, &published); err != nil {
 					t.Fatal(err)
+				}
+				if name == "legacy" && published.Profile != nil {
+					t.Fatal("legacy profile was inferred")
+				}
+				if name != "legacy" && (published.Profile == nil || published.Profile.ID != "stable-1.26.71" || published.Profile.Runtime != "bundled" || published.Profile.Revision != commit) {
+					t.Fatalf("missing recorded profile: %+v", published.Profile)
+				}
+				if name == "cli_complete" {
+					if published.ServerBuild.Status != "operator_verified" || published.ServerBuild.Build != "1.2.3.4" || published.ServerBuild.Evidence != "https://example.org/builds/1.2.3.4" {
+						t.Fatalf("missing supplied build evidence: %+v", published.ServerBuild)
+					}
+				} else if published.ServerBuild.Status != "not_observed" || published.ServerBuild.Build != "" {
+					t.Fatalf("server build inferred: %+v", published.ServerBuild)
 				}
 				if len(published.Limitations) == 0 || !strings.Contains(strings.Join(published.Limitations, " "), "Review the local capture before accepting the result.") {
 					t.Fatal("missing local review guidance")

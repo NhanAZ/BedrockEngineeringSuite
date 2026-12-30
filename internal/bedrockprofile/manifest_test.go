@@ -259,6 +259,29 @@ func TestGenerateCatalogFromVerifiedBuild(t *testing.T) {
 	if _, err := VerifyManifest(path, other); err == nil {
 		t.Fatal("untrusted signature accepted")
 	}
+	// Names are signed references, including their exact case. A valid
+	// signature must not make a manifest for another filename acceptable.
+	for _, tc := range []struct {
+		name   string
+		change func(*Artifact)
+	}{
+		{"manifest name", func(a *Artifact) { a.ManifestFile = "Runtime.json"; a.SignatureFile = "Runtime.json.sig" }},
+		{"signature name", func(a *Artifact) { a.SignatureFile = "runtime-other.json.sig" }},
+		{"artifact name", func(a *Artifact) { a.File = "missing-suite.exe" }},
+		{"artifact size", func(a *Artifact) { a.Size++ }},
+		{"platform OS", func(a *Artifact) { a.OS = "other" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			candidate := m
+			candidate.Runtime.Artifacts = append([]Artifact(nil), m.Runtime.Artifacts...)
+			tc.change(&candidate.Runtime.Artifacts[0])
+			sign(candidate)
+			if _, err := VerifyManifest(path, pub); err == nil {
+				t.Fatal("mismatched signed artifact accepted")
+			}
+		})
+	}
+	sign(m)
 	m.SourceRevision = strings.Repeat("a", 40)
 	sign(m)
 	if _, err := VerifyManifest(path, pub); err == nil {

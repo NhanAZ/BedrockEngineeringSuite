@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,6 +17,39 @@ func TestRuntimeProfileDescription(t *testing.T) {
 	got := runtimeProfileDescription(p)
 	if !strings.Contains(got, p.GameVersion) || !strings.Contains(got, p.ID) {
 		t.Fatalf("incomplete worker identity %q", got)
+	}
+}
+
+// Exercise the real worker's compiled version output before it can be used
+// for a session. The catalog verifier independently checks its signed bytes.
+func TestCheckRuntimeProfile(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "suite.exe")
+	// #nosec G204 -- Build the current package into the test's temporary directory.
+	cmd := exec.CommandContext(t.Context(), "go", "build", "-o", binary, ".")
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("build worker: %v: %s", err, output)
+	}
+	p := bedrockprofile.BundledProfile()
+	resolved := bedrockprofile.Resolved{Executable: binary, Profile: p}
+	if err := checkRuntimeProfile(resolved); err != nil {
+		t.Fatalf("matching compiled profile: %v", err)
+	}
+	for _, tc := range []struct {
+		name   string
+		change func(*bedrockprofile.Profile)
+	}{
+		{"game version", func(p *bedrockprofile.Profile) { p.GameVersion = "0.0.0" }},
+		{"protocol", func(p *bedrockprofile.Profile) { p.Protocol++ }},
+		{"channel", func(p *bedrockprofile.Profile) { p.Channel = bedrockprofile.Preview }},
+		{"profile ID", func(p *bedrockprofile.Profile) { p.ID = "stable-0.0.0" }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			candidate := resolved
+			tc.change(&candidate.Profile)
+			if err := checkRuntimeProfile(candidate); err == nil {
+				t.Fatal("mismatched compiled profile accepted")
+			}
+		})
 	}
 }
 

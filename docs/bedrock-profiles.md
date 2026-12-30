@@ -13,6 +13,43 @@ A runtime identifies its protocol and immutable decoder revision. Each platform 
 
 The catalog's structural validator checks references and metadata. It does not authenticate artifacts or establish compatibility by itself. The runtime manifest and artifact verification provide the separate trust checks described below.
 
+## Build historical runtimes
+
+The [historical runtime builder](../tools/build-profile-runtime.ps1) builds
+stable 1.26.60, 1.26.61, 1.26.62 and 1.26.66 with protocol 2225. It requires
+the full Git history, Go and PowerShell. Each build uses the pinned in-tree
+codec from the corresponding historical revision. Version 1.26.60 uses the
+1.26.61 codec with its game-version constant changed, based on the
+[reviewed schema comparison](research/protocol-1.26.60-1.26.61.md).
+The script checks the compiled profile and runs a network-settings codec
+round-trip before producing the executable.
+
+Use an existing work directory outside the checkout and a new output
+directory. The checkout must be clean so the executable records the source
+revision. Without a signing key, the output is for local testing only.
+
+```powershell
+./tools/build-profile-runtime.ps1 -GameVersion 1.26.62 `
+    -WorkDirectory $WorkDirectory -OutputDirectory $NewOutputDirectory
+```
+
+For an installable bundle, supply `-SigningKey` with the publisher's
+Ed25519 PKCS#8 PEM private key. The builder writes `runtime.json` and
+`runtime.json.sig` beside the executable. Keep the key outside the checkout
+and configure the matching, independently trusted public key in the host
+build. Serve the three files from the same HTTPS directory for installation
+through the existing Desktop workflow. No production publisher key or
+download endpoint is supplied by the project.
+
+Protocol 2193 (1.26.50/51/52) remains a historical reference. Its older
+codec does not expose several fields and packet types used by the current
+world analysis. Building it requires additional compatibility work and
+validation. The builder rejects these versions.
+
+The historical builds require separate live login, pack and spawn
+validation before release. A successful build and codec round-trip do not
+establish server compatibility.
+
 ## Support and availability
 
 | State | Meaning | Selection |

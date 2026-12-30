@@ -78,7 +78,8 @@ func (e *worldEntity) blockRide(seq uint64, data protocol.Optional[protocol.Pass
 		e.BlockRide = nil
 		return nil
 	}
-	fields := map[string]any{"block": d.BlockPosition, "offset": d.Offset, "rotation": d.Rotation, "rotation_limit": d.RotationLimit, "emote_type": d.EmoteType, "block_type": strconv.FormatUint(d.BlockType, 10), "pack_uuid": d.PackUUID.String()}
+	fields := map[string]any{"block": d.BlockPosition, "offset": d.Offset, "rotation": d.Rotation, "rotation_limit": d.RotationLimit, "emote_type": d.EmoteType}
+	addBlockRideFields(fields, d)
 	if _, err := json.Marshal(fields); err != nil {
 		return fmt.Errorf("invalid block passenger: %w", err)
 	}

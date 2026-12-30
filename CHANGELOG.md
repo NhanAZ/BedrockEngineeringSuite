@@ -14,6 +14,8 @@ Release entries keep the product name used for that version.
 
 ### Added
 
+- Build and optionally sign historical Bedrock 1.26.60, 1.26.61, 1.26.62 and 1.26.66 suite runtimes from pinned Git revisions.
+
 - Show a live, bounded top-down view of observed terrain in the desktop workspace. Unknown areas and unresolved block palettes remain visible.
 - Report live map cache evictions and recently evicted areas while preserving original capture events.
 - Record frames from an explicitly selected local interface with the separately installed dumpcap backend. Preserve link-layer bytes, source timestamps and truncation metadata.

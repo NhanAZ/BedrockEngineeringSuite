@@ -163,11 +163,27 @@ func TestGolemMCPLiveWait(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = rec.Close("closed", nil) }()
-	s := startMCPTest(t, "--capture", root, "--timeout", "350ms")
-	callTool(t, s, "packet_wait", map[string]any{"name": "absent"}, true)
+	short := startMCPTest(t, "--capture", root, "--timeout", "350ms")
+	callTool(t, short, "packet_wait", map[string]any{"name": "absent"}, true)
+	// The successful wait also includes asynchronous capture writes and
+	// filesystem polling. Give it time to finish on loaded Windows runners.
+	s := startMCPTest(t, "--capture", root, "--timeout", "5s")
+	written := make(chan error, 1)
+	ctx := t.Context()
 	go func() {
 		time.Sleep(35 * time.Millisecond)
-		_, _ = rec.Record(t.Context(), capture.Record{Event: capture.Event{Kind: "packet.decoded", Packet: &capture.PacketInfo{Name: "Text", ID: packet.IDText}}})
+		_, err := rec.Record(ctx, capture.Record{Event: capture.Event{Kind: "packet.decoded", Packet: &capture.PacketInfo{Name: "Text", ID: packet.IDText}}})
+		written <- err
+	}()
+	defer func() {
+		select {
+		case err := <-written:
+			if err != nil {
+				t.Errorf("record live packet: %v", err)
+			}
+		case <-time.After(5 * time.Second):
+			t.Error("live packet writer did not finish")
+		}
 	}()
 	if got := callTool(t, s, "packet_wait", map[string]any{"name": "Text"}, false); !strings.Contains(got, `"sequence":1`) {
 		t.Fatal(got)

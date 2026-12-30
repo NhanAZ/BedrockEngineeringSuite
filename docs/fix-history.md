@@ -15,6 +15,19 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0205 - Allow time for live MCP capture writes on Windows
+
+The Windows Quality job in [run 52706379185](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/52706379185)
+reported a deadline on the successful `packet_wait` test. The test used the
+same 350 ms deadline for expected timeouts and asynchronous file writes, and
+discarded the writer's error. The log does not establish whether scheduling,
+filesystem latency or a write failure caused that occurrence.
+
+Keep the short deadline for the negative check and use a separate five-second
+deadline for the live observation. Check the writer result explicitly. This
+changes test timing only. See [AUDIT-0465](audits/AUDIT-0465-golem-ci-hosted.md)
+for validation and hosted follow-up.
+
 ### FIX-0204 - Use consistent viewer menus for byte exports and suggestions
 
 The release browser check found a native select in the byte export panel.

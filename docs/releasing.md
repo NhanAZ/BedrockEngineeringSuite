@@ -2,6 +2,8 @@
 
 Use the [release compatibility matrix](release-compatibility.md) to distinguish
 profile and platform support from tested server combinations.
+Update the [feature coverage record](feature-coverage.md) for the tagged source
+and its validation evidence before publishing each release.
 
 This is the required path from a release candidate commit to an official Bedrock Engineering Suite release. `docs/validation.md` defines the evidence in detail. This file defines the order of operations.
 

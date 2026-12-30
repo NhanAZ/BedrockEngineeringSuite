@@ -89,12 +89,17 @@ def check_responses(raw, requests, checks, exit_code):
         if len(responses) != len(requests):
             raise RunError("incomplete_response")
         by_id = {r["id"]: r for r in responses}
+        previous = {}
         for check in checks:
             events = by_id[check["response_id"]]["result"]["events"]
-            if not any(e.get("class") == check["class"] and
-                       e.get("cancelled") is check["cancelled"] and
-                       isinstance(e.get("sequence"), int) and e["sequence"] > 0 for e in events):
+            cursor, position = previous.get(check["response_id"], (0, -1))
+            match = next(((index, e) for index, e in enumerate(events) if index > position and
+                          e.get("class") == check["class"] and
+                          e.get("cancelled") is check["cancelled"] and
+                          type(e.get("sequence")) is int and e["sequence"] > cursor), None)
+            if match is None:
                 raise RunError("event_failed", check["response_id"])
+            previous[check["response_id"]] = (match[1]["sequence"], match[0])
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise RunError("invalid_response") from error
 

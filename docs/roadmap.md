@@ -86,7 +86,7 @@ The broader capability is ready when the relevant later milestones pass on the d
 
 ## Verification record
 
-The [CI guide](golem-ci.md) and [implementation audit](audits/AUDIT-0463-golem-ci.md) record local results, pinned targets and the outstanding hosted verification. CI-11 through CI-23 have local implementations and evidence, including a standalone example exercised in a fresh directory. Their checkboxes remain open because they transitively depend on CI-10. CI-24 also awaits that verification.
+The [CI guide](golem-ci.md), [implementation audit](audits/AUDIT-0463-golem-ci.md) and [evidence audit](audits/AUDIT-0464-golem-ci-evidence.md) record local results, pinned targets and the outstanding hosted verification. CI-11 through CI-23 have local implementations and evidence, including a standalone example exercised in a fresh directory. Their checkboxes remain open because they transitively depend on CI-10. CI-24 also awaits that verification.
 
 ## Execution notes
 

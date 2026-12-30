@@ -10,9 +10,10 @@ on:
         type: boolean
         default: false
       failure_probe:
-        description: Deliberately fail the PocketMine scenario to verify CI reporting
-        type: boolean
-        default: false
+        description: Deliberately fail the PocketMine job to verify CI reporting
+        type: choice
+        default: none
+        options: [none, assertion, startup, timeout]
 
 permissions:
   contents: read
@@ -57,6 +58,7 @@ jobs:
           set -euo pipefail
           go build -o "$RUNNER_TEMP/bedrock-engineering-suite" ./cmd/bedrock-engineering-suite
           python3 -m unittest discover -s examples/golem-ci -p 'test_run.py' -v
+          python3 -m unittest discover -s examples/golem-ci -p 'test_network.py' -v
       - name: Run plugin scenarios
         shell: bash
         env:
@@ -88,19 +90,26 @@ jobs:
           export BES_GC_WORK="$RUNNER_TEMP"
           python3 -m unittest discover -s examples/golem-ci -p 'test_live.py' -v
       - name: Exercise a failing CI job
-        if: github.event_name == 'workflow_dispatch' && inputs.failure_probe && matrix.target == 'pmmp'
+        if: github.event_name == 'workflow_dispatch' && inputs.failure_probe != 'none' && matrix.target == 'pmmp'
         shell: bash
         env:
+          PROBE: ${{ inputs.failure_probe }}
           LD_LIBRARY_PATH: ${{ runner.temp }}/pm-php/bin/php7/lib
           PHPRC: ${{ runner.temp }}/pm-php/bin/php7/bin/php.ini
         run: |
           set -euo pipefail
+          case "$PROBE" in
+            assertion) extra=(--manifest examples/golem-ci/failure-suite.json) ;;
+            startup) extra=(--startup-timeout 0.01) ;;
+            timeout) extra=(--scenario-timeout 0.01) ;;
+            *) exit 2 ;;
+          esac
           python3 examples/golem-ci/run.py --target pmmp \
             --php "$RUNNER_TEMP/pm-php/bin/php7/bin/php" \
             --server "$RUNNER_TEMP/golem-prepared/server-source/PocketMine-MP.phar" \
             --plugins "$RUNNER_TEMP/golem-prepared/plugins" \
             --suite "$RUNNER_TEMP/bedrock-engineering-suite" \
-            --manifest examples/golem-ci/failure-suite.json \
+            "${extra[@]}" \
             --output "$RUNNER_TEMP/golem-failure-probe" --summary "$GITHUB_STEP_SUMMARY"
       - name: Upload sanitized results
         if: always()
@@ -129,10 +138,15 @@ jobs:
           cache: true
       - name: Exercise local wire fixtures and capture verification
         run: |
-          go test -count=1 -timeout 3m -run '^(TestCINetworkFixture|TestClientCapturesFormAndSendsActions)$' ./internal/golemnet
-          go test -count=1 -timeout 3m -run '^TestGolemNetworkWritesCanonicalCapture$' ./cmd/bedrock-engineering-suite
-          go test -count=1 -timeout 3m -run '^TestRunPacksOnlyCapturesUpstreamWithoutListener$' ./internal/proxy
-          go test -count=1 -timeout 3m -run '^TestPublicSession(CancellationAndTimeout|DisconnectAndLifetime)$' ./api/session/v1
+          python3 examples/golem-ci/run-network.py --revision "$GITHUB_SHA" --output "$RUNNER_TEMP/golem-network-result"
+      - name: Upload sanitized network report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: golem-network-ci
+          path: ${{ runner.temp }}/golem-network-result/network-report.json
+          if-no-files-found: warn
+          retention-days: 7
 
   pnx:
     name: PowerNukkitX adapter conformance

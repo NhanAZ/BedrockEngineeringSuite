@@ -141,6 +141,12 @@ func TestGolemNetworkWritesCanonicalCapture(t *testing.T) {
 	if !bytes.Contains(artifactStatus, []byte(`"state": "complete"`)) {
 		t.Fatalf("automatic artifacts did not complete: %s", artifactStatus)
 	}
+	// The CI wrapper exports only this verified profile, never raw test output.
+	encoded, err := json.Marshal(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("BES_CI_CAPTURE_PROFILE %s", encoded)
 }
 
 func TestGolemCaptureWritesCanonicalEvidence(t *testing.T) {

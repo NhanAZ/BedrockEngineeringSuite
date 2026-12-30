@@ -64,8 +64,9 @@ are private. Use `--keep-work` only when you need to inspect them locally.
 The [suite manifest](../examples/golem-ci/suite.json) names independent JSONL
 scenarios and optional event checks. Each scenario needs unique IDs and at
 least one `assert` or `waitFor`. The example checks a form response and a
-permission denial and grant. The event check verifies the subscribed class,
-cancellation state and sequence. Subscriptions observe events at the
+permission denial and grant. The event checks verify an uncancelled and a
+cancelled instance of the subscribed class in sequence. Checks for the same
+response are evaluated in manifest order. Subscriptions observe events at the
 adapter's monitor priority. See [Golem](golem.md) for action semantics and
 limitations.
 
@@ -111,10 +112,25 @@ For failed jobs, download only the sanitized result artifact. Full journals
 can include plugin data and must not be uploaded to public CI artifacts.
 
 To verify GitHub's failure propagation, manually dispatch Golem CI on `main`
-with `failure_probe` enabled. The PocketMine job is expected to fail at the
-deliberately incorrect assertion. Check its step summary and downloaded
-artifact for `assertion_failed` and verified journal metadata. Normal runs
-leave this input disabled.
+with `failure_probe` set to `assertion`, `startup` or `timeout`. The
+PocketMine job is expected to fail. Check its step summary and downloaded
+artifact for `assertion_failed`, `startup_timeout` or `scenario_timeout`.
+Normal runs use `none`. The ordinary jobs also exercise these failures in
+isolated tests and verify cleanup.
+
+The network job exports `network-report.json` with the checked-out revision,
+test source hashes, UTC times, test outcomes and capture verification results.
+The canonical capture test records the observed bundled client profile. Other
+cases do not claim a selected profile. Raw Go test output and captures are
+excluded. To reproduce the network job locally, run
+
+```sh
+python3 examples/golem-ci/run-network.py --revision "$(git rev-parse HEAD)" --output /tmp/golem-network-result
+```
+
+Use a new output directory. The report records whether the worktree was
+modified. To investigate a failure, rerun the named Go test with `-v` and
+`-count=1` in its package. Inspect the local output before sharing it.
 
 ## Pins and maintenance
 
@@ -131,3 +147,11 @@ When changing a pin, rebuild from the exact revision, verify the runtime
 identity and capabilities, run the positive and deliberate failure cases, and
 review the resulting artifacts. Investigate timing failures using the recorded
 step and local journal. Avoid adding fixed sleeps to hide missing events.
+
+For protocol updates, follow [protocol updates](protocol-updates.md), update
+the relevant dependency and profile evidence, then rerun the network report
+and the pack capture checks. For server updates, change the revision and
+expected identity together in `targets.json`, rebuild the server and rerun
+both PHP scenarios and the negative tests. Update the PowerNukkitX revision
+in its preparation script and rerun its conformance test separately. Record
+the tested revision and any unsupported operations in the audit.

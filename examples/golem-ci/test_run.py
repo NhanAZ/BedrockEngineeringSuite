@@ -77,6 +77,23 @@ class RunnerTests(unittest.TestCase):
             else:
                 runner.check_responses(raw, requests, checks, 0)
 
+    def test_event_checks_require_distinct_ordered_sequences(self):
+        requests = [{"id": "events", "op": "events"}]
+        checks = [{"response_id": "events", "class": "FixtureEvent", "cancelled": state}
+                  for state in (False, True)]
+        events = [{"class": "FixtureEvent", "sequence": sequence, "cancelled": state}
+                  for sequence, state in ((1, False), (2, True))]
+
+        def response(rows):
+            return json.dumps({"id": "events", "ok": True, "result": {"events": rows}}).encode()
+
+        runner.check_responses(response(events), requests, checks, 0)
+        for rows in (list(reversed(events)), [events[0]],
+                     [events[0], dict(events[1], sequence=1)],
+                     [dict(events[0], sequence=True), events[1]]):
+            with self.subTest(rows=rows), self.assertRaises(runner.RunError):
+                runner.check_responses(response(rows), requests, checks, 0)
+
     def test_journal_export_omits_payload_and_rejects_gaps(self):
         import io
         with tempfile.TemporaryDirectory() as directory:

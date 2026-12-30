@@ -147,7 +147,7 @@ test("uses custom viewer menus for every dropdown", async ({ page }) => {
 
   await page.goto("/playwright-test/");
   await expect(page.getByRole("heading", { name: "Event Stream" })).toBeVisible();
-  await expect(page.locator("select")).toHaveCount(0);
+  await expect(page.locator("select:visible")).toHaveCount(0);
 
   const checkSelectMenu = async (name, firstOption) => {
     const trigger = page.getByRole("combobox", { name });
@@ -198,7 +198,7 @@ test("uses custom viewer menus for every dropdown", async ({ page }) => {
   await page.getByRole("option", { name: /position\.x/ }).click();
   await expect(fieldSelect).toContainText("position.x");
   await expect(page.locator("#hex-view mark")).toHaveCount(2);
-  await expect(page.locator("select")).toHaveCount(0);
+  await expect(page.locator("select:visible")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });
 
@@ -490,10 +490,12 @@ test("exports an exact selected byte range without replacing invalid UTF-8", asy
   await page.getByLabel("Length", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Select range" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Selected offset 3" })).toBeVisible();
-  await page.getByLabel("Export format").selectOption("utf8");
+  await page.getByRole("combobox", { name: "Export format" }).click();
+  await page.getByRole("option", { name: "UTF-8 text" }).click();
   await expect(page.getByRole("alert")).toContainText("not valid UTF-8");
   await expect(page.getByRole("button", { name: "Download export" })).toBeDisabled();
-  await page.getByLabel("Export format").selectOption("hex");
+  await page.getByRole("combobox", { name: "Export format" }).click();
+  await page.getByRole("option", { name: "Continuous hex" }).click();
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download export" }).click();
   const download = await pending;
@@ -518,8 +520,10 @@ test("applies measured fields to recorded decoded packets", async ({ page }) => 
   await page.getByRole("button", { name: "Exact filters" }).click();
   await expect(page.getByRole("textbox", { name: "Display filter", exact: true })).toHaveValue(/field\("\/fields\/NewBlockRuntimeID"\) == 1/);
   await expect(page.getByLabel("Verified capture suggestions")).toBeVisible();
-  await page.getByLabel("Verified capture suggestions").selectOption("0");
+  await page.getByRole("combobox", { name: "Verified capture suggestions" }).click();
+  await page.getByRole("option").first().click();
   await expect(page.getByRole("textbox", { name: "Display filter", exact: true })).toHaveValue(/^kind == /);
+  await expect(page.getByRole("textbox", { name: "Display filter", exact: true })).toBeFocused();
   expect(errors).toEqual([]);
 });
 

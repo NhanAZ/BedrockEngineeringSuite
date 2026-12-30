@@ -134,6 +134,7 @@ func TestMCPClientCompatibilityWindow(t *testing.T) {
 				compatibilityCall(t, session, "wait_form", nil)
 				compatibilityCall(t, session, "select_form", map[string]any{"index": 0})
 				compatibilityCall(t, session, "send_chat", map[string]any{"message": "hello"})
+				compatibilityCall(t, session, "packet_wait", map[string]any{"kind": "packet.decoded", "name": "Text", "direction": "server_to_client"})
 				compatibilityCall(t, session, "quit", nil)
 				select {
 				case err := <-server:

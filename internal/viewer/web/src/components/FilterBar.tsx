@@ -285,6 +285,7 @@ function ExactFilters({ values, suggestions, onApply }: {
   const [error, setError] = React.useState("");
   const request = React.useRef<AbortController | null>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
+  const suggestionSelected = React.useRef(false);
   React.useEffect(() => () => request.current?.abort(), []);
   return (
     <Popover open={open} onOpenChange={(next) => { request.current?.abort(); setError(""); setOpen(next); }}>
@@ -324,19 +325,28 @@ function ExactFilters({ values, suggestions, onApply }: {
           <p className="col-span-2 text-muted-foreground">
             Combine exact values and inclusive ranges. Byte limits require a blob. Leave fields blank for any value.
           </p>
-          {suggestions?.length ? <label className="col-span-2 space-y-1">
+          {suggestions?.length ? <div className="col-span-2 space-y-1">
             <span>Verified capture suggestions</span>
-            <select value="" aria-label="Verified capture suggestions" className="w-full rounded-md border bg-background p-1.5"
-              onChange={event => {
-                const item = suggestions[Number(event.target.value)];
+            <Select value="" onValueChange={value => {
+                const item = suggestions[Number(value)];
                 const input = formRef.current?.elements.namedItem("display_filter");
                 if (!item || !(input instanceof HTMLInputElement)) return;
-                request.current?.abort(); setError(""); input.value = item.expression; input.focus();
+                request.current?.abort(); setError(""); input.value = item.expression;
+                suggestionSelected.current = true;
               }}>
-              <option value="" disabled>Choose a display filter</option>
-              {suggestions.map((item, index) => <option key={item.expression} value={index}>{item.label}</option>)}
-            </select>
-          </label> : null}
+              <SelectTrigger aria-label="Verified capture suggestions" className="w-full">
+                <SelectValue placeholder="Choose a display filter" />
+              </SelectTrigger>
+              <SelectContent onCloseAutoFocus={event => {
+                if (!suggestionSelected.current) return;
+                suggestionSelected.current = false;
+                const input = formRef.current?.elements.namedItem("display_filter");
+                if (input instanceof HTMLInputElement) { event.preventDefault(); input.focus(); }
+              }}>
+                {suggestions.map((item, index) => <SelectItem key={item.expression} value={String(index)}>{item.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div> : null}
           {exactFields.map(([key, label]) => {
             const numeric = key.endsWith("_bytes") || key.endsWith("_sequence") || key === "hop";
             return (

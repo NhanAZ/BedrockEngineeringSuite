@@ -363,16 +363,20 @@ function ByteRangeExport({ bytes, start, length, onSelect }: {
         {error && <p role="alert" className="text-amber-700 dark:text-amber-300">{error}</p>}
         <p role="status">{start < 0 ? "Select a field, search match or range to export." :
           `Selected offset ${start} (0x${start.toString(16)}), length ${length} bytes.`}</p>
-        <label className="flex flex-wrap items-center gap-2">Export format
-          <select value={format} onChange={e => { setFormat(e.target.value as ByteExportFormat); setMessage(""); }}
-            className="rounded-md border bg-background px-2 py-1">
-            <option value="dump">Hex dump</option>
-            <option value="hex">Continuous hex</option>
-            <option value="utf8">UTF-8 text</option>
-            <option value="c">C array</option>
-            <option value="base64">Base64</option>
-          </select>
-        </label>
+        <div className="flex flex-wrap items-center gap-2">Export format
+          <Select value={format} onValueChange={value => { setFormat(value as ByteExportFormat); setMessage(""); }}>
+            <SelectTrigger aria-label="Export format" className="w-36">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="dump">Hex dump</SelectItem>
+              <SelectItem value="hex">Continuous hex</SelectItem>
+              <SelectItem value="utf8">UTF-8 text</SelectItem>
+              <SelectItem value="c">C array</SelectItem>
+              <SelectItem value="base64">Base64</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         {output?.error && <p role="alert" className="text-amber-700 dark:text-amber-300">{output.error}</p>}
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={dirty || output?.text === undefined} onClick={copy}>Copy export</Button>

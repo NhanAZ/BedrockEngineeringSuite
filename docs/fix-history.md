@@ -15,6 +15,13 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0204 - Use consistent viewer menus for byte exports and suggestions
+
+The release browser check found a native select in the byte export panel.
+The filter suggestions also used a native menu. Both now use the viewer's
+existing Radix controls. Selecting a suggestion returns focus to the
+display-filter input. See [AUDIT-0462](audits/AUDIT-0462-release-gate-fixes.md).
+
 ### FIX-0203 - Match desktop selectors and keep controls usable at narrow widths
 
 The profile, BDS build and map capture fields used native menus alongside

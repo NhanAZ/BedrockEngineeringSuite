@@ -9,6 +9,10 @@ Release entries keep the product name used for that version.
 
 ## [0.11.0] - 2026-12-30
 
+### Fixed
+
+- Use consistent viewer menus for byte export formats and verified filter suggestions.
+
 ### Changed
 
 - Animate desktop navigation, dashboard terrain, controls and task output. The workspace follows the system reduced-motion preference.

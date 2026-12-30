@@ -15,6 +15,18 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0206 - Coordinate network fixture shutdown
+
+The [Quality run](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/52708022223)
+reported a canceled flush in the transfer fixture and a canceled server spawn
+in the public session lifetime fixture. Both tests could close a connection
+while the peer was finishing the corresponding operation.
+
+The transfer fixture accepts cancellation from a flush after the client
+receives the required transfer or text. Other errors still fail the test.
+The lifetime fixture waits for the server's spawn handshake before canceling
+the client. See [AUDIT-0466](audits/AUDIT-0466-network-fixture-shutdown.md).
+
 ### FIX-0205 - Allow time for live MCP capture writes on Windows
 
 The Windows Quality job in [run 52706379185](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/52706379185)

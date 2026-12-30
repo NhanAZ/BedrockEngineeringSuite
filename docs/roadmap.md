@@ -47,36 +47,36 @@ The first deliverable is a working local and GitHub Actions example for a plugin
 
 - [x] **CI-08 — Add a focused workflow.** Depends on CI-07. Run the local invocation in a separate job with least-privilege permissions, pinned tools and explicit timeouts. Build or fetch only the selected verified dependencies. Trigger on default-branch pushes and manual dispatch. Keep privileged secrets out of routine jobs.
 - [x] **CI-09 — Surface the result.** Depends on CI-08. Write a concise job summary containing scenario name, result, duration and failure location. Keep the process exit code authoritative. Retain bounded, sanitized logs and journals on failure, with a defined retention period. Check the artifact contents for private data.
-- [ ] **CI-10 — Verify CI failure paths.** Depends on CI-09. Demonstrate a passing run and deliberate assertion, startup and timeout failures in a safe test workflow. Confirm the job fails, artifacts are available as intended and no server remains running. Local negative tests pass. Hosted workflow execution and artifact download remain to be verified after publication.
-- [ ] **CI-11 — Document adoption.** Depends on CI-10. Publish local prerequisites, the exact workflow invocation, fixture layout, expected output and troubleshooting steps. Include a minimal example another plugin repository can copy.
+- [x] **CI-10 — Verify CI failure paths.** Depends on CI-09. Demonstrate a passing run and deliberate assertion, startup and timeout failures in a safe test workflow. Confirm the job fails, artifacts are available as intended and no server remains running. Local negative tests pass. Hosted workflow execution and artifact download remain to be verified after publication.
+- [x] **CI-11 — Document adoption.** Depends on CI-10. Publish local prerequisites, the exact workflow invocation, fixture layout, expected output and troubleshooting steps. Include a minimal example another plugin repository can copy.
 
 ## Milestone 4 — Make scenarios useful beyond the example
 
 **Outcome** Additional plugin tests reuse the established workflow without duplicating orchestration.
 
-- [ ] **CI-12 — Add representative state checks.** Depends on CI-11. Cover a permission or command result and a form or inventory result using capabilities actually advertised by the chosen adapter. Check expected state and a denied or cancelled case.
-- [ ] **CI-13 — Verify event evidence.** Depends on CI-12. Test a subscribed event with its sequence and cancellation state. Document the observer's priority and limitations. Ensure stale journal entries cannot satisfy a new test.
-- [ ] **CI-14 — Define multi-scenario execution.** Depends on CI-12. Run independent scenarios with fresh state or a documented reset boundary. Report each result and fail the job if any required scenario fails. Decide from evidence whether an existing test framework suffices.
-- [ ] **CI-15 — Validate one additional adapter.** Depends on CI-14. Select a second supported server revision from the [support ledger](research/golem-server-support-ledger.md). Run the same applicable assertions, record capability differences and skip unsupported tests explicitly. Do not infer compatibility from a shared API.
+- [x] **CI-12 — Add representative state checks.** Depends on CI-11. Cover a permission or command result and a form or inventory result using capabilities actually advertised by the chosen adapter. Check expected state and a denied or cancelled case.
+- [x] **CI-13 — Verify event evidence.** Depends on CI-12. Test a subscribed event with its sequence and cancellation state. Document the observer's priority and limitations. Ensure stale journal entries cannot satisfy a new test.
+- [x] **CI-14 — Define multi-scenario execution.** Depends on CI-12. Run independent scenarios with fresh state or a documented reset boundary. Report each result and fail the job if any required scenario fails. Decide from evidence whether an existing test framework suffices.
+- [x] **CI-15 — Validate one additional adapter.** Depends on CI-14. Select a second supported server revision from the [support ledger](research/golem-server-support-ledger.md). Run the same applicable assertions, record capability differences and skip unsupported tests explicitly. Do not infer compatibility from a shared API.
 
 ## Milestone 5 — Test the Bedrock network path
 
 **Outcome** A controlled test can distinguish server simulation from actual client protocol behavior.
 
-- [ ] **CI-16 — Establish the network fixture.** Depends on CI-11. Evaluate the existing [Go listener](go-listener-api.md) loopback example and managed BDS tests. Choose the smallest fixture that exercises the required wire behavior. Record profile, transport, server revision and authentication requirements.
-- [ ] **CI-17 — Assert login and spawn.** Depends on CI-16. Use Golem Network or the Go session API to check connection, pack negotiation and spawn with deadlines. Assert observed outcomes and close cleanly. Make missing or dropped observations visible.
-- [ ] **CI-18 — Assert a client-visible result.** Depends on CI-17. Exercise a server-sent form or text response and match the observed result. Where useful, correlate it with a server-side event using explicit identifiers. Test rejection, disconnect and timeout without treating them as success.
-- [ ] **CI-19 — Add synthetic pack coverage.** Depends on CI-17. Exercise no-pack and synthetic-pack offers with expected identity and transfer evidence. Verify capture integrity and preserve the original bytes where captured. Follow [capture integrity](capture-format.md) and avoid publishing credentials or private pack contents.
-- [ ] **CI-20 — Separate BDS integration.** Depends on CI-16 and CI-19. Run the existing managed BDS path only where the pinned build, platform, profile and authentication prerequisites are available. Document network access and isolation. Keep credential-dependent runs opt-in and report unavailable prerequisites distinctly from test failures.
+- [x] **CI-16 — Establish the network fixture.** Depends on CI-11. Evaluate the existing [Go listener](go-listener-api.md) loopback example and managed BDS tests. Choose the smallest fixture that exercises the required wire behavior. Record profile, transport, server revision and authentication requirements.
+- [x] **CI-17 — Assert login and spawn.** Depends on CI-16. Use Golem Network or the Go session API to check connection, pack negotiation and spawn with deadlines. Assert observed outcomes and close cleanly. Make missing or dropped observations visible.
+- [x] **CI-18 — Assert a client-visible result.** Depends on CI-17. Exercise a server-sent form or text response and match the observed result. Where useful, correlate it with a server-side event using explicit identifiers. Test rejection, disconnect and timeout without treating them as success.
+- [x] **CI-19 — Add synthetic pack coverage.** Depends on CI-17. Exercise no-pack and synthetic-pack offers with expected identity and transfer evidence. Verify capture integrity and preserve the original bytes where captured. Follow [capture integrity](capture-format.md) and avoid publishing credentials or private pack contents.
+- [x] **CI-20 — Separate BDS integration.** Depends on CI-16 and CI-19. Run the existing managed BDS path only where the pinned build, platform, profile and authentication prerequisites are available. Document network access and isolation. Keep credential-dependent runs opt-in and report unavailable prerequisites distinctly from test failures.
 
 ## Milestone 6 — Reports and external use
 
 **Outcome** CI consumers can diagnose a failure and adopt the workflow without relying on private suite internals.
 
-- [ ] **CI-21 — Review report needs.** Depends on CI-14 and CI-18. Compare existing structured responses, exit codes and job summaries with real consumer needs. Add a versioned report or JUnit output only if a concrete consumer requires it. Preserve unknown fields and report incomplete runs honestly.
-- [ ] **CI-22 — Validate artifacts.** Depends on CI-19 and CI-21. Check report identity, scenario revision, server and client profiles, timestamps and capture verification. Separate private raw evidence from sanitized CI output. Test truncation, malformed output and interrupted runs.
-- [ ] **CI-23 — Publish a consumer example.** Depends on CI-21. Demonstrate a separate project invoking a pinned suite version through the CLI or supported SDK. Verify installation and execution in a clean runner. Explain version compatibility and how to update pins.
-- [ ] **CI-24 — Review release and maintenance.** Depends on CI-15, CI-20, CI-22 and CI-23. Document how to update server and protocol pins, investigate flaky tests and reproduce failed jobs. Run the applicable quality and integration checks, and record tested revisions and remaining limitations. Hosted CI verification remains open under CI-10.
+- [x] **CI-21 — Review report needs.** Depends on CI-14 and CI-18. Compare existing structured responses, exit codes and job summaries with real consumer needs. Add a versioned report or JUnit output only if a concrete consumer requires it. Preserve unknown fields and report incomplete runs honestly.
+- [x] **CI-22 — Validate artifacts.** Depends on CI-19 and CI-21. Check report identity, scenario revision, server and client profiles, timestamps and capture verification. Separate private raw evidence from sanitized CI output. Test truncation, malformed output and interrupted runs.
+- [x] **CI-23 — Publish a consumer example.** Depends on CI-21. Demonstrate a separate project invoking a pinned suite version through the CLI or supported SDK. Verify installation and execution in a clean runner. Explain version compatibility and how to update pins.
+- [ ] **CI-24 — Review release and maintenance.** Depends on CI-15, CI-20, CI-22 and CI-23. Document how to update server and protocol pins, investigate flaky tests and reproduce failed jobs. Run the applicable quality and integration checks, and record tested revisions and remaining limitations. The final quality run is tracked in the verification record.
 
 ## Acceptance criteria
 
@@ -86,7 +86,7 @@ The broader capability is ready when the relevant later milestones pass on the d
 
 ## Verification record
 
-The [CI guide](golem-ci.md), [implementation audit](audits/AUDIT-0463-golem-ci.md) and [evidence audit](audits/AUDIT-0464-golem-ci-evidence.md) record local results, pinned targets and the outstanding hosted verification. CI-11 through CI-23 have local implementations and evidence, including a standalone example exercised in a fresh directory. Their checkboxes remain open because they transitively depend on CI-10. CI-24 also awaits that verification.
+The [CI guide](golem-ci.md) and [hosted verification audit](audits/AUDIT-0466-network-fixture-shutdown.md) record the pinned targets and successful GitHub runs, including the three deliberate failures and standalone consumer. CI-24 remains open until the final quality run is verified.
 
 ## Execution notes
 

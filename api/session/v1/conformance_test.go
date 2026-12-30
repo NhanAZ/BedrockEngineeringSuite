@@ -178,15 +178,19 @@ func TestPublicSessionDisconnectAndLifetime(t *testing.T) {
 			}
 			defer func() { _ = l.Close() }()
 			release := make(chan struct{})
+			started := make(chan error, 1)
 			server := make(chan error, 1)
 			go func() {
 				s, err := l.Accept(ctx)
 				if err != nil {
+					started <- err
 					server <- err
 					return
 				}
 				defer func() { _ = s.Close() }()
-				if err := s.Connection().StartGameContext(ctx, minecraft.GameData{WorldName: "Fixture", EntityUniqueID: 1, EntityRuntimeID: 1}); err != nil {
+				err = s.Connection().StartGameContext(ctx, minecraft.GameData{WorldName: "Fixture", EntityUniqueID: 1, EntityRuntimeID: 1})
+				started <- err
+				if err != nil {
 					server <- err
 					return
 				}
@@ -201,6 +205,16 @@ func TestPublicSessionDisconnectAndLifetime(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = c.Close() }()
+			// Connect can return before the server finishes its spawn handshake.
+			// Wait for both sides before intentionally canceling or disconnecting.
+			select {
+			case err := <-started:
+				if err != nil {
+					t.Fatal(err)
+				}
+			case <-ctx.Done():
+				t.Fatal(ctx.Err())
+			}
 			if cancelLifetime {
 				stop()
 			}

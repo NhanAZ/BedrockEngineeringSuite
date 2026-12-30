@@ -953,7 +953,9 @@ func serveGolemTransferHop(ctx context.Context, listener *minecraft.Listener, ta
 			errorsChannel <- err
 			return
 		}
-		if err := conn.Flush(); err != nil {
+		// The client may follow the transfer or close after receiving the text
+		// before the peer's flush returns. The test still requires both outcomes.
+		if err := conn.Flush(); err != nil && !errors.Is(err, context.Canceled) {
 			errorsChannel <- err
 			return
 		}
@@ -963,7 +965,7 @@ func serveGolemTransferHop(ctx context.Context, listener *minecraft.Listener, ta
 			errorsChannel <- err
 			return
 		}
-		if err := conn.Flush(); err != nil {
+		if err := conn.Flush(); err != nil && !errors.Is(err, context.Canceled) {
 			errorsChannel <- err
 			return
 		}

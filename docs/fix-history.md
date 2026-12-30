@@ -15,6 +15,17 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0207 - Handle early client closure in the TypeScript SDK fixture
+
+The Windows job in [Quality run 52714621104](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/52714621104)
+timed out in the offline SDK network test. The fixture could stop accepting
+clients when the first client quit during the server's spawn handshake.
+The log does not prove that this was the cause of the hosted timeout.
+
+The fixture accepts the next client after a peer-canceled handshake, reports
+other server errors promptly, and allows more time for the two client
+connections on loaded runners. See [AUDIT-0469](audits/AUDIT-0469-sdk-fixture-release.md).
+
 ### FIX-0206 - Coordinate network fixture shutdown
 
 The [Quality run](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/52708022223)

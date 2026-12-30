@@ -2,6 +2,7 @@ package typescript_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -71,12 +72,19 @@ func TestTypeScriptSDK(t *testing.T) {
 			s, err := l.Accept(ctx)
 			if err != nil {
 				server <- err
+				cancel()
 				return
 			}
 			err = s.Connection().StartGameContext(ctx, minecraft.GameData{WorldName: "Fixture", EntityUniqueID: 1, EntityRuntimeID: 1})
 			if err != nil {
 				_ = s.Close()
+				// The CLI may quit after observing spawn while the server is
+				// still completing its handshake. Accept the next client.
+				if errors.Is(err, context.Canceled) && ctx.Err() == nil {
+					continue
+				}
 				server <- err
+				cancel()
 				return
 			}
 			select {
@@ -93,6 +101,11 @@ func TestTypeScriptSDK(t *testing.T) {
 	cmd.Env = append(os.Environ(), "BES_SDK_TEST_SUITE="+exe, "BES_SDK_TEST_CAPTURE="+closed, "BES_SDK_TEST_LIVE="+live,
 		"BES_SDK_TEST_SERVER="+l.Addr().String(), "BES_SDK_TEST_PROFILE="+profile, "BES_SDK_TEST_NETWORK_DIR="+t.TempDir())
 	if out, err := cmd.CombinedOutput(); err != nil {
+		select {
+		case serverErr := <-server:
+			t.Fatalf("SDK fixture: %v; client: %v: %s", serverErr, err, out)
+		default:
+		}
 		t.Fatalf("SDK tests: %v: %s", err, out)
 	}
 	select {

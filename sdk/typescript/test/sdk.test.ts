@@ -21,13 +21,13 @@ test('offline network CLI and MCP use the exact profile', { skip: !exe || !proce
   const client = new SuiteClient(exe!);
   const options = { server: process.env.BES_SDK_TEST_SERVER!, profileId: process.env.BES_SDK_TEST_PROFILE!,
     auth: 'none' as const, capture: join(process.env.BES_SDK_TEST_NETWORK_DIR!, 'cli') };
-  const responses = await client.network(options, [{ op: 'report' }, { op: 'quit' }], AbortSignal.timeout(20000));
+  const responses = await client.network(options, [{ op: 'report' }, { op: 'quit' }], AbortSignal.timeout(60000));
   assert.equal(responses[0].id, 'connect');
   assert.ok(responses.every(r => r.ok));
   const mcp = await client.networkMcp({ ...options, capture: join(process.env.BES_SDK_TEST_NETWORK_DIR!, 'mcp') });
   try {
     assert.equal((await mcp.contract()).bedrock_profile?.profile_id, options.profileId);
-    assert.equal((await mcp.connect(options.profileId, AbortSignal.timeout(20000))).spawned, true);
+    assert.equal((await mcp.connect(options.profileId, AbortSignal.timeout(60000))).spawned, true);
     assert.equal((await mcp.report()).spawned, true);
   } finally { await mcp.close(); }
 });

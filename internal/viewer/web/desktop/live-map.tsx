@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { WorkspaceSelect } from "./controls";
 import { bridge, basename, type Session, type WorldMapResponse } from "./bridge";
 
 export function LiveMapPanel({ sessions, active }: { sessions: Session[]; active: string }) {
@@ -53,18 +55,21 @@ export function LiveMapPanel({ sessions, active }: { sessions: Session[]; active
       <p>Read terrain from a capture. The map shows the highest observed primary-layer cells. Block identities require a verified palette.</p>
       <div className="field">
         <label htmlFor="map-capture">Capture</label>
-        <select id="map-capture" value={path} onChange={(e) => { setPath(e.target.value); setCenter(null); setDimension(0); }}>
-          <option value="">Select a capture</option>
-          {path && !sessions.some((s) => s.Path === path) && <option value={path}>{basename(path)}</option>}
-          {sessions.map((s) => <option key={s.Path} value={s.Path}>{s.Name} · {s.Status}</option>)}
-        </select>
+        <WorkspaceSelect id="map-capture" value={path}
+          onChange={(next) => { setPath(next); setCenter(null); setDimension(0); }}
+          options={[
+            { value: "", label: "Select a capture" },
+            ...(path && !sessions.some((s) => s.Path === path) ? [{ value: path, label: basename(path) }] : []),
+            ...sessions.map((s) => ({ value: s.Path, label: `${s.Name} · ${s.Status}` })),
+          ]}
+        />
       </div>
       <div className="actions">
         <Button variant="outline" onClick={() => void browse()}>Browse captures</Button>
       </div>
       <div className="field">
         <label htmlFor="map-dimension">Dimension ID</label>
-        <input id="map-dimension" type="number" min="-2147483648" max="2147483647" value={dimension}
+        <Input id="map-dimension" type="number" min="-2147483648" max="2147483647" value={dimension}
           onChange={(e) => {
             const n = Number(e.target.value);
             if (e.target.value !== "" && Number.isInteger(n) && n >= -2147483648 && n <= 2147483647) {

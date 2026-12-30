@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FolderOpen, RefreshCw, Play, Square, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { WorkspaceSelect } from "./controls";
 import { bridge, type BDSLog, type BDSView } from "./bridge";
 
 export function BDSPanel({ fail }: { fail: (error: unknown) => void }) {
@@ -72,10 +73,11 @@ export function BDSPanel({ fail }: { fail: (error: unknown) => void }) {
             <div className="fieldgrid">
               <div className="field">
                 <label htmlFor="bds-build">Installed build</label>
-                <select id="bds-build" value={selected} disabled={busy || !selected} onChange={(e) => setBuild(e.target.value)}>
-                  {!selected && <option value="">No installed builds</option>}
-                  {view.builds.map((b) => <option key={b.id} value={b.id}>{b.build.version} · {b.build.channel} · {b.build.platform}</option>)}
-                </select>
+                <WorkspaceSelect id="bds-build" value={selected} disabled={busy || !selected} onChange={setBuild}
+                  options={selected ? view.builds.map(({ id, build }) => ({
+                    value: id, label: `${build.version} · ${build.channel} · ${build.platform}`,
+                  })) : [{ value: "", label: "No installed builds" }]}
+                />
               </div>
               <div className="field">
                 <label htmlFor="bds-name">Instance name</label>
@@ -91,7 +93,7 @@ export function BDSPanel({ fail }: { fail: (error: unknown) => void }) {
           <h2>Instances</h2>
           {!view.instances.length && <p>No managed instances.</p>}
           {view.instances.map(({ instance, state }) => (
-            <div className="rowcard" key={instance.name}>
+            <div className="rowcard bds-instance" key={instance.name}>
               <div>
                 <b>{instance.name}</b> <span className="status">{state}</span>
                 <p>{instance.build.version} · port {instance.ipv4_port}</p>

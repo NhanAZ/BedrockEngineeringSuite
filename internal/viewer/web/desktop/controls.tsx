@@ -19,6 +19,33 @@ import { bridge, clock, type Status, type Picker } from "./bridge";
 import { type Field, type Values, visible } from "./forms";
 
 export type Server = { name: string; address: string };
+
+export function WorkspaceSelect({ id, value, onChange, options, disabled }: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string; disabled?: boolean }[];
+  disabled?: boolean;
+}) {
+  // Radix reserves the empty string for clearing. Profile IDs, build IDs
+  // and absolute capture paths cannot equal this internal option value.
+  const empty = "$empty";
+  return (
+    <Select value={value || empty} disabled={disabled} onValueChange={(v) => onChange(v === empty ? "" : v)}>
+      <SelectTrigger id={id}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="workspace-options" collisionPadding={8}>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value || empty} disabled={option.disabled}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 const labels: Record<string, string> = {
   device: "Microsoft account",
   none: "Offline",

@@ -360,7 +360,7 @@
 .desk .field label {
   margin-bottom: 7px;
 }
-.desk :is(input, select, [data-slot="select-trigger"], textarea) {
+.desk :is(input, [data-slot="select-trigger"], textarea) {
   border-radius: 7px;
   padding: 7px 10px;
   width: 100%;
@@ -370,6 +370,18 @@
   font-size: 12px;
   color: var(--fg);
   height: 36px;
+}
+.desk [data-slot="select-value"] {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Radix renders the menu outside the scrolling workspace. */
+.workspace-options {
+  width: var(--radix-select-trigger-width);
+  max-height: min(18rem, calc(var(--radix-select-content-available-height) - 4px));
+  overflow-wrap: anywhere;
 }
 .desk .quick :is(input, [data-slot="select-trigger"]) {
   background: var(--surface);
@@ -861,7 +873,31 @@
     opacity: 0.2;
   }
   .desk .actions,
-  .desk .sectionhead {
+  .desk .sectionhead,
+  .desk .bds-instance {
     flex-wrap: wrap;
+  }
+  .desk .bds-instance > div {
+    flex-basis: 100%;
+  }
+  .desk .bds-instance .spacer {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .desk header .open-capture {
+    width: 32px;
+    padding: 0;
+  }
+  .desk header .open-capture span {
+    display: none;
+  }
+  .desk header h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .desk header {
+    flex-wrap: nowrap;
   }
 }

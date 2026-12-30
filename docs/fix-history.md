@@ -15,6 +15,15 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0203 - Match desktop selectors and keep controls usable at narrow widths
+
+The profile, BDS build and map capture fields used native menus alongside
+Radix controls. At a 420 × 305 CSS viewport the BDS state split mid-word
+and window buttons wrapped below the title. The fix uses the existing Radix
+components, constrains menus to the available space and rearranges narrow
+controls. See [AUDIT-0457](audits/AUDIT-0457-desktop-selectors.md) for
+Chromium coverage and native validation limits.
+
 ### FIX-0202 - Preserve names before archive folder shortening
 
 - The archive index recorded the capture name and output folder, but a

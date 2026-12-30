@@ -4,7 +4,7 @@ import { readdirSync } from "node:fs";
 const dist = resolve(import.meta.dirname, "../../../../desktop/dist");
 const assetNames = new Set(readdirSync(resolve(dist, "assets")));
 const base = "http://127.0.0.1:4178";
-async function setup(page) {
+async function setup(page, extraCaptures = 0) {
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   page.on("console", (m) => {
@@ -21,7 +21,7 @@ async function setup(page) {
       return route.fulfill({ path: resolve(dist, "assets", basename(url.pathname)) });
     return route.abort();
   });
-  await page.addInitScript(() => {
+  await page.addInitScript((extraCaptures) => {
     window.runs = [];
     window.mapCalls = [];
     let max = false;
@@ -78,6 +78,10 @@ async function setup(page) {
                 Target: "",
                 Started: "2026-12-15T00:26:38Z",
               },
+              ...Array.from({ length: extraCaptures }, (_, i) => ({
+                Name: `session-${i}-${"long".repeat(25)}`, Path: `C:\\Sessions\\sample-${i}`,
+                Status: "closed", Events: 2, Bytes: 6, Target: "", Started: "2026-12-15T00:26:38Z",
+              })),
             ],
             Skipped: 0,
           }),
@@ -152,7 +156,7 @@ async function setup(page) {
         },
       },
     };
-  });
+  }, extraCaptures);
   await page.goto(base + "/");
   await expect(page.getByRole("heading", { name: "Start a capture" })).toBeVisible();
   return errors;
@@ -202,6 +206,14 @@ test("observed world map follows the selected capture without starting a task", 
   await page.getByRole("button", { name: "North" }).click();
   await expect(page.getByText(/Live cache evictions · 1 sections/)).toBeVisible();
   await expect(page.getByText(/unresolved network IDs/)).toBeVisible();
+  const capture = page.locator("#map-capture");
+  await capture.click();
+  await page.getByRole("option", { name: "Select a capture" }).click();
+  await expect(page.getByRole("img", { name: "Top-down map of observed terrain" })).toHaveCount(0);
+  await capture.click();
+  await page.getByRole("option", { name: /playwright-synthetic/ }).click();
+  await expect(page.getByLabel("Dimension ID")).toHaveValue("0");
+  await expect(page.getByRole("img", { name: "Top-down map of observed terrain" })).toBeVisible();
   expect(await page.evaluate(() => window.runs)).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -213,7 +225,8 @@ test("runtime updates, rollback and removal preserve the active profile on failu
   await address.fill("https://example.test/runtime.json");
   await page.getByRole("button", { name: "Check signed manifest" }).click();
   await page.getByRole("button", { name: "Verify and install" }).click();
-  await page.getByLabel("Bedrock version profile").selectOption("stable-1.26.50");
+  await page.getByLabel("Bedrock version profile").click();
+  await page.getByRole("option", { name: /1\.26\.50/ }).click();
   await address.fill("https://example.test/fail");
   await page.getByRole("button", { name: "Check signed manifest" }).click();
   await page.getByRole("button", { name: "Verify and update" }).click();
@@ -232,7 +245,7 @@ test("runtime updates, rollback and removal preserve the active profile on failu
   await next.getByRole("button", { name: "Remove runtime" }).click();
   await next.getByRole("button", { name: "Confirm removal" }).click();
   await expect(next).toHaveCount(0);
-  await expect(page.getByLabel("Bedrock version profile")).toHaveValue("stable-1.26.50");
+  await expect(page.getByLabel("Bedrock version profile")).toContainText("1.26.50 · stable");
   expect(errors).toEqual([]);
 });
 
@@ -244,11 +257,15 @@ test("verified Bedrock profile selection persists and reaches the CLI", async ({
   await expect(page.getByText("1.26.50 · stable · protocol 2193 · supported")).toBeVisible();
   await page.getByRole("button", { name: "Verify and install" }).click();
   await expect(page.getByRole("button", { name: "Installed", exact: true })).toBeDisabled();
-  await page.getByLabel("Bedrock version profile").selectOption("stable-1.26.50");
+  await page.getByLabel("Bedrock version profile").click();
+  await page.getByRole("option", { name: /1\.26\.50/ }).click();
   await page.reload();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   // The mock resets on reload, so an unavailable selection must remain visible.
-  await expect(page.getByLabel("Bedrock version profile")).toHaveValue("stable-1.26.50");
+  await expect(page.getByLabel("Bedrock version profile")).toContainText("Unavailable · stable-1.26.50");
+  await page.getByLabel("Bedrock version profile").click();
+  await expect(page.getByRole("option", { name: /Unavailable/ })).toBeDisabled();
+  await page.keyboard.press("Escape");
   await page.getByLabel("Signed runtime manifest URL").fill("https://example.test/runtime.json");
   await page.getByRole("button", { name: "Check signed manifest" }).click();
   await page.getByRole("button", { name: "Verify and install" }).click();
@@ -268,7 +285,9 @@ test("BDS controls select a build and manage an instance", async ({ page }) => {
   await page.getByRole("button", { name: "BDS instances", exact: true }).click();
   await page.getByLabel("Management root").fill("C:\\BDS");
   await page.getByRole("button", { name: "Open root" }).click();
-  await expect(page.getByLabel("Installed build")).toHaveValue("1.26.71.1-stable-windows");
+  await expect(page.getByLabel("Installed build")).toHaveText("1.26.71.1 · stable · windows");
+  await page.getByLabel("Installed build").click();
+  await page.getByRole("option", { name: /1\.26\.71\.1/ }).click();
   await page.getByLabel("Instance name").fill("local");
   await page.getByRole("button", { name: "Create instance" }).click();
   await expect(page.getByText("local", { exact: true })).toBeVisible();
@@ -278,6 +297,47 @@ test("BDS controls select a build and manage an instance", async ({ page }) => {
   await expect(page.getByText("Server started.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Stop", exact: true }).click();
   await expect(page.getByText("stopped", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 420, height: 305 });
+  await expect(page.locator(".bds-instance .status")).toBeVisible();
+  expect(await page.locator(".bds-instance .status").evaluate((el) => el.getClientRects().length)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("workspace menus fit narrow Windows layouts and return keyboard focus", async ({ page }) => {
+  const errors = await setup(page, 50);
+  await page.setViewportSize({ width: 420, height: 305 });
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const profile = page.getByRole("combobox", { name: "Bedrock version profile" });
+  const backgrounds = [];
+  for (const theme of ["dark", "light"]) {
+    await profile.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.getByRole("listbox");
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await expect(menu.getByRole("option", { name: /1\.26\.71/ })).toBeVisible();
+    backgrounds.push(await menu.evaluate((el) => getComputedStyle(el).backgroundColor));
+    await page.keyboard.press("Escape");
+    await expect(profile).toBeFocused();
+    if (theme === "dark") await page.getByRole("button", { name: "Switch theme" }).click();
+  }
+  expect(backgrounds[0]).not.toEqual(backgrounds[1]);
+  await profile.click();
+  await page.getByRole("option", { name: /1\.26\.71/ }).click();
+  await profile.click();
+  await page.getByRole("option", { name: "Bundled default" }).click();
+  await expect(profile).toHaveText("Bundled default");
+  await page.getByRole("button", { name: "Observed world map" }).click();
+  const top = await page.locator("header h1").boundingBox();
+  const close = await page.getByRole("button", { name: "Close", exact: true }).boundingBox();
+  expect(close.y).toBeLessThan(top.y + top.height);
+  const capture = page.locator("#map-capture");
+  await capture.click();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("listbox")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("option", { name: /session-49-/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(capture).toContainText("session-49-");
+  expect(await page.locator(".content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
 

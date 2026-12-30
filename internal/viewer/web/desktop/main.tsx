@@ -50,7 +50,7 @@ import {
   bridge, basename, size, clock, type Setup, type Session, type Profile, type Status,
   type BedrockProfile, type BedrockProfileList,
 } from "./bridge";
-import { Fields, TaskPanel, CopyText, type Server as Target } from "./controls";
+import { Fields, TaskPanel, CopyText, WorkspaceSelect, type Server as Target } from "./controls";
 import { groups, build, defaults, withBedrockProfile, mcpHostConfiguration, type Values } from "./forms";
 import { Landscape } from "./landscape";
 import { BDSPanel } from "./bds";
@@ -934,24 +934,24 @@ function Workspace() {
           <p>Select the exact profile used for CLI sessions in this workspace.</p>
           <div className="field">
             <label htmlFor="bedrock-profile">Bedrock version profile</label>
-            <select
+            <WorkspaceSelect
               id="bedrock-profile"
               value={bedrockVersion}
-              onChange={(e) => {
-                setBedrockVersion(e.target.value);
-                save("bedrock-profile", e.target.value);
+              onChange={(version) => {
+                setBedrockVersion(version);
+                save("bedrock-profile", version);
               }}
-            >
-              <option value="">Bundled default</option>
-              {bedrockVersion && !bedrockProfiles?.Profiles.some((p) => p.ID === bedrockVersion) && (
-                <option value={bedrockVersion} disabled>Unavailable · {bedrockVersion}</option>
-              )}
-              {bedrockProfiles?.Profiles.map((p) => (
-                <option key={p.ID} value={p.ID} disabled={!p.Installed || p.Support === "archived"}>
-                  {p.GameVersion} · {p.Channel} · protocol {p.Protocol} · {p.Support} · {p.Bundled ? "bundled" : "installed"}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "", label: "Bundled default" },
+                ...(bedrockVersion && !bedrockProfiles?.Profiles.some((p) => p.ID === bedrockVersion)
+                  ? [{ value: bedrockVersion, label: `Unavailable · ${bedrockVersion}`, disabled: true }] : []),
+                ...(bedrockProfiles?.Profiles ?? []).map((p) => ({
+                  value: p.ID,
+                  disabled: !p.Installed || p.Support === "archived",
+                  label: `${p.GameVersion} · ${p.Channel} · protocol ${p.Protocol} · ${p.Support} · ${p.Bundled ? "bundled" : "installed"}`,
+                })),
+              ]}
+            />
           </div>
           {bedrockProfiles?.Warning && <p>{bedrockProfiles.Warning}</p>}
           <div className="field">
@@ -1211,9 +1211,9 @@ function Workspace() {
             Go to… <kbd>Ctrl K</kbd>
           </button>
           {page !== "captures" && page !== "viewer" && (
-            <Button variant="outline" onClick={() => void browse()}>
+            <Button variant="outline" className="open-capture" aria-label="Open capture" title="Open capture" onClick={() => void browse()}>
               <FolderOpen />
-              Open capture
+              <span>Open capture</span>
             </Button>
           )}
           <Button

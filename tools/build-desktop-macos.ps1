@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$Output = "bin/desktop-macos",
-    [string]$SigningIdentity = "-"
+    [string]$SigningIdentity = "-",
+    [string]$ProfilePublisherKey = $env:BES_PROFILE_PUBLISHER_KEY
 )
 
 $ErrorActionPreference = "Stop"
@@ -10,6 +11,10 @@ Set-StrictMode -Version Latest
 if (-not $IsMacOS -or (go env GOARCH).Trim() -ne "arm64") {
     throw "The macOS desktop target requires Apple Silicon."
 }
+if ($ProfilePublisherKey -and $ProfilePublisherKey -notmatch '^[0-9a-fA-F]{64}$') {
+    throw "The profile publisher key must be a 32-byte hexadecimal Ed25519 public key."
+}
+$profileLdflags = if ($ProfilePublisherKey) { "-X github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile.PublisherKeyHex=$ProfilePublisherKey" } else { "" }
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $dest = [IO.Path]::GetFullPath($Output, $root)
 $app = Join-Path $dest "BedrockEngineeringSuite.app"
@@ -26,7 +31,7 @@ Push-Location $root
 try {
     Push-Location (Join-Path $root "internal/viewer/web")
     try { npm run build:desktop } finally { Pop-Location }
-    go build -trimpath -o (Join-Path $bin "bedrock-engineering-suite") ./cmd/bedrock-engineering-suite
+    go build -trimpath "-ldflags=$profileLdflags" -o (Join-Path $bin "bedrock-engineering-suite") ./cmd/bedrock-engineering-suite
     go build -trimpath -o (Join-Path $bin "bedrock-pack-archive") ./cmd/bedrock-pack-archive
     [IO.Directory]::CreateDirectory((Join-Path $resources "tools")) | Out-Null
     Copy-Item -LiteralPath tools/create-validation-report.ps1 -Destination (Join-Path $resources "tools")
@@ -38,7 +43,7 @@ try {
         go mod verify
         go vet -tags production ./...
         go test -count=1 -tags production ./...
-        go build -trimpath -tags production -o (Join-Path $bin "BedrockEngineeringSuite") .
+        go build -trimpath -tags production "-ldflags=$profileLdflags" -o (Join-Path $bin "BedrockEngineeringSuite") .
     } finally { $env:BDP_DESKTOP_BIN = $previous; Pop-Location }
     $previous = $env:BDP_DESKTOP_BIN
     try {

@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param([string]$Output = "bin/desktop-linux")
+param(
+    [string]$Output = "bin/desktop-linux",
+    [string]$ProfilePublisherKey = $env:BES_PROFILE_PUBLISHER_KEY
+)
 
 $ErrorActionPreference = "Stop"
 $PSNativeCommandUseErrorActionPreference = $true
@@ -7,6 +10,10 @@ Set-StrictMode -Version Latest
 if (-not $IsLinux -or (go env GOARCH).Trim() -ne "amd64") {
     throw "The Linux desktop target requires Linux amd64."
 }
+if ($ProfilePublisherKey -and $ProfilePublisherKey -notmatch '^[0-9a-fA-F]{64}$') {
+    throw "The profile publisher key must be a 32-byte hexadecimal Ed25519 public key."
+}
+$profileLdflags = if ($ProfilePublisherKey) { "-X github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile.PublisherKeyHex=$ProfilePublisherKey" } else { "" }
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $dest = [IO.Path]::GetFullPath($Output, $root)
 $name = "BedrockEngineeringSuite-linux-x64"
@@ -20,7 +27,7 @@ Push-Location $root
 try {
     Push-Location (Join-Path $root "internal/viewer/web")
     try { npm run build:desktop } finally { Pop-Location }
-    go build -trimpath -o (Join-Path $stage "bedrock-engineering-suite") ./cmd/bedrock-engineering-suite
+    go build -trimpath "-ldflags=$profileLdflags" -o (Join-Path $stage "bedrock-engineering-suite") ./cmd/bedrock-engineering-suite
     go build -trimpath -o (Join-Path $stage "bedrock-pack-archive") ./cmd/bedrock-pack-archive
     Push-Location (Join-Path $root "desktop")
     $previous = $env:BDP_DESKTOP_BIN
@@ -30,7 +37,7 @@ try {
         go mod verify
         go vet -tags production,webkit2_41 ./...
         go test -count=1 -tags production,webkit2_41 ./...
-        go build -trimpath -tags production,webkit2_41 -o (Join-Path $stage "BedrockEngineeringSuite") .
+        go build -trimpath -tags production,webkit2_41 "-ldflags=$profileLdflags" -o (Join-Path $stage "BedrockEngineeringSuite") .
     } finally { $env:BDP_DESKTOP_BIN = $previous; Pop-Location }
     try {
         $env:BDP_DESKTOP_BIN = $stage

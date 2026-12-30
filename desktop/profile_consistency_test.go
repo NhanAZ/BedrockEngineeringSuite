@@ -27,7 +27,7 @@ func TestDesktopProfileSelectionAcrossCommands(t *testing.T) {
 		if len(cmd.Args) < 3 || cmd.Args[1] != "--bedrock-version="+p.ID {
 			t.Fatalf("%s: profile not forwarded: %v", command, cmd.Args)
 		}
-		cmd.Env = append(os.Environ(), "APPDATA="+config)
+		cmd.Env = append(os.Environ(), "APPDATA="+config, "XDG_CONFIG_HOME="+config, "HOME="+config)
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("%s selected profile: %v, %s", command, err, output)
 		}
@@ -36,7 +36,7 @@ func TestDesktopProfileSelectionAcrossCommands(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cmd.Env = append(os.Environ(), "APPDATA="+config)
+		cmd.Env = append(os.Environ(), "APPDATA="+config, "XDG_CONFIG_HOME="+config, "HOME="+config)
 		output, err := cmd.CombinedOutput()
 		var exit *exec.ExitError
 		if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(output), "unsupported Bedrock version") {

@@ -98,3 +98,8 @@ Task output carries the CLI's device sign-in instructions. Finder launches
 may omit Homebrew from PATH. When PowerShell is not already on PATH, the host
 checks the standard Apple Silicon and Intel Homebrew locations for `pwsh`.
 PowerShell remains required for validation report generation.
+
+The Linux and macOS desktop build scripts accept the same
+`-ProfilePublisherKey` or `BES_PROFILE_PUBLISHER_KEY` setting as Windows.
+The key is embedded in both the desktop host and its bundled CLI. Without a
+configured key, only the bundled profile is available.

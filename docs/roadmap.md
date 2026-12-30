@@ -241,7 +241,7 @@ The desktop app remains the primary Windows GUI. Keep the shared packet viewer a
 - [x] **P3-A08. Check CLI-to-GUI feature coverage.** Commit `docs: add desktop workflow coverage matrix`. Map existing CLI and agent workflows to desktop controls and add one TODO per missing supported GUI workflow. [Codex `gpt-6.2-sol` / medium] [Matrix](desktop-workflow-coverage.md)
 - [x] **P3-A08a. Preserve the selected profile in MCP host configuration.** Commit `fix(desktop): include Bedrock profile in MCP configuration`. Include the selected installed profile in generated MCP arguments, validate it as for workspace tasks, and test the default and pinned configurations. [Codex `gpt-6.2-sol` / medium]
 - [x] **P3-A09. Add shared accessibility regressions.** Commit `test(desktop): cover keyboard and accessibility workflows`. Cover keyboard-only navigation, focus return, screen reader names, contrast, zoom and narrow layouts across the shared UI. [Codex `gpt-6.3-astra` / high]
-- [ ] **P3-A10. Verify Bedrock version profiles across desktop platforms.** Commit `test(desktop): cover Bedrock profiles on supported systems`. Test installed profiles, download errors, pinning and rollback on each supported OS. [Codex `gpt-6.2-sol` / high]
+- [x] **P3-A10. Verify Bedrock version profiles across desktop platforms.** Commit `test(desktop): cover Bedrock profiles on supported systems`. Test installed profiles, download errors, pinning and rollback on each supported OS. [Codex `gpt-6.2-sol` / high]
 
 ### P3-B. Add passive capture and an observed live map
 

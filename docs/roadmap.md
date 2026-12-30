@@ -252,7 +252,7 @@ The desktop app remains the primary Windows GUI. Keep the shared packet viewer a
 
 ## P3. Release evidence
 
-- [ ] **P3-R01. Publish a Bedrock and server compatibility table.** Commit `docs: publish release compatibility matrix`. Include Bedrock version profiles, protocol numbers, suite builds, operating systems, BDS builds and Golem server adapters. [Codex `gpt-6.2-sol` / medium]
+- [x] **P3-R01. Publish a Bedrock and server compatibility table.** Commit `docs: publish release compatibility matrix`. Include Bedrock version profiles, protocol numbers, suite builds, operating systems, BDS builds and Golem server adapters. [Codex `gpt-6.2-sol` / medium]
 - [ ] **P3-R02. Verify suite runtime artifacts from the version catalog.** Commit `test(release): verify Bedrock runtime metadata`. Check exact filenames, signatures, hashes, platform and embedded profile identity. [Codex `gpt-6.3-astra` / high]
 - [ ] **P3-R03. Record selected client and server builds in release evidence.** Commit `docs: record Bedrock builds in release validation`. Link each six-server report to the exact Bedrock profile, suite runtime and server build used. [Codex `gpt-6.3-astra` / high]
 - [ ] **P3-R04. Publish parity status for each release.** Commit `docs: report Bedrock feature coverage`. State which audited workflows are complete, partial, blocked or untested. Never claim full replacement while a committed P0 or P1 capability is still open. [Codex `gpt-6.2-sol` / medium]

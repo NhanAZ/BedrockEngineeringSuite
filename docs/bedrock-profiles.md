@@ -1,5 +1,8 @@
 # Bedrock version profiles
 
+See the [release compatibility matrix](release-compatibility.md) for historical
+profiles, platform build scope, BDS tests and Golem adapter evidence.
+
 The [profile catalog schema](../internal/bedrockprofile/profile.go) describes exact game versions and their compatible suite runtimes. The [runtime decision](decisions/0027-versioned-suite-runtimes.md) explains why suite builds are installed separately.
 
 ## Catalog

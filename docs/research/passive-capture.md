@@ -13,7 +13,7 @@ installed OS, driver and tool versions.
 | [dumpcap manual](https://www.wireshark.org/docs/man-pages/dumpcap.html) | Documents interface listing, explicit interface selection, non-promiscuous capture, PCAP output and stdout output. Monitor mode and remote capture are separate options. |
 | [libpcap statistics](https://github.com/the-tcpdump-group/libpcap/blob/master/pcap_stats.3pcap) | Statistics vary by platform and may be unavailable. |
 | [libpcap link types](https://github.com/the-tcpdump-group/libpcap/blob/master/pcap-linktype.manmisc.in) and [timestamp precision](https://github.com/the-tcpdump-group/libpcap/blob/master/pcap_set_tstamp_precision.3pcap.in) | Link type and timestamp precision need to be interpreted in the capture format's context. |
-| [libpcap license](https://github.com/the-tcpdump-group/libpcap/blob/master/LICENSE) and [Wireshark licensing](https://www.wireshark.org/about.html) | Capture library and application have distinct license terms. This review does not authorize bundling either. |
+| [libpcap license](https://github.com/the-tcpdump-group/libpcap/blob/master/LICENSE) and [Wireshark COPYING](https://github.com/wireshark/wireshark/blob/master/COPYING) | Capture library and application have distinct license terms. This review does not authorize bundling either. |
 
 The selected subprocess approach preserves the OS-provided frame stream and
 keeps the privileged capture stack independently managed. It cannot promise

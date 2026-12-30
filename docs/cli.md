@@ -58,6 +58,7 @@ Run `pwsh -NoProfile -File .\capture.ps1 run --upstream "HOST:PORT"` with your o
 | [`golem mcp --server TARGET`](golem-mcp.md) | Direct client after the host calls `connect_server`. | Automatic | Off by default. `--follow-transfers` opts in. |
 | [`golem --data DIR`](golem.md) | Control simulated players on a disposable server with Golem and GolemAgent. Use stdin, `--request JSON` or `--input FILE`. | Simulation journal | No network client |
 | [Offline import](analysis-and-export.md#offline-import) | `import` accepts `proxypass`, `pcap2`, `pcap` or `pcapng` and reads a local file. An explicit global `--bedrock-version` enables BTCP profile decoding. The parent must exist. | New session including the entire source file | No connection |
+| [Passive interface capture](passive-capture.md) | `capture-interface` uses an explicitly selected local interface and an installed dumpcap. | New session with link-layer frames | No forwarding |
 
 `TARGET` accepts `HOST:PORT` or `experience:<exact name>`. A followed transfer lets the server select a later destination. Check the server rules and keep captures private.
 

@@ -33,6 +33,7 @@ func printUsage(w io.Writer) {
 	c.Row("analyze", "Summarize traffic and findings as JSON")
 	c.Row("explain", "Read the evidence and limitations in Markdown")
 	c.Row("import", "Convert ProxyPass, BTCP or PCAP files into a new capture")
+	c.Row("capture-interface", "Record frames from a selected local interface")
 	c.Row("export", "Package a verified capture as a private .bdpcap archive")
 	c.Section("Information")
 	c.Row("version", "Show the build and Bedrock protocol")
@@ -71,7 +72,7 @@ func runHelp(args []string, stdout, stderr io.Writer) int {
 	}
 	// Only dispatch known help paths. Never interpret a help argument as a flag.
 	switch name {
-	case "run", "login", "accounts", "use", "rename", "logout", "golem", "golem network", "golem mcp", "view", "inspect", "verify", "import", "export", "analyze", "explain", "version", "help":
+	case "run", "login", "accounts", "use", "rename", "logout", "golem", "golem network", "golem mcp", "view", "inspect", "verify", "import", "export", "capture-interface", "analyze", "explain", "version", "help":
 		return run(append(strings.Fields(name), "--help"), stdout, stderr)
 	default:
 		terminal.Log(stderr, "ERROR", "Unknown command %q.", name)
@@ -191,6 +192,10 @@ func commandGuide(w io.Writer, name string, flags *flag.FlagSet) {
 		c.Text("Read ProxyPass v1 JSON Lines, bedrocktool BTCP v4/v5, classic PCAP 2.4 or PCAPNG 1.0. The parent directory must exist.")
 		c.Text("The new capture preserves the entire private input and packet bodies or link-layer frames. Limits are 16 GiB per file and expanded packet total, 16 MiB per record and 2000000 packets.")
 		c.Text("To decode BTCP, place --bedrock-version=PROFILE_ID before import. The selected runtime must have a recorded decoder revision.")
+	case "capture-interface":
+		usage("--list | --interface NAME --capture NEW_DIRECTORY [options]")
+		c.Text("Use an independently installed dumpcap. Select an exact local name from --list.")
+		c.Text("Press Ctrl+C to stop. Frames may contain private data. See docs/passive-capture.md.")
 	case "analyze":
 		usage("CAPTURE_DIRECTORY")
 		c.Text("Write a JSON summary of packets, flows, errors, timing and limitations.")

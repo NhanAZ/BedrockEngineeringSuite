@@ -10,7 +10,7 @@ import (
 )
 
 func TestTerminalHelp(t *testing.T) {
-	for _, command := range []string{"run", "login", "accounts", "use", "rename", "logout", "golem", "golem network", "golem mcp", "view", "verify", "inspect", "analyze", "explain", "export", "import", "version", "help"} {
+	for _, command := range []string{"run", "login", "accounts", "use", "rename", "logout", "golem", "golem network", "golem mcp", "view", "verify", "inspect", "analyze", "explain", "export", "import", "capture-interface", "version", "help"} {
 		t.Run(command, func(t *testing.T) {
 			path := strings.Fields(command)
 			var guide string

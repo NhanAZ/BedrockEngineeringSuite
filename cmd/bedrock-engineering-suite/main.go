@@ -62,7 +62,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if slices.Equal(args[1:], []string{"--help"}) || slices.Equal(args[1:], []string{"-h"}) {
 		switch args[0] {
-		case "analyze", "explain", "import", "export", "version", "help":
+		case "analyze", "explain", "import", "export", "capture-interface", "version", "help":
 			commandGuide(stdout, args[0], nil)
 			return 0
 		}
@@ -72,6 +72,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runGolem(args[1:], stdout, stderr)
 	case "run":
 		return runProxy(args[1:], stdout, stderr)
+	case "capture-interface":
+		return runCaptureInterface(args[1:], stdout, stderr)
 	case "login":
 		return runLogin(args[1:], stdout, stderr)
 	case "accounts":

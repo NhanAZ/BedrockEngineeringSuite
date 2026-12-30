@@ -13,6 +13,7 @@ execution status is recorded in the [platform guide](desktop-platforms.md).
 | `inspect`, filters and world exports | Analysis & export and World export | Available |
 | `verify`, `analyze`, `explain`, `export` | Analysis & export, save full output | Available |
 | `import` from ProxyPass or BTCP | Import capture | Available |
+| [`capture-interface`](passive-capture.md) | CLI | Available with an operator-installed capture backend |
 | Pack `fetch` and `archive` | Resource packs | Available |
 | `golem` mailbox requests and scenarios | Golem simulation and task input | Available |
 | `golem network` scenarios, reports and interactive JSON Lines | Golem network client and task input | Available |

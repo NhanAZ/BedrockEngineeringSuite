@@ -25,6 +25,33 @@ unavailable or failed. The suite does not alter OS permissions. Select one
 local interface explicitly. Remote capture and pipe inputs are outside this
 workflow. Promiscuous and monitor modes are not requested.
 
+## Use
+
+Install Wireshark's capture tools and the platform capture driver separately.
+Use `capture-interface --list` to list local interface names as JSON. Then
+select the exact name and a new capture directory.
+
+```text
+bedrock-engineering-suite capture-interface --list
+bedrock-engineering-suite capture-interface --interface NAME --capture NEW_DIRECTORY
+bedrock-engineering-suite verify NEW_DIRECTORY
+```
+
+Use `--dumpcap ABSOLUTE_PATH` if the executable is outside the trusted
+executable search path. The installed version must support JSON output from
+`dumpcap -D -M` and classic PCAP on stdout. Unsupported listings fail closed.
+Press Ctrl+C to stop. The capture directory must be new or empty. A backend
+failure leaves a failed capture with the frames already accepted.
+
+Each `interface.frame` event references the exact delivered bytes as a
+link-layer blob. Its versioned data records the interface, source record number,
+link type, snapshot length, original and captured lengths, truncation and
+source timestamp in ticks. Event timestamps use the recorder clock.
+`interface.start`, `interface.end` and `interface.error` describe the
+backend lifecycle. Cancellation can leave unread backend buffers and is
+recorded as a limitation. The PCAP stream does not supply drop counters.
+This CLI workflow runs independently of `run` and its proxy captures.
+
 ## Evidence and limits
 
 The backend exposes the bytes and timestamps delivered by the capture stack.

@@ -78,3 +78,13 @@ func readPCAP(input io.Reader, meta *source, visit visitor) error {
 		offset += 16 + uint64(captured)
 	}
 }
+
+// ReadPCAPStream reads classic PCAP frames in source order without requiring a
+// seekable file. Source file identity is absent for a live stream. The visitor
+// owns each frame's bytes and may retain them after returning.
+func ReadPCAPStream(input io.Reader, visit func(FrameRecord) error) error {
+	var meta source
+	return readPCAP(input, &meta, func(o observation) error {
+		return visit(*o.frame)
+	})
+}

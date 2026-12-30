@@ -259,7 +259,7 @@ func TestReleaseReadinessRequiresFullSessionEvidence(t *testing.T) {
 	}
 	commit := strings.Repeat("a", 40)
 	servers := []string{"The Hive", "Galaxite", "Lifeboat", "Mineville Zeqa", "Enchanted", "CubeCraft"}
-	for _, name := range []string{"cli", "minimal_cli", "retail", "cube_craft_without_risk", "encrypted_packs", "missing_decryption", "missing_auth", "missing_stability", "missing_transfer", "enchanted_not_applicable", "missing_enchanted_form_review", "missing_enchanted_route_matrix", "failed_automatic", "failed_result", "wrong_revision", "packs_only", "ambiguous_session"} {
+	for _, name := range []string{"cli", "minimal_cli", "retail", "cube_craft_without_risk", "encrypted_packs", "missing_decryption", "missing_auth", "missing_stability", "missing_transfer", "enchanted_not_applicable", "missing_enchanted_form_review", "missing_enchanted_route_matrix", "failed_automatic", "failed_result", "wrong_revision", "packs_only", "ambiguous_session", "identity_valid", "identity_mismatch", "identity_missing_runtime", "identity_bad_revision", "identity_false_build", "identity_bad_evidence", "identity_missing_profile"} {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			for _, server := range servers {
@@ -324,6 +324,29 @@ func TestReleaseReadinessRequiresFullSessionEvidence(t *testing.T) {
 					encryptedPacks = 1
 				}
 				report := map[string]any{"schema": "bedrockdebugproxy.validation.v1", "tested_revision": revision, "target_server": server, "result": result, "evidence": map[string]any{"automatic_checks_passed": automatic, "resource_pack_count": encryptedPacks, "encrypted_resource_pack_count": encryptedPacks, "decrypted_resource_pack_count": decryptedPacks, "resource_pack_decrypt_error_count": 0}, "manual_checks_passed": true, "manual_checks": review}
+				if strings.HasPrefix(name, "identity_") {
+					profile := map[string]any{"profile_id": "stable-1.26.71", "game_version": "1.26.71", "protocol": "2259", "runtime_id": "bundled", "decoder_revision": commit}
+					build := map[string]any{"status": "not_observed", "build": "", "evidence": ""}
+					report["bedrock_profile"] = profile
+					report["server_build"] = build
+					report["protocol"] = map[string]any{"configured_id": "2259", "configured_version": "1.26.71"}
+					if server == "The Hive" {
+						switch name {
+						case "identity_mismatch":
+							profile["protocol"] = "123"
+						case "identity_missing_runtime":
+							profile["runtime_id"] = ""
+						case "identity_bad_revision":
+							profile["decoder_revision"] = "unknown"
+						case "identity_false_build":
+							build["build"] = "1.2.3"
+						case "identity_bad_evidence":
+							build["status"], build["build"], build["evidence"] = "operator_verified", "1.2.3", "https://example.org/build?token=secret"
+						case "identity_missing_profile":
+							report["bedrock_profile"] = nil
+						}
+					}
+				}
 				data, err := json.Marshal(report)
 				if err != nil {
 					t.Fatal(err)
@@ -337,7 +360,7 @@ func TestReleaseReadinessRequiresFullSessionEvidence(t *testing.T) {
 			args := []string{"-NoProfile", "-File", script, "-Revision", commit, "-Reports", root}
 			// #nosec G204 -- Fixed project script and synthetic t.TempDir paths, passed as separate arguments.
 			output, err := exec.CommandContext(ctx, "pwsh", args...).CombinedOutput()
-			wantPass := name == "cli" || name == "minimal_cli" || name == "retail" || name == "cube_craft_without_risk" || name == "encrypted_packs" || name == "missing_stability" || name == "missing_transfer" || name == "enchanted_not_applicable" || name == "missing_enchanted_form_review" || name == "missing_enchanted_route_matrix"
+			wantPass := name == "cli" || name == "minimal_cli" || name == "retail" || name == "cube_craft_without_risk" || name == "encrypted_packs" || name == "missing_stability" || name == "missing_transfer" || name == "enchanted_not_applicable" || name == "missing_enchanted_form_review" || name == "missing_enchanted_route_matrix" || name == "identity_valid"
 			if (err == nil) != wantPass {
 				t.Fatalf("want pass=%t, error=%v\n%s", wantPass, err, output)
 			}

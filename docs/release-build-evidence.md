@@ -35,3 +35,19 @@ URL without credentials, query or fragment. The generator checks the format
 of these inputs. The operator is responsible for verifying the source and its
 connection to the session. Do not use a game version, protocol number or
 current server announcement as proof of a historical build.
+
+The release gate checks the profile against the configured game version and
+protocol when the new identity fields are present. It requires a runtime ID
+and an immutable decoder revision, and validates the server-build record's
+shape. A `not_observed` record must have empty build and evidence fields.
+`operator_verified` requires a build ID and an HTTPS evidence URL without
+credentials, query or fragment. Historical reports without both identity
+fields remain readable under the existing gate.
+
+The [Mojang NetherNet onboarding guide](https://github.com/Mojang/bedrock-protocol-docs/blob/dce46076462ac277d023710900563406987e77d2/additional_docs/NetherNetOnboardingGuide.md)
+lists the fields returned by `GET /v1/join` and distinguishes the protocol
+and game version from server metadata. Its documented response contains no
+exact server software build. This does not rule out other operator evidence.
+The gate checks the record format and consistency, and cannot independently
+verify the operator's claim or associate a public announcement with a session.
+The six historical server builds remain unobserved.

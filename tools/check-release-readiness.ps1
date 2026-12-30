@@ -8,6 +8,46 @@ param(
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
+function Test-ReportBuildIdentity($Report) {
+    $profileProperty = $Report.PSObject.Properties["bedrock_profile"]
+    $buildProperty = $Report.PSObject.Properties["server_build"]
+    # Published historical v1 reports predate these fields.
+    if ($null -eq $profileProperty -and $null -eq $buildProperty) { return $true }
+    if ($null -eq $profileProperty -or $null -eq $buildProperty -or
+        $null -eq $profileProperty.Value -or $null -eq $buildProperty.Value -or
+        $null -eq $Report.PSObject.Properties["protocol"] -or $null -eq $Report.protocol) { return $false }
+
+    $profile = $profileProperty.Value
+    $build = $buildProperty.Value
+    foreach ($name in @("profile_id", "game_version", "protocol", "runtime_id", "decoder_revision")) {
+        if ($null -eq $profile.PSObject.Properties[$name]) { return $false }
+    }
+    foreach ($name in @("configured_id", "configured_version")) {
+        if ($null -eq $Report.protocol.PSObject.Properties[$name]) { return $false }
+    }
+    foreach ($name in @("status", "build", "evidence")) {
+        if ($null -eq $build.PSObject.Properties[$name]) { return $false }
+    }
+    if ([string]$profile.profile_id -notmatch '^(stable|preview)-[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$' -or
+        [string]$profile.game_version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$' -or
+        -not ([string]$profile.profile_id).EndsWith("-" + [string]$profile.game_version, [StringComparison]::Ordinal) -or
+        [string]$profile.protocol -notmatch '^[1-9][0-9]{0,9}$' -or
+        [string]$profile.runtime_id -notmatch '^[a-z0-9][a-z0-9._-]{0,95}$' -or
+        [string]$profile.decoder_revision -notmatch '^([0-9a-f]{40}|[0-9a-f]{64})$' -or
+        [string]$profile.protocol -cne [string]$Report.protocol.configured_id -or
+        [string]$profile.game_version -cne [string]$Report.protocol.configured_version) { return $false }
+
+    if ([string]$build.status -ceq "not_observed") {
+        return [string]$build.build -ceq "" -and [string]$build.evidence -ceq ""
+    }
+    $uri = $null
+    return [string]$build.status -ceq "operator_verified" -and
+        [string]$build.build -match '^[A-Za-z0-9][A-Za-z0-9._+-]{0,79}$' -and
+        [Uri]::TryCreate([string]$build.evidence, [UriKind]::Absolute, [ref]$uri) -and
+        $uri.Scheme -eq "https" -and $uri.Host -ne "" -and $uri.UserInfo -eq "" -and
+        $uri.Query -eq "" -and $uri.Fragment -eq ""
+}
+
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $requiredServers = @(
     "The Hive"
@@ -98,6 +138,7 @@ try {
             Result = [string]$report.result
             Automatic = [bool]$report.evidence.automatic_checks_passed
             Manual = [bool]$report.manual_checks_passed
+            BuildIdentity = Test-ReportBuildIdentity $report
             ManualChecks = @($report.manual_checks)
             ResourcePackCount = [int]$report.evidence.resource_pack_count
             EncryptedResourcePackCount = if ($null -ne $report.evidence.PSObject.Properties["encrypted_resource_pack_count"]) { [int]$report.evidence.encrypted_resource_pack_count } else { -1 }
@@ -128,7 +169,7 @@ try {
                         ($_.DecryptedResourcePackCount -eq $_.EncryptedResourcePackCount -and
                             $_.ResourcePackDecryptErrorCount -eq 0 -and
                             $checks["resource_pack_decryption"] -eq "pass"))
-                $_.Result -eq "pass" -and $_.Automatic -and $_.Manual -and $sessionGate -and $decryptionGate
+                $_.Result -eq "pass" -and $_.Automatic -and $_.Manual -and $_.BuildIdentity -and $sessionGate -and $decryptionGate
             })
         if ($passing.Count -eq 0) {
             $state = if ($candidates.Count -eq 0) { "missing" } else { "not passing" }

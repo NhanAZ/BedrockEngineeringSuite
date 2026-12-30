@@ -25,6 +25,12 @@ The upper-right buttons minimize, maximize or restore, and close the window in b
 
 **Settings** includes the [Bedrock version profile selector](bedrock-profiles.md#desktop-selection). Downloading a runtime requires a build configured with the trusted publisher public key.
 
+The workspace follows the system's reduced-motion preference. When motion is
+enabled, the sidebar highlight moves to the selected tool, the dashboard
+terrain rises in layers and **Task output** expands and collapses. Returning
+to **Dashboard** replays the terrain animation. Live updates leave the page
+in place.
+
 ## Build and open
 
 Use PowerShell 7.4 or later, the Go toolchain from [desktop/go.mod](../desktop/go.mod), Node.js 24 with npm and the installed Microsoft Edge WebView2 Runtime. Run these commands at the repository root.

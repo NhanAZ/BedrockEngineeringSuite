@@ -135,6 +135,8 @@
   padding: 0 12px;
   overflow: auto;
   flex: 1;
+  /* Keep the traveling highlight behind every label along its path. */
+  isolation: isolate;
 }
 .desk nav > div {
   margin-bottom: 19px;
@@ -167,8 +169,18 @@
   color: var(--fg);
 }
 .desk nav button[aria-current] {
-  background: var(--wash);
+  position: relative;
+  background: transparent;
   color: var(--brand);
+}
+.nav-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--wash);
+  transform-origin: top left;
 }
 .desk .identity {
   border-top: 1px solid var(--line);
@@ -628,6 +640,22 @@
 .desk .jobhead .link {
   color: var(--fg);
 }
+.jobhead .link[aria-expanded="false"] svg:last-child {
+  transform: rotate(-90deg);
+}
+.jobhead [data-running="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+  vertical-align: middle;
+}
+.job-reveal {
+  overflow: hidden;
+}
 .jobbody {
   padding: 10px 20px;
   background: var(--base);
@@ -669,6 +697,98 @@
 }
 .toolgrid button {
   justify-content: flex-start;
+}
+
+/* Use the workspace's existing page mount and Radix states. Log polling,
+   map updates and form edits must not restart entrance animations. */
+@keyframes workspace-enter {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes terrain-rise {
+  from { opacity: 0; transform: translateY(26px); }
+  70% { opacity: 1; transform: translateY(-2px); }
+  to { transform: translateY(0); }
+}
+@keyframes theme-turn {
+  from { opacity: 0; transform: rotate(-55deg) scale(.65); }
+}
+@keyframes output-open {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; }
+}
+@keyframes output-close {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+@keyframes task-pulse {
+  50% { opacity: .45; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk, .tool-palette, .workspace-options {
+    --desk-ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  .desk .stack {
+    animation: workspace-enter 220ms var(--desk-ease);
+  }
+  .desk header h1,
+  .desk details[open] > .fieldgrid,
+  .desk .banner,
+  .desk .notice {
+    animation: workspace-enter 170ms var(--desk-ease);
+  }
+  .desk .terrain-column {
+    animation: terrain-rise 460ms var(--desk-ease) backwards;
+  }
+  .desk .theme-toggle svg {
+    animation: theme-turn 260ms var(--desk-ease);
+  }
+  .desk :is(nav button, .identity, .tabs button, .finder, .session, tbody tr) {
+    transition: background-color 150ms ease;
+  }
+  .desk :is(.tabs button, [data-slot="button"]),
+  .toolgrid button {
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease,
+      transform 160ms var(--desk-ease);
+  }
+  .desk :is(.tabs button, [data-slot="button"]):enabled:active,
+  .toolgrid button:active {
+    transform: scale(.97);
+    transition-duration: 70ms;
+  }
+  .desk :is(nav button, summary, .jobhead .link, [data-slot="select-trigger"]) > svg {
+    transition: transform 180ms var(--desk-ease);
+  }
+  .desk [data-slot="select-trigger"][data-state="open"] > svg {
+    transform: rotate(180deg);
+  }
+  .workspace-options {
+    transform-origin: var(--radix-select-content-transform-origin);
+  }
+  .workspace-options, .tool-palette {
+    animation-timing-function: var(--desk-ease);
+    animation-duration: 170ms;
+  }
+  .workspace-options[data-state="closed"], .tool-palette[data-state="closed"] {
+    animation-duration: 110ms;
+    animation-timing-function: ease-in;
+  }
+  .job-reveal[data-state="open"] {
+    animation: output-open 220ms var(--desk-ease);
+  }
+  .job-reveal[data-state="closed"] {
+    animation: output-close 150ms ease-in;
+  }
+  .jobhead [data-running="true"]::before, .desk .dot.live {
+    animation: task-pulse 1.8s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .desk nav button:hover > svg {
+    transform: translateX(2px);
+  }
+  .desk .cta:enabled:hover:not(:active) {
+    transform: translateY(-2px);
+  }
 }
 @media (max-width: 1050px) {
   .desk {

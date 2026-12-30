@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState, useRef, useEffect } from "react";
+import { Collapsible } from "radix-ui";
 import {
   FolderOpen,
   ChevronDown,
@@ -260,88 +261,90 @@ export function TaskPanel({
   const seconds = Math.max(0, Math.floor(((s.Finished || Date.now()) - s.Started) / 1000));
   const interactive = s.Running && s.Interactive && !s.Stopping;
   return (
-    <footer className="jobs">
-      <div className="jobhead">
-        <button className="link" onClick={toggle} aria-expanded={open}>
-          <Terminal size={15} />
-          Task output {open ? <ChevronDown size={14} /> : null}
-        </button>
-        <span role="status" className={s.Failure ? "danger" : "muted"}>
-          {!s.Command
-            ? "No active task"
-            : s.Command +
-              "  /  " +
-              (s.Stopping ? "Stopping…" : s.Running ? "Running" : s.Failure ? "Failed" : "Finished") +
-              "  ·  " +
-              clock(seconds)}
-        </span>
-        <span className="spacer" />
-        {s.Path && (
-          <Button onClick={() => view(s.Path, s.Running)} variant="outline" size="sm">
-            <ExternalLink />
-            {s.Running ? "Live viewer" : "View capture"}
-          </Button>
-        )}
-        {s.Running && (
-          <Button
-            size="sm"
-            variant="destructive"
-            disabled={s.Stopping}
-            onClick={() => void bridge.Stop().catch(fail)}
-          >
-            <Square />
-            Stop
-          </Button>
-        )}
-        {open && (
-          <Button size="icon-sm" variant="ghost" aria-label="Close output" onClick={toggle}>
-            <X />
-          </Button>
-        )}
-      </div>
-      {open && (
-        <div className="jobbody">
-          {s.Clipped && (
-            <p>Showing only the last 96 KiB. Select a file before starting to save full report output.</p>
+    <Collapsible.Root open={open} onOpenChange={toggle} asChild>
+      <footer className="jobs">
+        <div className="jobhead">
+          <Collapsible.Trigger className="link">
+            <Terminal size={15} />
+            Task output <ChevronDown size={14} />
+          </Collapsible.Trigger>
+          <span role="status" className={s.Failure ? "danger" : "muted"} data-running={s.Running && !s.Stopping}>
+            {!s.Command
+              ? "No active task"
+              : s.Command +
+                "  /  " +
+                (s.Stopping ? "Stopping…" : s.Running ? "Running" : s.Failure ? "Failed" : "Finished") +
+                "  ·  " +
+                clock(seconds)}
+          </span>
+          <span className="spacer" />
+          {s.Path && (
+            <Button onClick={() => view(s.Path, s.Running)} variant="outline" size="sm">
+              <ExternalLink />
+              {s.Running ? "Live viewer" : "View capture"}
+            </Button>
           )}
-          <pre className="themed-scroll" role="region" aria-label="Task output log" tabIndex={0} ref={log}>
-            {s.Log || (!s.Command ? "Start a task to see its output here." : "")}
-            {s.Output && "\nSaved " + s.Output}
-            {s.Failure && "\n" + s.Failure}
-          </pre>
-          {interactive && (
-            <div className="actions">
-              <span className="muted">Insert request</span>
-              {Object.entries(presets).map(([title, value]) => (
-                <Button size="sm" key={title} variant="outline" onClick={() => write(value)}>
-                  {title}
-                </Button>
-              ))}
-            </div>
+          {s.Running && (
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={s.Stopping}
+              onClick={() => void bridge.Stop().catch(fail)}
+            >
+              <Square />
+              Stop
+            </Button>
           )}
-          {interactive && (
-            <div className="send">
-              <Activity size={16} />
-              <textarea
-                rows={2}
-                value={line}
-                onChange={(e) => write(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.ctrlKey && e.key === "Enter") void send();
-                }}
-                aria-label="Send input"
-                placeholder={
-                  s.Command === "golem mcp" ? "JSON-RPC message" : "JSON Lines request  ·  Ctrl+Enter to send"
-                }
-              />
-              <Button disabled={busy || !line.trim()} onClick={() => void send()}>
-                <Send />
-                Send
-              </Button>
-            </div>
+          {open && (
+            <Button size="icon-sm" variant="ghost" aria-label="Close output" onClick={toggle}>
+              <X />
+            </Button>
           )}
         </div>
-      )}
-    </footer>
+        <Collapsible.Content className="job-reveal" inert={!open}>
+          <div className="jobbody">
+            {s.Clipped && (
+              <p>Showing only the last 96 KiB. Select a file before starting to save full report output.</p>
+            )}
+            <pre className="themed-scroll" role="region" aria-label="Task output log" tabIndex={0} ref={log}>
+              {s.Log || (!s.Command ? "Start a task to see its output here." : "")}
+              {s.Output && "\nSaved " + s.Output}
+              {s.Failure && "\n" + s.Failure}
+            </pre>
+            {interactive && (
+              <div className="actions">
+                <span className="muted">Insert request</span>
+                {Object.entries(presets).map(([title, value]) => (
+                  <Button size="sm" key={title} variant="outline" onClick={() => write(value)}>
+                    {title}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {interactive && (
+              <div className="send">
+                <Activity size={16} />
+                <textarea
+                  rows={2}
+                  value={line}
+                  onChange={(e) => write(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.ctrlKey && e.key === "Enter") void send();
+                  }}
+                  aria-label="Send input"
+                  placeholder={
+                    s.Command === "golem mcp" ? "JSON-RPC message" : "JSON Lines request  ·  Ctrl+Enter to send"
+                  }
+                />
+                <Button disabled={busy || !line.trim()} onClick={() => void send()}>
+                  <Send />
+                  Send
+                </Button>
+              </div>
+            )}
+          </div>
+        </Collapsible.Content>
+      </footer>
+    </Collapsible.Root>
   );
 }

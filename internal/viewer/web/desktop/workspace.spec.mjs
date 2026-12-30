@@ -164,7 +164,8 @@ async function setup(page, extraCaptures = 0) {
 test("desktop navigation and packet inspector use the same viewer API", async ({ page }) => {
   const errors = await setup(page);
   await page.setViewportSize({ width: 1320, height: 835 });
-  if (process.env.BDP_DESKTOP_SCREENSHOT) await page.screenshot({ path: process.env.BDP_DESKTOP_SCREENSHOT });
+  if (process.env.BDP_DESKTOP_SCREENSHOT)
+    await page.screenshot({ animations: "disabled", path: process.env.BDP_DESKTOP_SCREENSHOT });
   await page.getByRole("button", { name: "View packets" }).click();
   await page.getByRole("row").filter({ hasText: "LevelChunk" }).click();
   await page.getByRole("tab", { name: "Blob Bytes" }).click();
@@ -190,6 +191,44 @@ test("desktop navigation and packet inspector use the same viewer API", async ({
   await page.keyboard.press("Escape");
   expect(errors).toEqual([]);
 });
+
+for (const reducedMotion of ["no-preference", "reduce"]) {
+  test(`workspace motion and task output respect ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      window.motion = [];
+      document.addEventListener("animationstart", (event) => window.motion.push(event.animationName));
+    });
+    const errors = await setup(page);
+    const animated = reducedMotion === "no-preference";
+    const motion = () => page.evaluate(() => window.motion);
+    if (animated) await expect.poll(motion).toContain("terrain-rise");
+    await page.getByRole("button", { name: "Proxy", exact: true }).click();
+    await expect(page.getByLabel("Upstream server")).toBeVisible();
+    await expect(page.locator(".stack")).toHaveCSS("animation-name", animated ? "workspace-enter" : "none");
+    const output = page.getByRole("button", { name: "Task output" });
+    const log = page.getByRole("region", { name: "Task output log" });
+    await output.focus();
+    await page.keyboard.press("Enter");
+    await expect(output).toHaveAttribute("aria-expanded", "true");
+    await expect(log).toBeVisible();
+    if (animated) await expect.poll(motion).toContain("output-open");
+    await page.keyboard.press("Enter");
+    await expect(output).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator(".jobbody")).toHaveCount(0);
+    await expect(output).toBeFocused();
+    if (animated) await expect.poll(motion).toContain("output-close");
+    else expect(await motion()).not.toContainEqual(expect.stringMatching(/^(terrain-rise|workspace-enter|output-open|output-close)$/));
+    // A close followed immediately by a reopen must retain one usable log.
+    await output.press("Enter");
+    await output.press("Enter");
+    await output.press("Enter");
+    await expect(log).toBeVisible();
+    await page.getByRole("button", { name: "Close output" }).click();
+    await expect(page.locator(".jobbody")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("observed world map follows the selected capture without starting a task", async ({ page }) => {
   const errors = await setup(page);

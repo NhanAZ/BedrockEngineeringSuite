@@ -9,6 +9,7 @@ Release entries keep the product name used for that version.
 
 ### Changed
 
+- Animate desktop navigation, dashboard terrain, controls and task output. The workspace follows the system reduced-motion preference.
 - Package reproducible Golem and GolemAgent PHARs and their verified source ZIP with Windows releases. The companion retains malformed mailbox requests and continues processing.
 
 ### Added

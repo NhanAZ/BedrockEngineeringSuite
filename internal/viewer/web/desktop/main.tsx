@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -235,6 +235,24 @@ function Workspace() {
   const [find, filter] = useState("");
   const paletteReturn = useRef<HTMLElement | null>(null);
   const finder = useRef<HTMLButtonElement>(null);
+  const navHighlight = useRef<HTMLSpanElement>(null);
+  const previousTool = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const highlight = navHighlight.current;
+    const previous = previousTool.current;
+    previousTool.current = highlight?.parentElement ?? null;
+    if (!highlight || !previous?.isConnected || !window.matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+
+    // Read both positions after layout so scrolling and horizontal navigation
+    // at high zoom use the same coordinate system.
+    const from = previous.getBoundingClientRect();
+    const to = highlight.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    highlight.animate([
+      { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+      { transform: "none" },
+    ], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" });
+  }, [page, view]);
   const openPalette = useCallback(() => {
     if (document.activeElement?.closest('[data-slot="dialog-content"]')) return;
     paletteReturn.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -1179,6 +1197,7 @@ function Workspace() {
               <h3>{section}</h3>
               {links.map(([key, label, Icon]) => (
                 <button key={key} onClick={() => go(key)} aria-current={key === page ? "page" : undefined}>
+                  {key === page && <span className="nav-highlight" ref={navHighlight} aria-hidden="true" />}
                   <Icon size={16} />
                   {label}
                 </button>
@@ -1199,7 +1218,7 @@ function Workspace() {
       </aside>
       <div className="work">
         <header onDoubleClick={toggleWindow}>
-          <h1>{title}</h1>
+          <h1 key={page}>{title}</h1>
           <span className="spacer" />
           <button
             ref={finder}
@@ -1219,6 +1238,7 @@ function Workspace() {
           <Button
             title="Switch theme"
             aria-label="Switch theme"
+            className="theme-toggle"
             variant="ghost"
             size="icon"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -1261,7 +1281,7 @@ function Workspace() {
         </div>
       </div>
       <Dialog open={palette} onOpenChange={command}>
-        <DialogContent onCloseAutoFocus={(event) => {
+        <DialogContent className="tool-palette" onCloseAutoFocus={(event) => {
           event.preventDefault();
           const target = paletteReturn.current;
           (target?.isConnected && target !== document.body ? target : finder.current)?.focus();

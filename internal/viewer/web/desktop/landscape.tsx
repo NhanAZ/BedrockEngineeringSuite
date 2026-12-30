@@ -2,8 +2,8 @@ import { memo } from "react";
 
 // A small isometric landscape built from shaded block faces. No game textures.
 export const Landscape = memo(function Landscape() {
-  const blocks: React.ReactNode[] = [];
-  const cube = (x: number, y: number, h: number, w: number, colors: string[]) => {
+  const columns = Array.from({ length: 13 }, () => [] as React.ReactNode[]);
+  const cube = (blocks: React.ReactNode[], x: number, y: number, h: number, w: number, colors: string[]) => {
     const v = w / 2;
     blocks.push(
       <g
@@ -23,7 +23,7 @@ export const Landscape = memo(function Landscape() {
     pine = ["#f3f3f3", "#9e9e9e", "#505050"],
     stone = ["#555555", "#414141", "#292929"],
     bark = ["#919191", "#616161", "#393939"];
-  for (let i = 0; i < 13; i++)
+  for (const [i, blocks] of columns.entries())
     for (let j = 0; j < 11; j++) {
       const x = 237 + (i - j) * 18,
         y = 33 + (i + j) * 9;
@@ -33,16 +33,16 @@ export const Landscape = memo(function Landscape() {
       const height = water
         ? 0
         : 12 + Math.max(0, 4 - Math.abs(i - 3) - Math.abs(j - 3)) * 13 + (i >= 10 && j < 7 ? 14 : 0);
-      cube(x, y - height + 5, 32 + height, 18, stone);
+      cube(blocks, x, y - height + 5, 32 + height, 18, stone);
       if (water) {
-        cube(x, y, 7, 18, [(i + j) % 2 ? "#666666" : "#5d5d5d", "#494949", "#333333"]);
+        cube(blocks, x, y, 7, 18, [(i + j) % 2 ? "#666666" : "#5d5d5d", "#494949", "#333333"]);
         continue;
       }
-      cube(x, y - height, 7, 18, (i + j) % 3 ? grass : ["#c2c2c2", "#858585", "#4c4c4c"]);
+      cube(blocks, x, y - height, 7, 18, (i + j) % 3 ? grass : ["#c2c2c2", "#858585", "#4c4c4c"]);
       if (["2-4", "4-2", "4-6", "10-5", "10-3", "4-8"].includes(i + "-" + j)) {
-        cube(x, y - height - 20, 20, 4, bark);
-        for (let k = 0; k < 4; k++) cube(x, y - height - 28 - k * 11, 11, 20 - k * 4, pine);
-      } else if ((i * 5 + j) % 7 === 0) cube(x, y - height - 7, 7, 5, ["#ffffff", "#adadad", "#777777"]);
+        cube(blocks, x, y - height - 20, 20, 4, bark);
+        for (let k = 0; k < 4; k++) cube(blocks, x, y - height - 28 - k * 11, 11, 20 - k * 4, pine);
+      } else if ((i * 5 + j) % 7 === 0) cube(blocks, x, y - height - 7, 7, 5, ["#ffffff", "#adadad", "#777777"]);
     }
   return (
     <svg className="terrain" aria-hidden viewBox="0 -39 480 270" fill="none">
@@ -66,7 +66,9 @@ export const Landscape = memo(function Landscape() {
           />
         </pattern>
       </defs>
-      {blocks}
+      {columns.map((blocks, i) => (
+        <g key={i} className="terrain-column" style={{ animationDelay: `${i * 22}ms` }}>{blocks}</g>
+      ))}
     </svg>
   );
 });

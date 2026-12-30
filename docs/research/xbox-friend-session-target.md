@@ -19,3 +19,29 @@ Reviewed 2026-12-29 for P0-D02. The general Xbox session-directory flow is docum
 The general candidate input is a session handle GUID obtained from an accepted invite or an explicitly selected activity result. A player XUID, handle GUID and NetherNet network ID are distinct identifiers. The generic Xbox route authenticates a local user, queries activity for a specified SCID and XUID when authorized, resolves the handle, and can write membership by handle. The bundled client demonstrates this sequence at the API level. It does not prove that the suite's Minecraft credentials have the required title permissions, that a Minecraft SCID and session schema are supported for this use, or that joining MPSD establishes a usable Bedrock transport.
 
 No friends were enumerated, no authenticated service requests were made and no private responses or tokens were captured. The source review did not verify a current first-party Minecraft contract or an authorized end-to-end join. Do not promise a friend selector until the required input, title authorization, expiry and transport handoff are established. Any future implementation must accept only an explicitly chosen ID, avoid retaining session tokens and handle authorization and expiry errors.
+
+## Additional review, 2026-12-30
+
+The [Xbox handle GET reference](https://docs.xbox.com/reference/live/rest/uri/sessiondirectory/uri-handleshandleidsessionget)
+describes reading a session by handle. The [PUT reference](https://docs.xbox.com/reference/live/rest/uri/sessiondirectory/uri-handleshandleidsessionput)
+describes a membership update. Neither establishes that the suite's Minecraft
+title credentials can perform a current Bedrock join.
+
+The [pinned CraftBox client](https://github.com/Daniel-Ric/CraftBox/blob/34bf425e72d1118e54ce5be45f3836586427c67e/utils/nethernet/p2p/client.go)
+joins MPSD and waits for a nonce addressed to the local XUID. Its
+[world data](https://github.com/Daniel-Ric/CraftBox/blob/34bf425e72d1118e54ce5be45f3836586427c67e/utils/nethernet/p2p/world.go)
+distinguishes numeric signaling IDs from UUID messaging IDs. Its
+[login handling](https://github.com/Daniel-Ric/CraftBox/blob/34bf425e72d1118e54ce5be45f3836586427c67e/utils/proxy/session.go)
+passes the nonce into client data. This is evidence of that implementation's
+design. It does not verify current service permissions or a successful join.
+
+The [synthetic directory test](../../internal/experience/friend_contract_test.go)
+checks the bundled client's explicit-XUID query, contract version, forbidden
+response and failure to join without RTA. It does not contact Xbox or enumerate
+friends. The query input is a user ID and the returned handle is a separate ID.
+
+P2-D09 remains blocked until an authorized Minecraft-specific session can
+establish the required permissions, handle expiry, nonce lifecycle and
+transport handoff. Any future implementation must avoid logging the nonce or
+private session response and must leave membership on cleanup. No selector was
+enabled by this review.

@@ -7,6 +7,8 @@ Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
 ### Changed
 
 - Animate desktop navigation, dashboard terrain, controls and task output. The workspace follows the system reduced-motion preference.

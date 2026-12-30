@@ -1,7 +1,7 @@
 # Bedrock feature coverage
 
-This is the development coverage record at
-`447e6c00f6dc6044745662acbcaa41fb3edc91b6`. It updates the workflow
+This is the coverage record reviewed for v0.11.0 against
+`ba736bc`. It updates the workflow
 decisions in the [eleven-project audit](research/parity-audit-2026-12-20.md).
 It describes the current source, including work after v0.10.0. It does not
 attribute these changes to that release. For each future release, review this
@@ -34,7 +34,7 @@ These statuses do not establish drop-in compatibility with another project.
 
 | Workflow | Status | Evidence and limits |
 | --- | --- | --- |
-| Version profiles and agent contracts | Complete | [Profile lifecycle](bedrock-profiles.md), [agent API](agent-api.md) and [runtime verification](audits/AUDIT-0451-runtime-metadata-verification.md). Installed builds require a trusted publisher and matching platform artifact. |
+| Version profiles and agent contracts | Complete | [Profile lifecycle](bedrock-profiles.md), [agent API](agent-api.md) and [historical runtime verification](audits/AUDIT-0460-historical-profile-verification.md). Installed builds require a trusted publisher and matching platform artifact. Historical builds have local signing and selection evidence. Live historical sessions remain untested. |
 | BDS test instances | Partial | [BDS compatibility record](bds-test-compatibility.md) identifies tested builds. Download checks for other builds do not establish a successful login. |
 | Golem server adapters | Partial | The [pinned server ledger](research/golem-server-support-ledger.md) distinguishes tested adapters, source-only reviews and blocked extension surfaces. Tests apply to the listed revisions and workflows. |
 | World reconstruction and external saves | Partial | [External merge audit](audits/AUDIT-0431-external-world-merge.md) covers compatible supported records. Unknown states, unsupported actors and unobserved terrain remain explicit. [Live map limits](audits/AUDIT-0449-live-map-cache-bounds.md) can evict live views while preserving canonical capture evidence. |

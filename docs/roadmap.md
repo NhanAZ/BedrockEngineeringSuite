@@ -47,7 +47,7 @@ The first deliverable is a working local and GitHub Actions example for a plugin
 
 - [x] **CI-08 — Add a focused workflow.** Depends on CI-07. Run the local invocation in a separate job with least-privilege permissions, pinned tools and explicit timeouts. Build or fetch only the selected verified dependencies. Trigger on default-branch pushes and manual dispatch. Keep privileged secrets out of routine jobs.
 - [x] **CI-09 — Surface the result.** Depends on CI-08. Write a concise job summary containing scenario name, result, duration and failure location. Keep the process exit code authoritative. Retain bounded, sanitized logs and journals on failure, with a defined retention period. Check the artifact contents for private data.
-- [x] **CI-10 — Verify CI failure paths.** Depends on CI-09. Demonstrate a passing run and deliberate assertion, startup and timeout failures in a safe test workflow. Confirm the job fails, artifacts are available as intended and no server remains running. Local negative tests pass. Hosted workflow execution and artifact download remain to be verified after publication.
+- [x] **CI-10 — Verify CI failure paths.** Depends on CI-09. Demonstrate a passing run and deliberate assertion, startup and timeout failures in a safe test workflow. Confirm the job fails, artifacts are available as intended and no server remains running. Hosted runs, downloaded artifacts and local cleanup tests passed as recorded in [the acceptance audit](audits/AUDIT-0467-golem-ci-acceptance.md).
 - [x] **CI-11 — Document adoption.** Depends on CI-10. Publish local prerequisites, the exact workflow invocation, fixture layout, expected output and troubleshooting steps. Include a minimal example another plugin repository can copy.
 
 ## Milestone 4 — Make scenarios useful beyond the example
@@ -76,7 +76,7 @@ The first deliverable is a working local and GitHub Actions example for a plugin
 - [x] **CI-21 — Review report needs.** Depends on CI-14 and CI-18. Compare existing structured responses, exit codes and job summaries with real consumer needs. Add a versioned report or JUnit output only if a concrete consumer requires it. Preserve unknown fields and report incomplete runs honestly.
 - [x] **CI-22 — Validate artifacts.** Depends on CI-19 and CI-21. Check report identity, scenario revision, server and client profiles, timestamps and capture verification. Separate private raw evidence from sanitized CI output. Test truncation, malformed output and interrupted runs.
 - [x] **CI-23 — Publish a consumer example.** Depends on CI-21. Demonstrate a separate project invoking a pinned suite version through the CLI or supported SDK. Verify installation and execution in a clean runner. Explain version compatibility and how to update pins.
-- [ ] **CI-24 — Review release and maintenance.** Depends on CI-15, CI-20, CI-22 and CI-23. Document how to update server and protocol pins, investigate flaky tests and reproduce failed jobs. Run the applicable quality and integration checks, and record tested revisions and remaining limitations. The final quality run is tracked in the verification record.
+- [x] **CI-24 — Review release and maintenance.** Depends on CI-15, CI-20, CI-22 and CI-23. Document how to update server and protocol pins, investigate flaky tests and reproduce failed jobs. Run the applicable quality and integration checks, and record tested revisions and remaining limitations.
 
 ## Acceptance criteria
 
@@ -86,7 +86,7 @@ The broader capability is ready when the relevant later milestones pass on the d
 
 ## Verification record
 
-The [CI guide](golem-ci.md) and [hosted verification audit](audits/AUDIT-0466-network-fixture-shutdown.md) record the pinned targets and successful GitHub runs, including the three deliberate failures and standalone consumer. CI-24 remains open until the final quality run is verified.
+The [CI guide](golem-ci.md) and [acceptance audit](audits/AUDIT-0467-golem-ci-acceptance.md) record the pinned targets, successful GitHub runs, deliberate failures and standalone consumer. The hosted BDS job remains opt-in and was skipped; its local validation is recorded separately.
 
 ## Execution notes
 

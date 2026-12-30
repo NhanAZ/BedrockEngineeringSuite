@@ -26,3 +26,24 @@ The two community implementations agree on the paths and audience, but differ on
 ## Follow-up
 
 Keep direct and verified experience targets available. Revisit P2-D08 only with a supported service contract and an owner-authorized test of one explicitly selected Realm, including the returned transport and version. Avoid storing account tokens, Realm lists, invite codes or private names in captures and reports.
+
+## Additional review, 2026-12-30
+
+The [pinned CraftBox route](https://github.com/Daniel-Ric/CraftBox/blob/34bf425e72d1118e54ce5be45f3836586427c67e/utils/connectinfo/source_kind.go)
+distinguishes default addresses, NetherNet signaling IDs and JSON-RPC messaging
+IDs. This is community implementation evidence. It does not establish a
+first-party service contract. The [current upstream Go client](https://github.com/Sandertv/gophertunnel/blob/dd47b582c155fb454ce8a747242a71c88b8502a7/minecraft/realms/realms.go)
+also differs from the bundled client in version negotiation. The bundled
+client reads the compiled protocol version and retries 503 responses until its
+context ends. Its response reader has no size limit.
+
+The [synthetic contract test](../../internal/experience/realm_contract_test.go)
+exercises the bundled client with a cached synthetic XSTS token and an
+in-memory HTTP transport. It checks the selected-ID join path, authorization
+header, version header, 403 and 404 mappings, and cancellation after a 503.
+It makes no network requests and does not verify a live Realm join.
+
+P2-D08 remains blocked. A production selector would also need bounded response
+handling, a supported authentication and version policy, transport validation
+and a successful owner-authorized join of one selected Realm. No selector is
+enabled on the strength of the synthetic test.

@@ -444,8 +444,8 @@ func checkVersionOutput(output string) error {
 		return fmt.Errorf("unrecognized Bedrock Engineering Suite version: %s", output)
 	}
 	minor, err := strconv.Atoi(m[2])
-	if err != nil || strconv.Itoa(minor) != m[2] || m[1] != "0" || minor < 3 || minor > 12 {
-		return fmt.Errorf("unsupported Bedrock Engineering Suite version %s. Use a release from 0.3.x through 0.12.x or a stamped development build", m[0])
+	if err != nil || strconv.Itoa(minor) != m[2] || m[1] != "0" || minor < 3 || minor > 13 {
+		return fmt.Errorf("unsupported Bedrock Engineering Suite version %s. Use a release from 0.3.x through 0.13.x or a stamped development build", m[0])
 	}
 	return nil
 }

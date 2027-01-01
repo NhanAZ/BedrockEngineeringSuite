@@ -7,6 +7,8 @@ Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-01
+
 ### Added
 
 - Send observed block interactions through Golem Network and MCP, filter decoded packet queries, and send GameTest commands to owned BDS instances.

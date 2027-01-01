@@ -1,7 +1,7 @@
 # Bedrock feature coverage
 
-This is the coverage record reviewed for v0.12.0 against
-`56f44f1` and the release preparation changes. It updates the workflow
+This is the coverage record reviewed for v0.13.0 against
+`e070898` and the release preparation changes. It updates the workflow
 decisions in the [eleven-project audit](research/parity-audit-2026-12-20.md).
 It describes the current source, including work after v0.10.0. It does not
 attribute these changes to that release. For each future release, review this
@@ -36,6 +36,8 @@ These statuses do not establish drop-in compatibility with another project.
 | --- | --- | --- |
 | Version profiles and agent contracts | Complete | [Profile lifecycle](bedrock-profiles.md), [agent API](agent-api.md) and [historical runtime verification](audits/AUDIT-0460-historical-profile-verification.md). Installed builds require a trusted publisher and matching platform artifact. Historical builds have local signing and selection evidence. Live historical sessions remain untested. |
 | BDS test instances | Partial | [BDS compatibility record](bds-test-compatibility.md) identifies tested builds. Download checks for other builds do not establish a successful login. |
+| Controlled Golem testing | Partial | [Golem audit](audits/AUDIT-0470-golem-controlled-testing.md) covers observed block interactions, packet filters, managed GameTest commands and loopback NetherNet. Block lookup depends on observed updates. Live BDS behavior remains untested. |
+| World-region experiments | Partial | [Region analysis](audits/AUDIT-0471-world-region-analysis.md) and [GameTest runner](audits/AUDIT-0472-bds-experiment-runner.md) are bounded examples. World setup and resource limits remain operator-managed. |
 | Golem server adapters | Partial | The [pinned server ledger](research/golem-server-support-ledger.md) distinguishes tested adapters, source-only reviews and blocked extension surfaces. Tests apply to the listed revisions and workflows. |
 | World reconstruction and external saves | Partial | [External merge audit](audits/AUDIT-0431-external-world-merge.md) covers compatible supported records. Unknown states, unsupported actors and unobserved terrain remain explicit. [Live map limits](audits/AUDIT-0449-live-map-cache-bounds.md) can evict live views while preserving canonical capture evidence. |
 | Realm selection | Blocked | [P0-D01](research/bedrock-realm-target.md) did not verify a supported current route and owner-authorized join. The route remains unverified. |

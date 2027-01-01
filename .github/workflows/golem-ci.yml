@@ -60,6 +60,7 @@ jobs:
           python3 -m unittest discover -s examples/golem-ci -p 'test_run.py' -v
           python3 -m unittest discover -s examples/golem-ci -p 'test_network.py' -v
           python3 -B -m unittest discover -s examples/world-analysis -v
+          python3 -B -m unittest discover -s examples/bds-experiments -v
       - name: Run plugin scenarios
         shell: bash
         env:

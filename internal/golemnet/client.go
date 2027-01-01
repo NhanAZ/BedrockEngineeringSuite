@@ -173,6 +173,7 @@ type Client struct {
 
 	inputMu     sync.Mutex
 	inputPaused bool
+	inputPose   *inputPose
 
 	events   chan Event
 	done     chan struct{}
@@ -191,6 +192,7 @@ type Client struct {
 	closeOnce          sync.Once
 	packetCount        map[string]int
 	inventory          map[uint32]protocol.ItemInstance
+	blockUpdates       map[protocol.BlockPos]uint32
 	resourcePacks      int
 	inputTick          uint64
 	clientInputPackets int
@@ -242,7 +244,7 @@ func New(config Config) (*Client, error) {
 	if config.Logger == nil {
 		config.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
-	return &Client{config: config, events: make(chan Event, maxEventBuffer), done: make(chan struct{}), packetCount: make(map[string]int), inventory: make(map[uint32]protocol.ItemInstance)}, nil
+	return &Client{config: config, events: make(chan Event, maxEventBuffer), done: make(chan struct{}), packetCount: make(map[string]int), inventory: make(map[uint32]protocol.ItemInstance), blockUpdates: make(map[protocol.BlockPos]uint32)}, nil
 }
 
 // Start dials, completes resource-pack negotiation, spawns into the world,
@@ -379,6 +381,7 @@ func (c *Client) readLoop() {
 			}
 		}
 		c.observeInventory(value)
+		c.observeBlockUpdates(value)
 		event := c.eventForPacket(value, hop)
 		if event.Kind == "" {
 			continue
@@ -495,6 +498,8 @@ func (c *Client) followTransfer(transfer *Transfer, previous *minecraft.Conn, ho
 	c.hops = nextHop
 	c.resourcePacks += len(conn.ResourcePacks())
 	clear(c.inventory)
+	clear(c.blockUpdates)
+	c.inputPose = nil
 	for index := len(c.transfers) - 1; index >= 0; index-- {
 		if c.transfers[index].Target == transfer.Target && c.transfers[index].Hop == transfer.Hop && !c.transfers[index].Followed {
 			c.transfers[index] = *transfer
@@ -614,6 +619,7 @@ func (c *Client) acknowledgeServerTeleport(conn *minecraft.Conn, move *packet.Mo
 	if err := conn.Flush(); err != nil {
 		return fmt.Errorf("flush teleport acknowledgement: %w", err)
 	}
+	c.inputPose = &inputPose{position: move.Position, yaw: move.Yaw, pitch: move.Pitch}
 	c.stateMu.Lock()
 	c.clientInputPackets++
 	c.lastClientInputAt = time.Now().UTC()
@@ -630,6 +636,9 @@ func (c *Client) sendClientInputLocked(itemInteraction *protocol.UseItemTransact
 		return nil
 	}
 	data := conn.GameData()
+	if c.inputPose != nil {
+		data.PlayerPosition, data.Yaw, data.Pitch = c.inputPose.position, c.inputPose.yaw, c.inputPose.pitch
+	}
 	clientData := conn.ClientData()
 	inputMode := clientData.CurrentInputMode
 	if inputMode <= packet.InputModeUndefined || inputMode >= packet.InputModeCount {
@@ -716,24 +725,36 @@ type HotbarItem struct {
 // UseItem selects an observed hotbar item and sends a normal item-use input.
 // It does not click entities, move the player, or choose a server-sent form.
 func (c *Client) UseItem(ctx context.Context, slot int) error {
+	return c.useItem(ctx, slot, nil)
+}
+
+func (c *Client) useItem(ctx context.Context, slot int, block *blockInteraction) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if slot < 0 || slot > 8 {
 		return errors.New("item slot must be between 0 and 8")
 	}
-	c.stateMu.Lock()
-	item, observed := c.inventory[uint32(slot)]
-	c.stateMu.Unlock()
-	if !observed || item.Stack.Count == 0 || item.Stack.ItemType.NetworkID == 0 {
-		return fmt.Errorf("hotbar item slot %d has not been observed or is empty", slot)
-	}
-
 	c.inputMu.Lock()
 	defer c.inputMu.Unlock()
 	if c.inputPaused {
 		return errors.New("cannot use an item while following a server transfer")
 	}
+	c.stateMu.Lock()
+	item, observed := c.inventory[uint32(slot)]
+	var blockID uint32
+	var blockObserved bool
+	if block != nil {
+		blockID, blockObserved = c.blockUpdates[block.position]
+	}
+	c.stateMu.Unlock()
+	if !observed || item.Stack.Count == 0 || item.Stack.ItemType.NetworkID == 0 {
+		return fmt.Errorf("hotbar item slot %d has not been observed or is empty", slot)
+	}
+	if block != nil && !blockObserved {
+		return errors.New("target block has no current observed update")
+	}
+
 	conn, _ := c.connection()
 	if conn == nil {
 		return ErrClosed
@@ -751,6 +772,9 @@ func (c *Client) UseItem(ctx context.Context, slot int) error {
 		return fmt.Errorf("flush selected hotbar item: %w", err)
 	}
 	data := conn.GameData()
+	if c.inputPose != nil {
+		data.PlayerPosition = c.inputPose.position
+	}
 	interaction := &protocol.UseItemTransactionData{
 		ActionType:          protocol.UseItemActionClickAir,
 		TriggerType:         protocol.TriggerTypePlayerInput,
@@ -760,6 +784,13 @@ func (c *Client) UseItem(ctx context.Context, slot int) error {
 		Position:            data.PlayerPosition,
 		ClientPrediction:    protocol.ClientPredictionSuccess,
 		ClientCooldownState: protocol.ClientCooldownStateOff,
+	}
+	if block != nil {
+		interaction.ActionType = protocol.UseItemActionClickBlock
+		interaction.BlockPosition = block.position
+		interaction.BlockFace = block.face
+		interaction.ClickedPosition = block.hit
+		interaction.BlockRuntimeID = blockID
 	}
 	return c.sendClientInputLocked(interaction)
 }

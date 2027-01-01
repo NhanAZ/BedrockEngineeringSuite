@@ -340,6 +340,10 @@ func TestClientUsesObservedHotbarItemInPlayerInput(t *testing.T) {
 			serverErrors <- err
 			return
 		}
+		if err := conn.WritePacket(&packet.UpdateBlock{Position: protocol.BlockPos{4, 65, -3}, NewBlockRuntimeID: 123}); err != nil {
+			serverErrors <- err
+			return
+		}
 		if err := conn.WritePacket(&packet.PlayerHotBar{SelectedHotBarSlot: 0, WindowID: 0, SelectHotBarSlot: true}); err != nil {
 			serverErrors <- err
 			return
@@ -348,8 +352,8 @@ func TestClientUsesObservedHotbarItemInPlayerInput(t *testing.T) {
 			serverErrors <- err
 			return
 		}
-		equipmentSeen, interactionSeen := false, false
-		for !interactionSeen {
+		equipmentSeen, interactions := false, 0
+		for interactions < 2 {
 			value, readErr := conn.ReadPacket()
 			if readErr != nil {
 				serverErrors <- readErr
@@ -367,15 +371,23 @@ func TestClientUsesObservedHotbarItemInPlayerInput(t *testing.T) {
 				if !ok {
 					continue
 				}
-				if !value.InputData.Load(packet.InputFlagPerformItemInteraction) || transaction.ActionType != protocol.UseItemActionClickAir || transaction.TriggerType != protocol.TriggerTypePlayerInput || transaction.HotBarSlot != 2 || transaction.HeldItem.Stack.ItemType.NetworkID != 400 {
+				wantAction := uint32(protocol.UseItemActionClickAir)
+				if interactions == 1 {
+					wantAction = protocol.UseItemActionClickBlock
+				}
+				if !value.InputData.Load(packet.InputFlagPerformItemInteraction) || transaction.ActionType != wantAction || transaction.TriggerType != protocol.TriggerTypePlayerInput || transaction.HotBarSlot != 2 || transaction.HeldItem.Stack.ItemType.NetworkID != 400 {
 					serverErrors <- fmt.Errorf("unexpected item interaction: flags=%v transaction=%+v", value.InputData, transaction)
 					return
 				}
-				interactionSeen = true
+				if interactions == 1 && (transaction.BlockPosition != (protocol.BlockPos{4, 65, -3}) || transaction.BlockFace != 1 || transaction.BlockRuntimeID != 123 || transaction.ClickedPosition != (mgl32.Vec3{0.5, 1, 0.5})) {
+					serverErrors <- fmt.Errorf("unexpected block interaction: %+v", transaction)
+					return
+				}
+				interactions++
 			}
 		}
-		if !equipmentSeen || !interactionSeen {
-			serverErrors <- fmt.Errorf("equipment=%v interaction=%v", equipmentSeen, interactionSeen)
+		if !equipmentSeen || interactions != 2 {
+			serverErrors <- fmt.Errorf("equipment=%v interactions=%d", equipmentSeen, interactions)
 			return
 		}
 		serverErrors <- nil
@@ -394,8 +406,9 @@ func TestClientUsesObservedHotbarItemInPlayerInput(t *testing.T) {
 	for {
 		client.stateMu.Lock()
 		_, observed := client.inventory[2]
+		_, blockObserved := client.blockUpdates[protocol.BlockPos{4, 65, -3}]
 		client.stateMu.Unlock()
-		if observed {
+		if observed && blockObserved {
 			break
 		}
 		select {
@@ -408,6 +421,9 @@ func TestClientUsesObservedHotbarItemInPlayerInput(t *testing.T) {
 		t.Fatalf("hotbar = %+v", slots)
 	}
 	if err := client.UseItem(ctx, 2); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.UseBlock(ctx, 2, protocol.BlockPos{4, 65, -3}, 1); err != nil {
 		t.Fatal(err)
 	}
 	select {

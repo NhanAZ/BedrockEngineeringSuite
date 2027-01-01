@@ -52,7 +52,7 @@ func runGolemMCP(args []string, stdin io.ReadCloser, stdout, stderr io.Writer) i
 	flags := flag.NewFlagSet("golem mcp", flag.ContinueOnError)
 	flags.StringVar(&g.opts.captureRoot, "capture", "", "read a capture from `DIR` or write a new one with --server")
 	flags.StringVar(&g.captureParent, "capture-root", "captures", "create session directories under `DIR`")
-	flags.StringVar(&g.opts.server, "server", "", "connect to HOST:PORT, experience:NAME or bds:INSTANCE_DIR")
+	flags.StringVar(&g.opts.server, "server", "", "connect to HOST:PORT, experience:NAME, bds:INSTANCE_DIR or nethernet-local:LOOPBACK:PORT")
 	flags.StringVar(&g.opts.name, "name", "BDPGolem", "player `name` for --auth none")
 	flags.StringVar(&g.opts.authMode, "auth", "device", "authentication `mode` (device or none)")
 	flags.BoolVar(&g.opts.followTransfers, "follow-transfers", false, "follow Transfer packets")
@@ -346,6 +346,13 @@ func (g *golemMCP) registerNetwork(parent context.Context, server *mcp.Server) {
 		Slot int `json:"slot" jsonschema:"Hotbar slot from 0 to 8."`
 	}) (any, error) {
 		return g.action(ctx, networkScenarioRequest{Op: "use_item", Slot: &in.Slot})
+	})
+	addGolemSessionTool(server, "use_block", "Use a hotbar item on a block with a currently observed primary-layer update. Reports sending only.", g.timeout, func(ctx context.Context, in struct {
+		Slot     int                  `json:"slot" jsonschema:"Hotbar slot from 0 to 8."`
+		Position networkBlockPosition `json:"position"`
+		Face     int32                `json:"face" jsonschema:"Block face from 0 to 5."`
+	}) (any, error) {
+		return g.action(ctx, networkScenarioRequest{Op: "use_block", Slot: &in.Slot, Position: &in.Position, Face: &in.Face})
 	})
 	addGolemSessionTool(server, "send_chat", "Send one chat message to the connected server. Other players may see it.", g.timeout, func(ctx context.Context, in struct {
 		Message string `json:"message"`

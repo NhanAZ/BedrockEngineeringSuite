@@ -28,7 +28,19 @@ type bdsLogRequest struct {
 	MaxBytes int    `json:"max_bytes,omitempty" jsonschema:"Maximum log bytes, from 1 to 65536; default 8192"`
 }
 
+type bdsGameTestRequest struct {
+	Name    string `json:"name"`
+	Command string `json:"command" jsonschema:"One gametest command without a leading slash."`
+}
+
 func registerBDSTools(server *mcp.Server, manager *bds.Manager, timeout time.Duration) {
+	addGolemTool(server, "bds_gametest", "Send one GameTest command to a BDS process owned by this server. Check the log for results.", timeout,
+		func(ctx context.Context, in bdsGameTestRequest) (any, error) {
+			if err := manager.GameTestCommand(ctx, in.Name, in.Command); err != nil {
+				return nil, err
+			}
+			return map[string]any{"schema": bdsContract, "name": in.Name, "sent": true}, nil
+		})
 	addGolemTool(server, "bds_list_builds", "List local BDS installation receipts. Select a build by ID when creating an instance.", timeout,
 		func(_ context.Context, _ struct{}) (any, error) {
 			builds, err := manager.ListBuilds()

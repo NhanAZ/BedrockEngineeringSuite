@@ -10,7 +10,7 @@ Connection progress, capture paths and report locations go to stderr. After
 spawn, read the `connect` JSON response on stdout before sending requests.
 
 The client resolves a literal `HOST:PORT`, an `experience:NAME` selector or a
-`bds:INSTANCE_DIR` selector,
+`bds:INSTANCE_DIR` selector or a `nethernet-local:LOOPBACK:PORT` selector,
 authenticates when requested, completes the upstream login and resource-pack
 exchange, calls `DoSpawn`, and then reads server packets into a bounded event
 stream. It recognizes server text, forms, disconnects, and Transfer packets.
@@ -43,6 +43,12 @@ and adds live capture queries. Its fixed server mode requires an explicit
 ## Command
 
 For an interactive session, choose an authorized `HOST:PORT` or `experience:NAME` and a new private capture directory. Use `login NAME` first for device authentication.
+
+For an independently started local BDS, use `--server nethernet-local:127.0.0.1:19142 --auth device`.
+Use a literal loopback IP and the server's signaling port. The selector does
+not start or stop the server. Authentication remains required. Plain HTTP
+signaling is limited to loopback. Bracket IPv6 addresses, for example
+`nethernet-local:[::1]:19142`.
 
 ```powershell
 .\bin\bedrock-engineering-suite.exe golem network --server "<TARGET>" --capture .\captures\interactive --follow-transfers=false
@@ -151,6 +157,13 @@ The client supports the following operations.
   are limited to 0 through 8. The operation does not move the player or click an
   entity. Inspect the current capture to identify the slot and item before
   using it.
+- `use_block` sends an item interaction to a block. Supply `slot`, `position`
+  with integer `x`, `y`, `z`, and `face` from 0 to 5 (down, up, north, south,
+  west, east). The target must have a primary-layer block update observed on
+  the current connection. Initial chunk data is not decoded for this action.
+  Chunk replacement, dimension changes, transfers and the 65,536-entry limit
+  can invalidate cached updates. A missing update causes the action to fail.
+  A successful send does not establish server acceptance or a world change.
 - `chat` sends one client chat message. Server replies appear as later text
   events.
 - `wait` lets the reader continue collecting events for a bounded duration.

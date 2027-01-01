@@ -7,6 +7,11 @@ Release entries keep the product name used for that version.
 
 ## [Unreleased]
 
+### Added
+
+- Send observed block interactions through Golem Network and MCP, filter decoded packet queries, and send GameTest commands to owned BDS instances.
+- Connect to independently started loopback BDS instances with the explicit `nethernet-local` selector.
+
 ## [0.12.0] - 2026-12-30
 
 ### Added

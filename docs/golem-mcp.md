@@ -83,6 +83,7 @@ download builds or accept executable paths.
 | `bds_create_instance` | Create a fresh instance from `build_id` and `name`. |
 | `bds_start_instance` | Start the named instance and retain process ownership. |
 | `bds_stop_instance` | Stop a process owned by this MCP server. |
+| `bds_gametest` | Send one `gametest` command to an owned instance using `name` and `command`, for example `gametest run bme:wheat`. Read `bds_log_tail` for the result. |
 | `bds_log_tail` | Read up to 65536 bytes of the named instance's local log. The default is 8192 bytes. |
 
 Results identify the `bedrock-engineering-suite.bds.v1` schema. Lifecycle
@@ -175,6 +176,12 @@ withholds limitation text because it can contain private identifiers.
 `packet_find`, `packet_wait` and `packet_failures` accept optional filters
 `after` (exclusive), `through` (inclusive), `id`, `name` (case insensitive),
 `direction`, `channel`, `hop`, `kind` and `limit` (default 25, maximum 100).
+With `--packet-data`, `filter` accepts the [display filter](analysis-and-export.md)
+expression syntax over decoded event data. For example,
+`field("/fields/EventType") == 2005` matches that field in eligible decoded
+packets. Sensitive and unidentified packets are excluded before evaluation.
+Raw events and decode failures are not evaluated by a field filter. An invalid
+expression fails the request. Returned rows contain metadata only.
 For a fixed snapshot, set `through` to the last observed sequence. Skip the
 query if the range is empty. Pass `next_after` as `after` on the next page.
 The cursor tracks the scan and can advance past the last match. Stop when

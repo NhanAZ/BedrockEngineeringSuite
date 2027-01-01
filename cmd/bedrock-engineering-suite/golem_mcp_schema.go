@@ -26,6 +26,8 @@ func golemToolOutputSchema(name string) map[string]any {
 		return result(map[string]any{"schema": map[string]any{"const": bdsContract}, "instance": object}, "schema", "instance")
 	case "bds_start_instance", "bds_stop_instance":
 		return result(map[string]any{"schema": map[string]any{"const": bdsContract}, "name": str, "state": str}, "schema", "name", "state")
+	case "bds_gametest":
+		return result(map[string]any{"schema": map[string]any{"const": bdsContract}, "name": str, "sent": boolean}, "schema", "name", "sent")
 	case "bds_log_tail":
 		return result(map[string]any{"schema": map[string]any{"const": bdsContract}, "name": str,
 			"tail": str, "truncated": boolean}, "schema", "name", "tail", "truncated")

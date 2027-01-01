@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 // LifecycleError identifies a failure without exposing server log contents.
@@ -28,13 +29,68 @@ func lifecycle(code string, err error) error { return &LifecycleError{Code: code
 
 // Process owns a single started BDS process. Stop is safe to call repeatedly.
 type Process struct {
-	cmd      *exec.Cmd
-	stdin    io.WriteCloser
-	done     chan struct{}
-	stopDone chan struct{}
-	stopOnce sync.Once
-	waitErr  error
-	stopErr  error
+	cmd       *exec.Cmd
+	stdin     io.WriteCloser
+	inputGate chan struct{}
+	stopping  chan struct{}
+	done      chan struct{}
+	stopDone  chan struct{}
+	stopOnce  sync.Once
+	waitErr   error
+	stopErr   error
+}
+
+// GameTestCommand sends one GameTest command to this owned process. A write
+// only confirms delivery to stdin. Read the log for the server's result.
+func (p *Process) GameTestCommand(ctx context.Context, command string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if len(command) > 1024 || strings.IndexFunc(command, unicode.IsControl) >= 0 {
+		return lifecycle("invalid_command", fmt.Errorf("expected one GameTest command up to 1024 bytes"))
+	}
+	parts := strings.Fields(command)
+	if len(parts) < 2 || parts[0] != "gametest" {
+		return lifecycle("invalid_command", fmt.Errorf("only gametest commands are supported"))
+	}
+	select {
+	case p.inputGate <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-p.stopping:
+		return lifecycle("not_running", fmt.Errorf("BDS process is stopping"))
+	case <-p.done:
+		return lifecycle("not_running", fmt.Errorf("BDS process has exited"))
+	}
+	select {
+	case <-p.stopping:
+		<-p.inputGate
+		return lifecycle("not_running", fmt.Errorf("BDS process is stopping"))
+	default:
+	}
+	if err := ctx.Err(); err != nil {
+		<-p.inputGate
+		return err
+	}
+	// A full pipe must not prevent cancellation or process shutdown. At most
+	// one writer owns the pipe, even when callers cancel their requests.
+	result := make(chan error, 1)
+	go func() {
+		defer func() { <-p.inputGate }()
+		_, err := io.WriteString(p.stdin, command+"\n")
+		result <- err
+	}()
+	select {
+	case err := <-result:
+		if err != nil {
+			return lifecycle("command_failed", err)
+		}
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-p.done:
+		return lifecycle("not_running", fmt.Errorf("BDS process has exited"))
+	}
 }
 
 // Start starts an isolated instance and waits for its startup message.
@@ -115,7 +171,8 @@ func start(ctx context.Context, directory string, startup, shutdown time.Duratio
 		release()
 		return nil, lifecycle("start_failed", err)
 	}
-	process := &Process{cmd: cmd, stdin: stdin, done: make(chan struct{}), stopDone: make(chan struct{})}
+	process := &Process{cmd: cmd, stdin: stdin, inputGate: make(chan struct{}, 1), stopping: make(chan struct{}),
+		done: make(chan struct{}), stopDone: make(chan struct{})}
 	go func() {
 		process.waitErr = cmd.Wait()
 		_ = logFile.Close()
@@ -158,6 +215,7 @@ func (p *Process) Stop(ctx context.Context) error {
 
 func (p *Process) stop(ctx context.Context, grace time.Duration) error {
 	p.stopOnce.Do(func() {
+		close(p.stopping)
 		go func() {
 			defer close(p.stopDone)
 			select {
@@ -168,7 +226,14 @@ func (p *Process) stop(ctx context.Context, grace time.Duration) error {
 				return
 			default:
 			}
-			_, _ = io.WriteString(p.stdin, "stop\n")
+			go func() {
+				select {
+				case p.inputGate <- struct{}{}:
+					defer func() { <-p.inputGate }()
+					_, _ = io.WriteString(p.stdin, "stop\n")
+				case <-p.done:
+				}
+			}()
 			timer := time.NewTimer(grace)
 			defer timer.Stop()
 			select {

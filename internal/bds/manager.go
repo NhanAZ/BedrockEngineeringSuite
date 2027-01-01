@@ -266,6 +266,17 @@ func (m *Manager) Start(ctx context.Context, name string) error {
 	return nil
 }
 
+// GameTestCommand sends a command only to a process owned by this manager.
+func (m *Manager) GameTestCommand(ctx context.Context, name, command string) error {
+	m.mu.Lock()
+	process, ok := m.processes[strings.ToLower(name)]
+	m.mu.Unlock()
+	if !ok {
+		return lifecycle("not_owned", fmt.Errorf("BDS process is not owned by this manager"))
+	}
+	return process.GameTestCommand(ctx, command)
+}
+
 // Stop stops only a process started by this manager.
 func (m *Manager) Stop(ctx context.Context, name string) error {
 	m.mu.Lock()

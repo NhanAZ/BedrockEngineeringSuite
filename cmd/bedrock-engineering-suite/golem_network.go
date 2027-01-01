@@ -40,13 +40,21 @@ import (
 const maxNetworkScenarioLine = 1 << 20
 
 type networkScenarioRequest struct {
-	Op       string          `json:"op"`
-	ID       string          `json:"id,omitempty"`
-	Message  string          `json:"message,omitempty"`
-	Index    *int            `json:"index,omitempty"`
-	Slot     *int            `json:"slot,omitempty"`
-	Response json.RawMessage `json:"response,omitempty"`
-	Duration string          `json:"duration,omitempty"`
+	Op       string                `json:"op"`
+	ID       string                `json:"id,omitempty"`
+	Message  string                `json:"message,omitempty"`
+	Index    *int                  `json:"index,omitempty"`
+	Slot     *int                  `json:"slot,omitempty"`
+	Position *networkBlockPosition `json:"position,omitempty"`
+	Face     *int32                `json:"face,omitempty"`
+	Response json.RawMessage       `json:"response,omitempty"`
+	Duration string                `json:"duration,omitempty"`
+}
+
+type networkBlockPosition struct {
+	X int32 `json:"x"`
+	Y int32 `json:"y"`
+	Z int32 `json:"z"`
 }
 
 type networkScenarioResponse struct {
@@ -76,7 +84,7 @@ func (value *stringListFlag) Set(item string) error {
 func runGolemNetwork(args []string, stdout, stderr io.Writer) (exitCode int) {
 	flags := flag.NewFlagSet("golem network", flag.ContinueOnError)
 	server := ""
-	flags.StringVar(&server, "server", "", "destination `target` as HOST:PORT, experience:NAME or bds:INSTANCE_DIR")
+	flags.StringVar(&server, "server", "", "destination `target` as HOST:PORT, experience:NAME, bds:INSTANCE_DIR or nethernet-local:LOOPBACK:PORT")
 	flags.StringVar(&server, "upstream", "", "same `target` as --server")
 	authMode := flags.String("auth", "device", "upstream authentication `mode` (device or none)")
 	cachedAuthOnly := flags.Bool("cached-auth-only", false, "use the configured account cache without starting interactive authentication")
@@ -100,7 +108,7 @@ func runGolemNetwork(args []string, stdout, stderr io.Writer) (exitCode int) {
 	}
 	switch {
 	case flags.NArg() != 0 || strings.TrimSpace(server) == "":
-		return usageError(stderr, flags.Name(), "Set --server to HOST:PORT, experience:NAME or bds:INSTANCE_DIR. Use named options only.")
+		return usageError(stderr, flags.Name(), "Set --server to HOST:PORT, experience:NAME, bds:INSTANCE_DIR or nethernet-local:LOOPBACK:PORT. Use named options only.")
 	case *requestTimeout <= 0 || *requestTimeout > 10*time.Minute:
 		return usageError(stderr, flags.Name(), "--timeout must be positive and at most 10m.")
 	case *connectTimeout <= 0 || *connectTimeout > 30*time.Minute:
@@ -586,7 +594,7 @@ func validateNetworkScenarioRequest(request networkScenarioRequest) error {
 		return errors.New("request field exceeds size limit")
 	}
 	switch request.Op {
-	case "wait_form", "current_form", "select_form", "submit_form", "use_item", "chat", "wait", "stability", "observe", "report", "quit":
+	case "wait_form", "current_form", "select_form", "submit_form", "use_item", "use_block", "chat", "wait", "stability", "observe", "report", "quit":
 		return nil
 	default:
 		return fmt.Errorf("unsupported op %q", request.Op)
@@ -616,6 +624,16 @@ func executeNetworkScenario(ctx context.Context, client *golemnet.Client, reques
 			return nil, false, errors.New("use_item requires slot")
 		}
 		return map[string]any{"used": true, "slot": *request.Slot}, false, client.UseItem(ctx, *request.Slot)
+	case "use_block":
+		if request.Slot == nil || request.Position == nil || request.Face == nil {
+			return nil, false, errors.New("use_block requires slot, position and face")
+		}
+		p := request.Position
+		err := client.UseBlock(ctx, *request.Slot, protocol.BlockPos{p.X, p.Y, p.Z}, *request.Face)
+		if err != nil {
+			return nil, false, err
+		}
+		return map[string]any{"sent": true, "slot": *request.Slot}, false, nil
 	case "chat":
 		return map[string]any{"sent": true}, false, client.Chat(request.Message)
 	case "wait":

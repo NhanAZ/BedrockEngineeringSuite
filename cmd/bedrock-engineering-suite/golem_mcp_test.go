@@ -144,6 +144,10 @@ func TestGolemMCPProxyQueries(t *testing.T) {
 	callTool(t, s, "packet_get", map[string]any{"sequence": 1}, true)
 	callTool(t, s, "packet_find", map[string]any{"path": "secret"}, true)
 	detail := startMCPTest(t, "--capture", root, "--packet-data")
+	callTool(t, s, "packet_find", map[string]any{"filter": `field("/fields/Message") == "private-text"`}, true)
+	check(callTool(t, detail, "packet_wait", map[string]any{"filter": `field("/fields/Message") == "private-text"`}, false), `"sequence":3`)
+	check(callTool(t, detail, "packet_find", map[string]any{"filter": `field("/fields/ContentKey") == "synthetic"`}, false), `"events":[]`)
+	callTool(t, detail, "packet_find", map[string]any{"filter": `field("/bad~2") == 1`}, true)
 	check(callTool(t, detail, "packet_get", map[string]any{"sequence": 2}, false), `"hex":"cafe"`)
 	if got := callTool(t, detail, "packet_get", map[string]any{"sequence": 3}, false); !strings.Contains(got, "private-text") {
 		t.Fatal(got)

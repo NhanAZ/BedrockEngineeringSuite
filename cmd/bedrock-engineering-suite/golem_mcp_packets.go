@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/NhanAZ/BedrockEngineeringSuite/internal/analysis"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/bedrockprofile"
 	"github.com/NhanAZ/BedrockEngineeringSuite/internal/capture"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -31,6 +32,7 @@ type packetFilter struct {
 	Channel   string  `json:"channel,omitempty" jsonschema:"For example upstream, downstream or bridge."`
 	Hop       int     `json:"hop,omitempty" jsonschema:"Positive connection hop. Zero matches all."`
 	Kind      string  `json:"kind,omitempty" jsonschema:"packet.raw, packet.decoded, packet.unknown or packet.decode_error."`
+	Filter    string  `json:"filter,omitempty" jsonschema:"Display filter over decoded event data. Requires --packet-data. Sensitive packets are excluded."`
 	Limit     int     `json:"limit,omitempty" jsonschema:"Page size from 1 to 100. Defaults to 25. Wait returns one."`
 }
 
@@ -149,10 +151,21 @@ func (p *packetTools) find(ctx context.Context, f packetFilter, wait bool) (any,
 	if wait {
 		f.Limit = 1
 	}
+	var filter *analysis.DisplayFilter
+	if f.Filter != "" {
+		if !p.details {
+			return nil, errors.New("field filtering requires --packet-data")
+		}
+		var err error
+		filter, err = analysis.ParseDisplayFilter(f.Filter)
+		if err != nil {
+			return nil, fmt.Errorf("invalid packet filter: %w", err)
+		}
+	}
 	rows := make([]packetRow, 0, f.Limit)
 	for {
 		m, last, err := p.scan(ctx, f.After, func(e capture.Event) bool {
-			if f.matches(e) {
+			if f.matches(e) && (filter == nil || e.Kind == "packet.decoded" && !sensitivePacket(e.Packet) && filter.Matches(&e)) {
 				rows = append(rows, packetSummary(e))
 			}
 			return len(rows) < f.Limit && (f.Through == 0 || e.Sequence < f.Through)

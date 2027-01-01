@@ -16,6 +16,20 @@ import (
 
 func resolveNetworkTarget(ctx context.Context, selector string, tokens oauth2.TokenSource) (*experience.Target, *bds.Process, error) {
 	prefix, directory, found := strings.Cut(selector, ":")
+	if found && strings.EqualFold(prefix, "nethernet-local") {
+		host, port, err := net.SplitHostPort(directory)
+		ip := net.ParseIP(host)
+		portNumber, portErr := strconv.ParseUint(port, 10, 16)
+		if err != nil || ip == nil || !ip.IsLoopback() || portErr != nil || portNumber == 0 {
+			return nil, nil, errors.New("nethernet-local requires a literal loopback IP and port")
+		}
+		if tokens == nil {
+			return nil, nil, errors.New("local NetherNet requires --auth device")
+		}
+		address := "http://" + net.JoinHostPort(ip.String(), strconv.FormatUint(portNumber, 10))
+		return &experience.Target{Selector: selector, Address: address, Transport: "nethernet",
+			Network: experience.NewLocalNetherNetNetwork(), TokenSource: tokens}, nil, nil
+	}
 	// Preserve literal HOST:PORT targets, including a host named "bds".
 	if _, port, err := net.SplitHostPort(selector); err == nil {
 		if _, err := strconv.ParseUint(port, 10, 16); err == nil {

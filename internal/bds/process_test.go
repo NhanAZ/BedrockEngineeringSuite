@@ -55,8 +55,12 @@ func TestBDSProcessHelper(t *testing.T) {
 		fmt.Print("Server sta")
 		fmt.Println("rted.")
 		scanner := bufio.NewScanner(os.Stdin)
-		if scanner.Scan() && scanner.Text() == "stop" {
-			fmt.Println("Server stopped.")
+		for scanner.Scan() {
+			if scanner.Text() == "stop" {
+				fmt.Println("Server stopped.")
+				break
+			}
+			fmt.Println("Received:", scanner.Text())
 		}
 	}
 	os.Exit(0)
@@ -106,6 +110,56 @@ func TestProcessStartStopAndLog(t *testing.T) {
 	if err != nil || !truncated || !strings.Contains(string(log), "stopped") {
 		t.Fatalf("log: %q %v %v", log, truncated, err)
 	}
+}
+
+func TestOwnedGameTestCommand(t *testing.T) {
+	instance := processFixture(t)
+	p, err := start(t.Context(), instance.Directory, 5*time.Second, time.Second, helperCommand(t, "ready"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = p.Stop(context.Background()) })
+	manager, err := NewManager(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager.processes["test"] = p
+	requireLifecycleCode(t, manager.GameTestCommand(t.Context(), "external", "gametest run test"), "not_owned")
+	for _, command := range []string{"stop", "gametest", "gametest run test\nstop", "gametest run " + strings.Repeat("x", 1024)} {
+		requireLifecycleCode(t, manager.GameTestCommand(t.Context(), "test", command), "invalid_command")
+	}
+	if err := manager.GameTestCommand(t.Context(), "test", "gametest run test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := manager.Stop(t.Context(), "test"); err != nil {
+		t.Fatal(err)
+	}
+	log, _, err := LogTail(instance.Directory, 1024)
+	if err != nil || !strings.Contains(string(log), "Received: gametest run test") {
+		t.Fatalf("log %q: %v", log, err)
+	}
+}
+
+func TestGameTestBlockedPipeDoesNotPreventShutdown(t *testing.T) {
+	instance := processFixture(t)
+	p, err := start(t.Context(), instance.Directory, 5*time.Second, time.Second, helperCommand(t, "ignore"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = p.Stop(context.Background()) })
+	ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+	defer cancel()
+	command := "gametest run " + strings.Repeat("x", 900)
+	for {
+		err = p.GameTestCommand(ctx, command)
+		if err != nil {
+			break
+		}
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected deadline, got %v", err)
+	}
+	requireLifecycleCode(t, p.stop(t.Context(), 100*time.Millisecond), "forced_termination")
 }
 
 func TestProcessFailureTimeoutAndForcedStop(t *testing.T) {

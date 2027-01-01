@@ -38,6 +38,24 @@ func TestManagedBDSTargetErrors(t *testing.T) {
 	}
 }
 
+func TestLocalNetherNetTarget(t *testing.T) {
+	tokens := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: "synthetic"})
+	for _, selector := range []string{"nethernet-local:127.0.0.1:19142", "nethernet-local:[::1]:19132"} {
+		target, process, err := resolveNetworkTarget(t.Context(), selector, tokens)
+		if err != nil || process != nil || target.Transport != "nethernet" || target.Network == nil {
+			t.Fatalf("local target %s: %v, %v", selector, target, err)
+		}
+	}
+	for _, selector := range []string{"nethernet-local:example.com:19132", "nethernet-local:192.168.1.1:19132", "nethernet-local:127.0.0.1:0", "nethernet-local:127.0.0.1:65536"} {
+		if _, _, err := resolveNetworkTarget(t.Context(), selector, tokens); err == nil {
+			t.Fatalf("accepted %s", selector)
+		}
+	}
+	if _, _, err := resolveNetworkTarget(t.Context(), "nethernet-local:127.0.0.1:19142", nil); err == nil {
+		t.Fatal("accepted missing authentication")
+	}
+}
+
 // This test owns the local instance and uses the same cached account as the CLI.
 func TestManagedBDSNetworkSession(t *testing.T) {
 	if os.Getenv("BES_BDS_NETWORK_TEST") != "1" {

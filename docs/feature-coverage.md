@@ -1,7 +1,7 @@
 # Bedrock feature coverage
 
 This is the coverage record reviewed for v0.13.0 against
-`e070898` and the release preparation changes. It updates the workflow
+`2e99f2d` and the release documentation changes. It updates the workflow
 decisions in the [eleven-project audit](research/parity-audit-2026-12-20.md).
 It describes the current source, including work after v0.10.0. It does not
 attribute these changes to that release. For each future release, review this
@@ -45,6 +45,7 @@ These statuses do not establish drop-in compatibility with another project.
 | Linux and macOS native desktop execution | Untested locally | [Platform guide](desktop-platforms.md) and [Linux](audits/AUDIT-0439-linux-native-workflows.md) and [macOS](audits/AUDIT-0442-macos-native-workflows.md) audits record cross-build checks. Native runner results and signing need their respective environments. |
 | Live passive interface capture | Untested locally | [Passive capture audit](audits/AUDIT-0447-passive-interface-capture.md) records synthetic subprocess tests. The Windows development host lacked dumpcap and its capture driver. |
 | Public server builds | Partial | [Release build evidence](release-build-evidence.md) identifies the tested client revision and protocol. Exact server software builds were not observed. |
+| Public release spawn matrix | Complete | [Release validation audit](audits/AUDIT-0475-v013-live-validation.md) records six authenticated protocol-client spawn sessions at the runtime revision. The requested Enchanted OP SMP name resolved through the catalog's Skyblock entry. Retail rendering and gameplay remain untested. |
 
 ## Release interpretation
 

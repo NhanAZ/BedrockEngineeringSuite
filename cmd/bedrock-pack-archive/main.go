@@ -91,7 +91,7 @@ var experienceDownloadOrder = []string{
 	"SoulSteel",
 	"Mob Maze",
 	"Rob a Mob",
-	"Enchanted [Skyblock]",
+	"Enchanted [OP SMP]",
 }
 
 func (f *listFlag) String() string     { return strings.Join(*f, ",") }
@@ -374,14 +374,17 @@ func orderTargets(targets []string) ([]string, error) {
 		name := strings.TrimSpace(selector[len("experience:"):])
 		key := strings.ToLower(strings.Join(strings.Fields(name), " "))
 		canonicalKey := key
-		if key == "enchanted" {
-			canonicalKey = "enchanted [skyblock]"
+		if key == "enchanted" || key == "enchanted [skyblock]" {
+			canonicalKey = "enchanted [op smp]"
 		}
 		if seen[canonicalKey] {
 			return nil, fmt.Errorf("duplicate Experience target %q", target)
 		}
 		seen[canonicalKey] = true
 		if known, ok := canonical[canonicalKey]; ok {
+			if key == "enchanted [skyblock]" {
+				known = "Enchanted [Skyblock]"
+			}
 			selected[canonicalKey] = "experience:" + known
 		} else {
 			extras = append(extras, selector)
@@ -1016,7 +1019,7 @@ func serverFolder(name, selector string) string {
 	switch strings.ToLower(value) {
 	case "hive", "the hive":
 		return "The-Hive"
-	case "enchanted", "enchanted [skyblock]":
+	case "enchanted", "enchanted [skyblock]", "enchanted [op smp]":
 		return "Enchanted"
 	default:
 		return safeFolder(value)

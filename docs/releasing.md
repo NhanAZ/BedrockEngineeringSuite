@@ -77,7 +77,7 @@ Transfer following is enabled by default in `golem network` so server-directed h
 | `Galaxite` | `experience:Galaxite` | Connect, complete packs, reach lobby spawn, then close immediately |
 | `Lifeboat` | `experience:Lifeboat` | Connect, complete packs, reach lobby spawn, then close immediately |
 | `Mineville Zeqa` | `experience:Mineville Zeqa` | Connect, complete packs, reach the joined lobby spawn, then close immediately |
-| `Enchanted` | `experience:Enchanted [Skyblock]` | Complete Hub packs, reach Hub spawn, close immediately without answering the automatic form |
+| `Enchanted` | `experience:Enchanted [OP SMP]` | Complete Hub packs, reach Hub spawn, close immediately without answering the automatic form |
 | `CubeCraft` | `experience:CubeCraft` | Complete lobby packs, reach spawn, close immediately without entering a minigame |
 
 Use the [minimal spawn scenario](decisions/0018-minimal-spawn-release-validation.md) with a single `{"op":"quit"}` operation. Use the selector shown in the matrix and replace only the value after `--server` for each run. The `experience:` selector resolves both Featured and Creator Experiences through Minecraft services. CubeCraft follows the same owner-controlled, read-only path without a separate repeated risk confirmation. Its public policy boundary still applies. Do not add bypass, mutation, replay, or anti-cheat evasion behavior to the release command.

@@ -214,7 +214,7 @@ func (s *serviceSession) resolve(ctx context.Context, selector, name string) (*T
 		if listErr != nil {
 			return nil, fmt.Errorf("list featured and creator experiences: %w", listErr)
 		}
-		server, ok := findFeaturedServer(servers, name)
+		server, ok := resolveFeaturedServer(servers, name)
 		if !ok {
 			return nil, fmt.Errorf("experience %q was not found", name)
 		}
@@ -370,6 +370,18 @@ func findFeaturedServer(servers []featuredServer, name string) (featuredServer, 
 		if strings.EqualFold(server.Name, name) || server.ExperienceID == name {
 			return server, true
 		}
+	}
+	return featuredServer{}, false
+}
+
+func resolveFeaturedServer(servers []featuredServer, name string) (featuredServer, bool) {
+	if server, ok := findFeaturedServer(servers, name); ok {
+		return server, true
+	}
+	// The Minecraft catalog has listed the OP SMP entry as Skyblock. Prefer
+	// an exact match whenever the catalog starts advertising the requested name.
+	if strings.EqualFold(name, "Enchanted [OP SMP]") {
+		return findFeaturedServer(servers, "Enchanted [Skyblock]")
 	}
 	return featuredServer{}, false
 }

@@ -15,6 +15,15 @@ Every new entry should state the symptom, root cause, implementation commits, ev
 
 ## Compatibility and bug index
 
+### FIX-0208 - Resolve the requested Enchanted OP SMP name
+
+The authenticated catalog rejected the exact OP SMP name. The historical
+catalog associated the Skyblock entry with that route. Resolve the requested
+name first and try the historical entry only when it is absent. See
+[AUDIT-0474](audits/AUDIT-0474-enchanted-selector.md) for evidence and limits.
+The historical entry's live status probe timed out, so a successful spawn
+remains unverified.
+
 ### FIX-0207 - Handle early client closure in the TypeScript SDK fixture
 
 The Windows job in [Quality run 52714621104](https://github.com/NhanAZ/BedrockEngineeringSuite/actions/runs/52714621104)

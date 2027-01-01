@@ -2,7 +2,9 @@
 
 Only requested `experience:NAME` selectors run. Duplicate names are
 rejected after normalization. Known names run in the order below. Other
-names follow in input order. `Enchanted` resolves to `Enchanted [Skyblock]`.
+names follow in input order. `Enchanted` resolves to `Enchanted [OP SMP]`.
+The catalog resolver may use the historical `Enchanted [Skyblock]` name when
+the requested name is absent. The resolved name remains in capture metadata.
 This is the implementation's order, not the current server catalog. The
 [server catalog](../../docs/server-targets.md) records the current visible listing
 and historical selector observations, including `FarmIt! Beta` and
@@ -21,7 +23,7 @@ and historical selector observations, including `FarmIt! Beta` and
 11. SoulSteel
 12. Mob Maze
 13. Rob a Mob
-14. Enchanted [Skyblock]
+14. Enchanted [OP SMP]
 
 This is a scheduling list. Availability and reachability must be checked
 for the current session. Treasure Hunt and Rob a Mob have independent
@@ -46,7 +48,7 @@ These collection flows are separate from [release validation](../../docs/validat
 | --- | --- |
 | CubeCraft | Golem quits at lobby spawn. No menu actions. See the [server policy notes](../../docs/server-targets.md) before selecting this target. |
 | OneBlockOnline | Golem waits 60 seconds after spawn for an automatic transfer. Keep initial-hop offers and report missing child observations separately. |
-| Enchanted [Skyblock] | Explore eligible form buttons using current form IDs. Recheck fingerprints and labels on reconnect. Reject ambiguous changes. A timeout after the final choice can be a no-follow-up result. It does not prove a child transfer. |
+| Enchanted [OP SMP] | Explore eligible form buttons using current form IDs. Recheck fingerprints and labels on reconnect. Reject ambiguous changes. A timeout after the final choice can be a no-follow-up result. It does not prove a child transfer. |
 | Mineville Zeqa | Discover routes from current forms. Preserve original option positions, exclude navigation and purchase controls, and revalidate choices on reconnect. The older lobby waypoint model remains covered by local tests. Fetch uses forms. |
 | Dimension Clash | Check the expected splash and 3vs3 elements and stop on layout changes. An account with an unfinished interactive tutorial cannot complete this route headlessly. No tutorial automation is included. On 2026-12-12, the observed 3vs3 choice did not produce a transfer before the bounded wait expired. The Hub offer was captured separately. |
 

@@ -9,6 +9,10 @@ Release entries keep the product name used for that version.
 
 ## [0.13.0] - 2027-01-01
 
+### Changed
+
+- Use `Enchanted [OP SMP]` for the release and pack workflows, with a documented fallback to the catalog's historical `Enchanted [Skyblock]` name.
+
 ### Added
 
 - Send observed block interactions through Golem Network and MCP, filter decoded packet queries, and send GameTest commands to owned BDS instances.

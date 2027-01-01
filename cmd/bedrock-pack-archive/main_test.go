@@ -45,12 +45,19 @@ func TestOrderTargetsNormalizesLegacyEnchantedSelector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = "experience:The Hive,experience:Rob a Mob,experience:Enchanted [Skyblock]"
+	const want = "experience:The Hive,experience:Rob a Mob,experience:Enchanted [OP SMP]"
 	if strings.Join(got, ",") != want {
 		t.Fatalf("orderTargets() = %q, want %q", strings.Join(got, ","), want)
 	}
 	if _, err := orderTargets([]string{"experience:Enchanted", "experience:Enchanted [Skyblock]"}); err == nil {
 		t.Fatal("orderTargets() accepted both the legacy alias and current Enchanted selector")
+	}
+	if _, err := orderTargets([]string{"experience:Enchanted [OP SMP]", "experience:Enchanted [Skyblock]"}); err == nil {
+		t.Fatal("orderTargets() accepted both Enchanted names")
+	}
+	legacy, err := orderTargets([]string{"experience:Enchanted [Skyblock]"})
+	if err != nil || len(legacy) != 1 || legacy[0] != "experience:Enchanted [Skyblock]" {
+		t.Fatalf("orderTargets() changed explicit catalog name: %q, %v", legacy, err)
 	}
 }
 
@@ -113,8 +120,10 @@ func TestOneBlockRouteCoverageNoticeKeepsInitialHopAndPriorHistory(t *testing.T)
 }
 
 func TestServerFolderGroupsCurrentEnchantedName(t *testing.T) {
-	if got := serverFolder("Enchanted [Skyblock]", "experience:Enchanted [Skyblock]"); got != "Enchanted" {
-		t.Fatalf("serverFolder() = %q, want %q", got, "Enchanted")
+	for _, name := range []string{"Enchanted [OP SMP]", "Enchanted [Skyblock]"} {
+		if got := serverFolder(name, "experience:"+name); got != "Enchanted" {
+			t.Fatalf("serverFolder() = %q, want %q", got, "Enchanted")
+		}
 	}
 }
 

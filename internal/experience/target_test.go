@@ -41,6 +41,27 @@ func TestFindFeaturedServerUsesExactCaseInsensitiveNameOrID(t *testing.T) {
 	}
 }
 
+func TestResolveFeaturedServerEnchantedCatalogName(t *testing.T) {
+	const requested = "Enchanted [OP SMP]"
+	skyblock := featuredServer{Name: "Enchanted [Skyblock]", ExperienceID: "catalog"}
+	opSMP := featuredServer{Name: requested, ExperienceID: "exact"}
+	for _, test := range []struct {
+		name    string
+		servers []featuredServer
+		want    string
+	}{
+		{name: requested, servers: []featuredServer{skyblock, opSMP}, want: "exact"},
+		{name: "enchanted [op smp]", servers: []featuredServer{skyblock}, want: "catalog"},
+		{name: "Enchanted", servers: []featuredServer{skyblock}},
+		{name: requested},
+	} {
+		server, ok := resolveFeaturedServer(test.servers, test.name)
+		if ok != (test.want != "") || server.ExperienceID != test.want {
+			t.Fatalf("resolveFeaturedServer(%q) = %#v, %t", test.name, server, ok)
+		}
+	}
+}
+
 func TestListFeaturedServers(t *testing.T) {
 	server := newTLSServer(t, func(w http.ResponseWriter, request *http.Request) {
 		if request.URL.Path != "/api/v2.0/discovery/blob/client" || request.Method != http.MethodPost {

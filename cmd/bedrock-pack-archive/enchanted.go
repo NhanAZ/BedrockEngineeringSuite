@@ -72,7 +72,7 @@ type enchantedOutcome struct {
 
 func isEnchantedTarget(target string) bool {
 	name := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(target), "experience:"))
-	return strings.EqualFold(name, "Enchanted [Skyblock]")
+	return strings.EqualFold(name, "Enchanted [OP SMP]") || strings.EqualFold(name, "Enchanted [Skyblock]")
 }
 
 func fetchEnchanted(binary, tempRoot, output, target string, connectTimeout time.Duration) ([]result, error) {

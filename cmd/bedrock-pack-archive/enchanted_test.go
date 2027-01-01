@@ -65,6 +65,7 @@ func TestIsEnchantedTargetUsesCurrentExperienceName(t *testing.T) {
 		want   bool
 	}{
 		{target: "experience:Enchanted [Skyblock]", want: true},
+		{target: "experience:Enchanted [OP SMP]", want: true},
 		{target: "Enchanted [Skyblock]", want: true},
 		{target: "experience:Enchanted"},
 		{target: "experience:Rob a Mob"},

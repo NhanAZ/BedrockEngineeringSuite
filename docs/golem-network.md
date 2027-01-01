@@ -93,7 +93,7 @@ For a file-based investigation, create a private scenario file and choose new ou
 
 ```powershell
 .\bin\bedrock-engineering-suite.exe golem network `
-    --server "experience:Enchanted [Skyblock]" `
+    --server "experience:Enchanted [OP SMP]" `
     --auth device `
     --report .local\golem-network\enchanted.json `
     --capture .local\golem-network\enchanted-capture `
